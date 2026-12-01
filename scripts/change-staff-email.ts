@@ -80,7 +80,9 @@ async function main() {
           const name = headers[c];
           if (!name || !cell) return;
           const low = cell.trim().toLowerCase();
-          if (low === prev) changes[name] = next;
+          // Только колонки-ссылки на сотрудника («…Email», «…By»): в свободном тексте (сообщение WhatsApp, заметка) почту не трогаем,
+          // даже если ячейка состоит из неё одной, — это чужие слова, а не ключ.
+          if (low === prev) { if (/(Email|By)$/.test(name) || tab === SHEET_TABS.SETTINGS) changes[name] = next; else inside++; }
           else if (low.includes(prev)) {
             if (tab === SHEET_TABS.SETTINGS) changes[name] = cell.replace(new RegExp(esc, "gi"), next);
             else inside++;
