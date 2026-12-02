@@ -138,6 +138,8 @@ export default function BroadcastComposer({
   const chosen = sendable.filter((r) => !unchecked.has(key(r)));
   const excludedCount = filtered.length - sendable.length;
   // Сначала те, кому уйдёт, — исключённые (нет мобильного, повтор) ниже.
+  // `why` зависит только от `skipDead` — он и стоит в зависимостях.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const ordered = useMemo(() => [...filtered].sort((a, b) => Number(!!why(a)) - Number(!!why(b))), [filtered, skipDead]);
   useEffect(() => setPage(0), [filtered]);
   const shown = pageSlice(ordered, page);

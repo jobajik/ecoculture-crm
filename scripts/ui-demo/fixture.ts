@@ -374,6 +374,19 @@ for (let k = 0; k < 70; k++) {
   });
   if (stage !== "new") for (let t = 0; t < int(1, 3); t++) touches.push({ TouchID: "T" + id(7), LeadID: leadId, CreatedAt: at(-int(0, 12)), ManagerEmail: mgr || "nina@demo.kz", Channel: pick(["Звонок", "WhatsApp", "WhatsApp"]), Comment: pick(["Отправил прайс и фото, думают", "Не взяли трубку, написал в WhatsApp", "Берут у другого поставщика, но готовы попробовать 100 шт.", "Попросили перезвонить в пятницу"]), StageFrom: "contact", StageTo: stage, NextTouchAt: day(int(0, 4)), Outcome: "" });
 }
+// Люди, у которых есть и карточка клиента, и лид (одна карточка на человека, 02.12.2026): привязанный лид Ильяса, лид
+// с тем же номером без привязки и лид с рекламы, переданный Ильгару. Номера постоянные, без случайных чисел.
+{
+  const base = { ...leads[0], Campaign: "", Segment: "", History: "", FirstSeenAt: "", PastOrders: "", LostReason: "", Note: "", Address: "" };
+  const both = (leadId: string, k: number, extra: Record<string, unknown>) => {
+    leads.push({ ...base, LeadID: leadId, CreatedAt: at(-30, 6, 0), Name: clients[k].Name, City: clients[k].City, ContactPerson: clients[k].ContactPerson, Phone: clients[k].Phone, ManagerEmail: clients[k].ManagerEmail, CreatedByEmail: clients[k].ManagerEmail, Stage: "trial", StageChangedAt: at(-6, 6, 0), NextTouchAt: day(1), ClientID: clients[k].ClientID, Origin: "", HandedOverAt: "", HandedOverBy: "", ...extra });
+    touches.push({ TouchID: `T${leadId}1`, LeadID: leadId, CreatedAt: at(-20, 6, 0), ManagerEmail: clients[k].ManagerEmail, Channel: "Звонок", Comment: "Познакомились, берут розу 60 см у другого поставщика", StageFrom: "new", StageTo: "contact", NextTouchAt: day(-15), Outcome: "" });
+    touches.push({ TouchID: `T${leadId}2`, LeadID: leadId, CreatedAt: at(-6, 6, 0), ManagerEmail: clients[k].ManagerEmail, Channel: "WhatsApp", Comment: "Взяли пробные 200 шт., довольны. Договорились на постоянку со следующей недели", StageFrom: "offer", StageTo: "trial", NextTouchAt: day(1), Outcome: "" });
+  };
+  both("LBOTH1", 0, {});
+  both("LBOTH2", 1, { ClientID: "", Stage: "offer" });
+  both("LBOTH3", 2, { Origin: "ads", CreatedByEmail: "zemfira@demo.kz", HandedOverAt: at(-10, 6, 0), HandedOverBy: "zemfira@demo.kz" });
+}
 tab("Leads", leads);
 tab("LeadTouches", touches);
 

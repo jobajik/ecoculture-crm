@@ -31,9 +31,19 @@ import { dueDateOf } from "@/lib/debtReminder";
 import KpiTile from "@/components/KpiTile";
 import { cityScopeOf, clientInScope } from "@/lib/cityScope";
 import { loadPersonBrief } from "@/lib/personBrief";
+import { listLeadTouches, listLeads } from "@/lib/repo/leads";
+import { listLeadAnalyses } from "@/lib/repo/talks";
+import { canSeeLead, canUseLeads, canWorkLead, cleanStage, isAdsLead, isClosedStage } from "@/lib/leads";
+import { latestByLead } from "@/lib/talkAnalysis";
+import { messagesForPhone } from "@/lib/whatsapp";
+import { leadsOfClient } from "@/lib/personCard";
+import LeadWorkPane from "@/components/LeadWorkPane";
+import LeadStageBadge from "@/components/LeadStageBadge";
 import PersonBrief from "@/components/PersonBrief";
 
 export const dynamic = "force-dynamic";
+// Разбор переписки (серверное действие блока «Касания и разбор») идёт до полуминуты.
+export const maxDuration = 60;
 
 const money = (v: number) => `${Math.round(v).toLocaleString("ru-RU")} ₸`;
 
@@ -84,14 +94,22 @@ export default async function ClientDetailPage({
     SHEET_TABS.PAYMENTS,
     SHEET_TABS.KASPI_INVOICES,
     SHEET_TABS.WA_MESSAGES,
+    SHEET_TABS.LEADS,
+    SHEET_TABS.LEAD_TOUCHES,
+    SHEET_TABS.LEAD_ANALYSES,
   ]).catch(() => {});
-  const [clients, orders, users, payments, invoices, messages] = await Promise.all([
+  const [clients, orders, users, payments, invoices, messages, leads, touches, analyses] = await Promise.all([
     listClients(),
     listOrdersWithItems(),
     listUsers(),
     listPayments().catch(() => []),
     listKaspiInvoices().catch(() => []),
     listWaMessages({ lines: "all" }).catch(() => []),
+    // Работа с человеком (касания, разбор ИИ) стоит на этой же карточке: одна карточка на человека (`personCard.ts`).
+    // Не прочиталось — карточка открывается без этого блока.
+    listLeads().catch(() => []),
+    listLeadTouches().catch(() => []),
+    listLeadAnalyses().catch(() => []),
   ]);
   const nameByEmail = withBotName(new Map(users.map((u) => [u.email, u.name || u.email])));
 
@@ -167,6 +185,15 @@ export default async function ClientDetailPage({
   const waDigits = client.phone.replace(/\D/g, "");
 
   const editing = searchParams?.edit === "1" && canEdit;
+
+  // Лид этого человека — если он есть и открыт этому сотруднику (чужой лид не показываем и здесь — грабли 1.11).
+  const scope = cityScopeOf(session?.user);
+  const lead = shop || !canUseLeads(role) ? null : leadsOfClient(leads, client).find((l) => canSeeLead(role, email, l, scope)) ?? null;
+  const leadStage = lead ? cleanStage(lead.stage) : "";
+  const leadHistory = lead ? touches.filter((t) => t.leadId === lead.leadId).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)) : [];
+  const leadAnalysis = lead ? latestByLead(analyses.filter((a) => a.leadId === lead.leadId)).get(lead.leadId) ?? null : null;
+  const leadWork = lead ? canWorkLead(role, email, lead) : false;
+  const leadOverdue = !!lead && !isClosedStage(leadStage) && !!lead.nextTouchAt && lead.nextTouchAt < today;
   const ids = new Set(myOrders.map((o) => o.orderId));
   const codeOf = (id: string) => orderCode(id);
   const panelOrders: PanelOrder[] = myOrders.map((o) => {
@@ -246,7 +273,7 @@ export default async function ClientDetailPage({
         <PersonBrief
           brief={brief}
           showOwner={role === ROLES.ADMIN || role === ROLES.SALES_HEAD}
-          other={brief.leadId ? { href: `/clients/leads/${brief.leadId}`, label: "Касания и разбор переписки" } : undefined}
+          other={lead ? { href: "#lead", label: "Касания и разбор ↓" } : undefined}
         />
       )}
 
@@ -506,6 +533,43 @@ export default async function ClientDetailPage({
             kaspi={panelKaspi}
             messages={panelMessages}
           />
+
+          {lead && !editing && (
+            // Якорь «#lead»: сюда ведёт старая ссылка на лид этого человека и строка сводки сверху.
+            <section id="lead" className="scroll-mt-20 space-y-3" aria-label="Касания и разбор переписки">
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <h2 className="text-[14px] leading-5 font-semibold">Касания и разбор переписки</h2>
+                <LeadStageBadge stage={leadStage} />
+                {!isClosedStage(leadStage) && (
+                  <span className={`text-sm ${leadOverdue ? "text-status-critical font-medium" : "text-ink-secondary"}`}>
+                    {lead.nextTouchAt ? (lead.nextTouchAt === today ? "касание сегодня" : `следующее касание ${formatDay(lead.nextTouchAt)}${leadOverdue ? " — просрочено" : ""}`) : "следующее касание не назначено"}
+                  </span>
+                )}
+                {isAdsLead(lead) && <span className="text-xs text-ink-muted">с рекламы{lead.handedOverAt ? ` · передан ${formatDay(lead.handedOverAt)}` : ""}</span>}
+                <Link href={`/clients/leads/${lead.leadId}?stay=1`} className="ml-auto text-[13px] text-accent hover:underline whitespace-nowrap">
+                  Анкета лида
+                </Link>
+              </div>
+              {(lead.history || lead.campaign) && (
+                <p className="text-sm text-ink-secondary break-words">
+                  {lead.campaign ? `Обзвон «${lead.campaign}»${lead.history ? ": " : ""}` : ""}
+                  {lead.history}
+                </p>
+              )}
+              <LeadWorkPane
+                lead={lead}
+                stage={leadStage}
+                history={leadHistory}
+                messages={messagesForPhone(messages, lead.phone)}
+                analysis={leadAnalysis}
+                work={leadWork}
+                today={today}
+                nameOf={(e) => nameByEmail.get(e) ?? e}
+                note={lead.managerEmail ? "Касания записывает менеджер этого человека." : "Возьмите человека себе в «Анкете лида», чтобы записывать касания."}
+                withChat={false}
+              />
+            </section>
+          )}
         </div>
       </div>
     </div>
