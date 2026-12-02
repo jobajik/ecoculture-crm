@@ -306,8 +306,8 @@ function ItemShipRow({
         </div>
       )}
 
-      {error && <div className="text-sm text-status-critical mt-2">{error}</div>}
-      {success && <div className="text-sm text-status-good-ink mt-2">{success}</div>}
+      {error && <div role="alert" className="text-sm text-status-critical mt-2">{error}</div>}
+      {success && <div role="status" className="text-sm text-status-good-ink mt-2">{success}</div>}
     </div>
   );
 }

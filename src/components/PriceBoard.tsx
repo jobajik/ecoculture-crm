@@ -12,6 +12,7 @@ import Hint from "./Hint";
 import SaveBar from "./SaveBar";
 import CardTabs from "./CardTabs";
 import { unwrap } from "@/lib/actionResult";
+import { FormError } from "@/components/FormError";
 
 /**
  * Прайс-лист: строка на ГРУППУ сортов с одинаковой ценой.
@@ -100,7 +101,7 @@ export default function PriceBoard({
   return (
     <div className="space-y-4">
       {error && (
-        <div className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</div>
+        <FormError>{error}</FormError>
       )}
       {saved && changed.length === 0 && (
         <div className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">{saved}</div>

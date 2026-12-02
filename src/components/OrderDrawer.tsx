@@ -139,7 +139,7 @@ export default function OrderDrawer({
           aria-label="Закрыть карточку"
           className="w-8 h-8 rounded-lg border border-line-hairline grid place-items-center text-ink-secondary hover:bg-surface-plane text-lg leading-none flex-none"
         >
-          ×
+          <Icon name="close" className="inline-block w-3 h-3" />
         </button>
       </div>
 
@@ -235,7 +235,7 @@ export default function OrderDrawer({
           <Link href={`/orders/${order.orderId}`} className="ml-auto self-center text-[13px] font-semibold text-accent hover:text-accent-hover">
             Вся страница заявки →
           </Link>
-          {error && <div className="w-full text-xs text-status-critical">{error}</div>}
+          {error && <div role="alert" className="w-full text-xs text-status-critical">{error}</div>}
         </div>
       </div>
     </aside>

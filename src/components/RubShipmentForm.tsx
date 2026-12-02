@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createRubShipmentAction } from "@/app/orders/actions";
 import { unwrapValue } from "@/lib/actionResult";
 import { formatRub } from "@/lib/rubShipment";
+import { FormError } from "@/components/FormError";
 
 export interface RubFormClient {
   clientId: string;
@@ -193,7 +194,7 @@ export default function RubShipmentForm({ clients, batches, today }: { clients: 
         </p>
       </div>
 
-      {error && <div className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</div>}
+      {error && <FormError>{error}</FormError>}
 
       <div className="flex gap-3">
         <button type="submit" className="btn-primary" disabled={submitting}>

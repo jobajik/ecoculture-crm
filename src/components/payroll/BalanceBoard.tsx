@@ -186,7 +186,7 @@ export default function BalanceBoard({
             <div className="text-xs text-ink-muted">Внешний календарь бывает неточным; если правы они — добавьте день справа как «дополнительный выходной» или «рабочий день».</div>
           </div>
         )}
-        {error && <p className="text-sm text-status-critical">{error}</p>}
+        {error && <p role="alert" className="text-sm text-status-critical">{error}</p>}
 
         <div className="card !p-0 table-scroll">
           <table className="w-full text-sm">
@@ -345,7 +345,7 @@ export default function BalanceBoard({
                 <option value="">Праздник (например, Курбан-айт)</option>
               </select>
               <input className="input" placeholder="Основание: постановление, Курбан-айт…" value={newName} onChange={(e) => setNewName(e.target.value)} />
-              {holidayError && <p className="text-xs text-status-critical">{holidayError}</p>}
+              {holidayError && <p role="alert" className="text-xs text-status-critical">{holidayError}</p>}
               <button type="button" className="btn-secondary w-full" disabled={!newDate || busy === "holiday"} onClick={addDay}>
                 + Добавить
               </button>

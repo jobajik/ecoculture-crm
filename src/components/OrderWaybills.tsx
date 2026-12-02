@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { resendWaybillAction, sendWaybillAction } from "@/app/orders/waybill-actions";
 import { unwrapValue } from "@/lib/actionResult";
+import { confirmDialog } from "@/lib/confirm";
 
 export interface WaybillView {
   waybillId: string;
@@ -87,8 +88,16 @@ export default function OrderWaybills({
                     type="button"
                     className={w.status === "sent" ? "btn-ghost" : "btn-secondary"}
                     disabled={busy !== ""}
-                    onClick={() => {
-                      if (w.status === "sent" && !window.confirm(`Накладная № ${w.number} уже отправлена клиенту. Отправить ещё раз?`)) return;
+                    onClick={async () => {
+                      if (
+                        w.status === "sent" &&
+                        !(await confirmDialog({
+                          title: `Накладная № ${w.number} уже отправлена клиенту`,
+                          text: "Отправить её ещё раз?",
+                          confirmLabel: "Отправить ещё раз",
+                        }))
+                      )
+                        return;
                       void run(w.waybillId, () => resendWaybillAction(w.waybillId));
                     }}
                   >

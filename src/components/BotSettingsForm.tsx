@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { saveBotSettingsAction } from "@/app/clients/broadcasts/actions";
 import { unwrap } from "@/lib/actionResult";
 import type { BotSettings } from "@/lib/broadcast";
+import { FormError } from "@/components/FormError";
 
 /** Настройки бота-автоответчика и дневной предел рассылок. */
 export default function BotSettingsForm({ initial, dailyLimit, todayNote }: { initial: BotSettings; dailyLimit: number; todayNote?: string }) {
@@ -84,8 +85,8 @@ export default function BotSettingsForm({ initial, dailyLimit, todayNote }: { in
         <span className="block text-xs text-ink-muted">Не больше 150. Рассылки идут 10:00–19:00, до 15 в час, перерыв после каждых 10; сначала тем, кто уже писал нам, новым — до 10 в день.</span>
       </label>
 
-      {error && <p className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</p>}
-      {note && <p className="text-sm text-status-good-ink">{note}</p>}
+      {error && <FormError>{error}</FormError>}
+      {note && <p role="status" className="text-sm text-status-good-ink">{note}</p>}
       <button type="button" className="btn-primary" onClick={save} disabled={pending}>
         {pending ? "Сохраняю…" : "Сохранить"}
       </button>

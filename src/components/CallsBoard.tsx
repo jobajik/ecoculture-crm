@@ -347,7 +347,7 @@ function PromiseForm({ row, onDone }: { row: CallRow; onDone: () => void }) {
           </button>
         )}
       </div>
-      {error && <div className="text-sm text-status-critical">{error}</div>}
+      {error && <div role="alert" className="text-sm text-status-critical">{error}</div>}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import clsx from "clsx";
 import { nextGrade } from "@/lib/greenhouse/day";
 import { cleanLogRow, type LogKind } from "@/lib/greenhouse/production";
 import { GRADE_COLORS } from "@/lib/greenhouse/views";
+import Icon from "@/components/Icon";
 
 /**
  * Строки одного журнала (срезка, брак или черенкование) одного блока за день — внутри «Внести день». Управляемый:
@@ -271,8 +272,8 @@ export default function LogRowsEditor({
                 {log === "waste" && <input className="input !py-1.5 col-span-3 sm:col-span-1 order-last sm:order-none" placeholder="Заметка" value={r.note} disabled={!canEdit} onChange={(e) => update(r.uid, { note: e.target.value })} />}
                 <div className="flex justify-end">
                   {canEdit && (
-                    <button type="button" className="h-9 w-9 sm:h-8 sm:w-8 rounded-lg text-ink-muted hover:bg-[#fde8e8] hover:text-status-critical-ink" title="Убрать строку" onClick={() => remove(r.uid)}>
-                      ✕
+                    <button type="button" className="h-9 w-9 sm:h-8 sm:w-8 rounded-lg text-ink-muted hover:bg-[#fde8e8] hover:text-status-critical-ink" title="Убрать строку" aria-label="Убрать строку" onClick={() => remove(r.uid)}>
+                      <Icon name="close" className="inline-block w-3 h-3" />
                     </button>
                   )}
                 </div>

@@ -373,7 +373,7 @@ export default function OrdersTable({
                           <Link
                             href={`/orders/${o.orderId}/edit`}
                             className="ml-1 rounded px-1 text-ink-secondary hover:bg-surface-sunk hover:text-accent"
-                            title="Изменить заявку"
+                            title="Изменить заявку" aria-label="Изменить заявку"
                           >
                             ✎
                           </Link>
@@ -381,7 +381,7 @@ export default function OrdersTable({
                             type="button"
                             onClick={() => setDeleting(deleting === o.orderId ? null : o.orderId)}
                             className="rounded px-1 text-ink-muted hover:bg-status-critical/10 hover:text-status-critical"
-                            title="Удалить заявку"
+                            title="Удалить заявку" aria-label="Удалить заявку"
                           >
                             ✕
                           </button>

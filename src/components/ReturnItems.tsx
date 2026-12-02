@@ -7,6 +7,7 @@ import { FLOWER_TYPE_LABELS, formatGrade } from "@/lib/constants";
 import { unwrapValue } from "@/lib/actionResult";
 import { planReturn, type ReturnAccess, type ReturnLineInput, type ReturnOrder } from "@/lib/orderReturn";
 import Hint from "./Hint";
+import { FormError } from "@/components/FormError";
 
 export interface ReturnShopOption {
   clientId: string;
@@ -123,7 +124,7 @@ export default function ReturnItems({
     return (
       <div className="mb-6">
         {done && (
-          <div className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2 mb-2 space-y-0.5">
+          <div role="status" className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2 mb-2 space-y-0.5">
             <div>
               {done.outcome === "cancel" ? "Заявка отменена. " : "Сохранено. "}
               {done.describe.join("; ").replace(/\.$/, "")}.
@@ -194,7 +195,8 @@ export default function ReturnItems({
                 </div>
               </div>
               <div>
-                <label className="label">Вернуть, шт</label>
+                <label className="block">
+                <span className="label">Вернуть, шт</span>
                 <input
                   type="number"
                   inputMode="numeric"
@@ -204,10 +206,12 @@ export default function ReturnItems({
                   value={d.back}
                   onChange={(e) => set(item.itemId, { back: e.target.value })}
                 />
+                </label>
               </div>
               {access.canMove ? (
                 <div>
-                  <label className="label">В магазин, шт</label>
+                  <label className="block">
+                  <span className="label">В магазин, шт</span>
                   <input
                     type="number"
                     inputMode="numeric"
@@ -217,6 +221,7 @@ export default function ReturnItems({
                     value={d.toShop}
                     onChange={(e) => set(item.itemId, { toShop: e.target.value })}
                   />
+                  </label>
                 </div>
               ) : (
                 <div />
@@ -270,13 +275,15 @@ export default function ReturnItems({
       )}
 
       <div>
-        <label className="label">Причина *</label>
+        <label className="block">
+        <span className="label">Причина *</span>
         <input
           className="input"
           value={reason}
           placeholder="Клиент не оплатил"
           onChange={(e) => setReason(e.target.value)}
         />
+        </label>
       </div>
 
       {anything && typeof plan !== "string" && (
@@ -311,7 +318,7 @@ export default function ReturnItems({
       {anything && typeof plan === "string" && <p className="text-sm text-status-warning-ink">{plan}</p>}
 
       {error && (
-        <p className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</p>
+        <FormError>{error}</FormError>
       )}
 
       <div className="flex gap-2">

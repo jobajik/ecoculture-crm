@@ -113,7 +113,7 @@ export default function WorkImportForm({
         Книга «Учёт работ цветоводов» целиком: листы узнаются по названию, вид работ — по тому, как он написан в книге. Строки с непонятной датой или
         неизвестным видом работ пропускаются и показываются ниже. Уже загруженное не дублируется.
       </p>
-      {error && <div className="text-sm text-status-critical-ink">{error}</div>}
+      {error && <div role="alert" className="text-sm text-status-critical-ink">{error}</div>}
       {result && <div className="text-sm text-status-good-ink">{result}</div>}
       {preview && (
         <div className="space-y-2">

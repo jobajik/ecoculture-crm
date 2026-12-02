@@ -159,8 +159,8 @@ export default function LeadTouchForm({
           )
         )}
       </div>
-      {error && <p className="text-sm text-status-critical">{error}</p>}
-      {saved && <p className="text-sm text-status-good-ink">Касание записано.</p>}
+      {error && <p role="alert" className="text-sm text-status-critical">{error}</p>}
+      {saved && <p role="status" className="text-sm text-status-good-ink">Касание записано.</p>}
       <button className="btn-primary disabled:opacity-50" disabled={saving}>
         {saving ? "Сохраняю…" : "Записать касание"}
       </button>

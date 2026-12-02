@@ -111,7 +111,8 @@ export default function StaffingImportForm({
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-3 gap-3">
         <div className="sm:col-span-1">
-          <label className="label">Файл</label>
+          <label className="block">
+          <span className="label">Файл</span>
           <input
             className="input"
             type="file"
@@ -121,9 +122,11 @@ export default function StaffingImportForm({
               if (f) void pick(f);
             }}
           />
+          </label>
         </div>
         <div>
-          <label className="label">Компания (ТОО)</label>
+          <label className="block">
+          <span className="label">Компания (ТОО)</span>
           <select className="input" value={farm} onChange={(e) => setFarm(e.target.value)}>
             {FARM_ORDER.map((f) => (
               <option key={f} value={f}>
@@ -131,14 +134,17 @@ export default function StaffingImportForm({
               </option>
             ))}
           </select>
+          </label>
         </div>
         <div>
-          <label className="label">Ставки действуют с</label>
+          <label className="block">
+          <span className="label">Ставки действуют с</span>
           <input className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+          </label>
           <p className="text-xs text-ink-muted mt-1">Обычно первое число месяца штатки.</p>
         </div>
       </div>
-      {error && <p className="text-sm text-status-critical">{error}</p>}
+      {error && <p role="alert" className="text-sm text-status-critical">{error}</p>}
       {matrix && !preview && !done && (
         <button type="button" className="btn-primary" disabled={busy} onClick={() => run(true)}>
           {busy ? "Разбираю…" : `Проверить файл${fileName ? ` «${fileName}»` : ""}`}
@@ -172,7 +178,7 @@ export default function StaffingImportForm({
         </div>
       )}
       {done?.written && (
-        <p className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2">
+        <p role="status" className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2">
           Записано: подразделений {done.written.departments}, сотрудников {done.written.employees}, правок карточек {done.written.changed}, ставок {done.written.rates}.
         </p>
       )}

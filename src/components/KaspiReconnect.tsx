@@ -9,6 +9,7 @@ import {
   kaspiReconnectStartAction,
 } from "@/app/finance/kaspi-actions";
 import { unwrapValue } from "@/lib/actionResult";
+import { FormError } from "@/components/FormError";
 
 /**
  * «Переподключить кассира» прямо из полосы «Kaspi-касса отключилась» — те же
@@ -128,7 +129,7 @@ export default function KaspiReconnect({ farm }: { farm: string }) {
         </form>
       )}
 
-      {error && <p className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</p>}
+      {error && <FormError>{error}</FormError>}
     </div>
   );
 }

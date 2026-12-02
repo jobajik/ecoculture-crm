@@ -177,7 +177,7 @@ export default function InvoiceCell({
         </div>
       )}
 
-      {error && <div className="text-xs text-status-critical">{error}</div>}
+      {error && <div role="alert" className="text-xs text-status-critical">{error}</div>}
     </div>
   );
 }

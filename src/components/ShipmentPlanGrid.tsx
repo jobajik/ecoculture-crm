@@ -22,6 +22,7 @@ import { formatNumber, parseNumber } from "./NumberCell";
 import Hint from "./Hint";
 import SaveBar from "./SaveBar";
 import { unwrapValue } from "@/lib/actionResult";
+import { FormError } from "@/components/FormError";
 
 /**
  * План отгрузок: весь месяц одной сеткой «направления × недели».
@@ -315,7 +316,7 @@ export default function ShipmentPlanGrid({
     <div className="space-y-3">
       {note && <div className="text-sm text-ink-secondary bg-accent-soft/60 rounded-lg px-3 py-2">{note}</div>}
       {error && (
-        <div className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</div>
+        <FormError>{error}</FormError>
       )}
 
       {/* Без overflow-hidden у карточки: меню «Заполнить ▾» не должно обрезаться. */}

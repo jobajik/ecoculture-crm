@@ -6,6 +6,8 @@ import clsx from "clsx";
 import { createTruckOrderAction } from "@/app/region/actions";
 import { FLOWER_TYPES, formatGrade, getGradesFor, flowerPickLabel, type FlowerType } from "@/lib/constants";
 import { unwrapValue } from "@/lib/actionResult";
+import { FormError } from "@/components/FormError";
+import Icon from "@/components/Icon";
 
 export interface TruckCatalogRow {
   key: string;
@@ -312,7 +314,7 @@ export default function TruckOrderForm({
                 </label>
               )}
               <button type="button" onClick={() => setCustom((prev) => prev.filter((_, i) => i !== idx))} className="btn-secondary !py-2 text-sm justify-self-start" aria-label="Убрать позицию" title="Убрать позицию">
-                ×
+                <Icon name="close" className="inline-block w-3 h-3" />
               </button>
             </div>
           ))}
@@ -336,7 +338,7 @@ export default function TruckOrderForm({
         или замена.
       </p>
 
-      {error && <div className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</div>}
+      {error && <FormError>{error}</FormError>}
 
       <div className="fixed sm:static inset-x-0 bottom-0 z-20 bg-surface sm:bg-transparent border-t sm:border-0 border-line-hairline px-4 py-3 sm:p-0 flex flex-wrap items-center gap-x-4 gap-y-2">
         <span className="text-sm mr-auto sm:mr-0 sm:order-2">

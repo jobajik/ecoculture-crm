@@ -7,6 +7,7 @@ import { unwrapValue } from "@/lib/actionResult";
 import { cleanDeptId } from "@/lib/payroll/access";
 import { FARM_LABELS, FARM_ORDER } from "@/lib/constants";
 import type { Department, DepartmentDraft } from "@/lib/payroll/types";
+import { FormError } from "@/components/FormError";
 
 const EMPTY: DepartmentDraft = { deptId: "", farm: "", name: "", order: 0, workWeek: 5, overtime: false, overtimeRate: 1, note: "", active: true };
 
@@ -85,23 +86,26 @@ export default function DepartmentsBoard({
         )}
       </div>
 
-      {done && <p className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2">{done}</p>}
+      {done && <p role="status" className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2">{done}</p>}
 
       {open && (
         <form onSubmit={submit} className="card space-y-3">
           <div className="font-medium">{editing ? `Изменить: ${draft.name}` : "Новое подразделение"}</div>
           <div className="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-2 gap-3">
             <div>
-              <label className="label">Название *</label>
+              <label className="block">
+              <span className="label">Название *</span>
               <input
                 className="input"
                 value={draft.name}
                 placeholder="Сортировка и упаковка"
                 onChange={(e) => set({ name: e.target.value, deptId: editing ? draft.deptId : draft.deptId })}
               />
+              </label>
             </div>
             <div>
-              <label className="label">Код латиницей *</label>
+              <label className="block">
+              <span className="label">Код латиницей *</span>
               <input
                 className="input"
                 value={draft.deptId}
@@ -109,10 +113,12 @@ export default function DepartmentsBoard({
                 placeholder="sorting"
                 onChange={(e) => set({ deptId: cleanDeptId(e.target.value) })}
               />
+              </label>
               <p className="text-xs text-ink-muted mt-1">{editing ? "Код менять нельзя: он записан в карточках сотрудников." : "Короткий, без пробелов: teplitsa, security."}</p>
             </div>
             <div>
-              <label className="label">Компания (ТОО) *</label>
+              <label className="block">
+              <span className="label">Компания (ТОО) *</span>
               <select className="input" value={draft.farm} onChange={(e) => set({ farm: e.target.value })}>
                 <option value="">— выберите —</option>
                 {FARM_ORDER.map((f) => (
@@ -121,18 +127,23 @@ export default function DepartmentsBoard({
                   </option>
                 ))}
               </select>
+              </label>
               <p className="text-xs text-ink-muted mt-1">Зарплата считается по каждой компании отдельно.</p>
             </div>
             <div>
-              <label className="label">Рабочая неделя</label>
+              <label className="block">
+              <span className="label">Рабочая неделя</span>
               <select className="input" value={draft.workWeek} onChange={(e) => set({ workWeek: Number(e.target.value) })}>
                 <option value={5}>Пятидневка</option>
                 <option value={6}>Шестидневка</option>
               </select>
+              </label>
             </div>
             <div>
-              <label className="label">Порядок в списках</label>
+              <label className="block">
+              <span className="label">Порядок в списках</span>
               <input className="input" inputMode="numeric" value={draft.order || ""} onChange={(e) => set({ order: Number(e.target.value) || 0 })} />
+              </label>
             </div>
             <div>
               <label className="label">Сверхурочные</label>
@@ -141,7 +152,8 @@ export default function DepartmentsBoard({
               </label>
             </div>
             <div>
-              <label className="label">Коэффициент сверхурочных</label>
+              <label className="block">
+              <span className="label">Коэффициент сверхурочных</span>
               <input
                 className="input"
                 inputMode="decimal"
@@ -149,11 +161,14 @@ export default function DepartmentsBoard({
                 value={draft.overtime ? draft.overtimeRate : ""}
                 onChange={(e) => set({ overtimeRate: Number(e.target.value.replace(",", ".")) || 0 })}
               />
+              </label>
               <p className="text-xs text-ink-muted mt-1">1 — по часовой ставке, 0,5 — половина (так у Сборки ГП в таблице).</p>
             </div>
             <div className="sm:col-span-2">
-              <label className="label">Заметка</label>
+              <label className="block">
+              <span className="label">Заметка</span>
               <input className="input" value={draft.note} onChange={(e) => set({ note: e.target.value })} />
+              </label>
             </div>
             {editing && (
               <label className="flex items-center gap-2 text-sm">
@@ -161,7 +176,7 @@ export default function DepartmentsBoard({
               </label>
             )}
           </div>
-          {error && <p className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</p>}
+          {error && <FormError>{error}</FormError>}
           <div className="flex gap-2">
             <button type="submit" className="btn-primary" disabled={busy}>
               {busy ? "Сохраняю…" : "Сохранить"}

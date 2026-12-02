@@ -168,13 +168,15 @@ export default function OrderEditForm({
           )}
         </div>
         <div>
-          <label className="label">{dateLabel}</label>
+          <label className="block">
+          <span className="label">{dateLabel}</span>
           <input
             type="date"
             className="input"
             value={deliveryDate}
             onChange={(e) => setDeliveryDate(e.target.value)}
           />
+          </label>
           {!initialDeliveryDate && (
             <span className="block text-xs text-status-warning-ink mt-1">
               Без даты склад не увидит заявку.
@@ -188,13 +190,15 @@ export default function OrderEditForm({
               <PhoneInput value={phone} onChange={setPhone} />
             </div>
             <div className="sm:col-span-2">
-              <label className="label">Комментарий</label>
+              <label className="block">
+              <span className="label">Комментарий</span>
               <textarea
                 className="input"
                 rows={2}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
               />
+              </label>
             </div>
           </>
         )}
@@ -241,7 +245,7 @@ export default function OrderEditForm({
       )}
 
       {error && (
-        <div className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+        <div role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
           {error}
         </div>
       )}

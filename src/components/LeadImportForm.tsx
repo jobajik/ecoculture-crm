@@ -144,7 +144,7 @@ export default function LeadImportForm({ managers }: { managers: { email: string
 
       {(error || done || result) && (
         <div className="basis-full card space-y-4">
-          {error && <p className="text-sm text-status-critical">{error}</p>}
+          {error && <p role="alert" className="text-sm text-status-critical">{error}</p>}
           {done && (
             <div className="text-sm space-y-1">
               <p className="text-status-good-ink font-medium">
@@ -163,7 +163,7 @@ export default function LeadImportForm({ managers }: { managers: { email: string
               </p>
             </div>
           )}
-          {result?.fatalError && <p className="text-sm text-status-critical">{result.fatalError}</p>}
+          {result?.fatalError && <p role="alert" className="text-sm text-status-critical">{result.fatalError}</p>}
           {result && !result.fatalError && (
             <>
               <div className="text-sm space-y-1">

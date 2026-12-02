@@ -31,7 +31,7 @@ export default function ConfirmOrderButton({ orderId }: { orderId: string }) {
       >
         {busy ? "Подтверждаю…" : "Подтвердить"}
       </button>
-      {error && <span className="text-xs text-status-critical">{error}</span>}
+      {error && <span role="alert" className="text-xs text-status-critical">{error}</span>}
     </span>
   );
 }

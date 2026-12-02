@@ -21,6 +21,7 @@ import {
   type TimesheetPerson,
   type TimesheetStatus,
 } from "@/lib/payroll/timesheet";
+import Icon from "@/components/Icon";
 
 /** Цвет отметки: код — свой оттенок, часы — зелёный, чем больше, тем гуще. */
 // 28.10.2026, владелец: «сделай обозначения менее массивными, но заметными» — сплошные тёмные плашки «У» и «П» на
@@ -403,8 +404,8 @@ export default function TimesheetGrid({
         )}
       </div>
 
-      {error && <p className="text-sm text-status-critical">{error}</p>}
-      {done && <p className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2">{done}</p>}
+      {error && <p role="alert" className="text-sm text-status-critical">{error}</p>}
+      {done && <p role="status" className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2">{done}</p>}
 
       {view === "grid" || !canEdit ? (
         <GridView
@@ -1031,7 +1032,7 @@ function CellMenu({
           <div className="text-[11px] text-ink-secondary mt-0.5">{subtitle}</div>
         </div>
         <button type="button" className="-mr-1.5 -mt-1.5 h-6 w-6 rounded-full text-ink-muted hover:bg-surface-sunk text-base leading-none" onClick={onClose} aria-label="закрыть">
-          ×
+          <Icon name="close" className="inline-block w-3 h-3" />
         </button>
       </div>
       {body}

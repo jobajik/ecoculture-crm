@@ -181,7 +181,7 @@ function LeadsRow({ leads }: { leads: LeadsLineRow }) {
         </select>
         <span className="text-xs text-ink-muted">Заказ ИИ здесь не оформляет — готового клиента передаёт менеджеру, как Земфира.</span>
       </div>
-      {err && <div className="text-sm text-status-critical">{err}</div>}
+      {err && <div role="alert" className="text-sm text-status-critical">{err}</div>}
     </div>
   );
 }

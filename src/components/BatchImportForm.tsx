@@ -7,6 +7,7 @@ import { FLOWER_TYPE_LABELS, formatGrade, gradeColumnLabelFor } from "@/lib/cons
 import type { ParsedBatchRow, ParseResult } from "@/lib/excel";
 import { unwrapValue } from "@/lib/actionResult";
 import { formatDay } from "@/lib/formatDate";
+import { FormError } from "@/components/FormError";
 
 export default function BatchImportForm() {
   const router = useRouter();
@@ -96,17 +97,17 @@ export default function BatchImportForm() {
       </div>
 
       {error && (
-        <div className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</div>
+        <FormError>{error}</FormError>
       )}
 
       {done && (
-        <div className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">
+        <div role="status" className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">
           Загружено партий: <b>{done.created}</b>, всего {done.totalStems.toLocaleString("ru-RU")} шт.
         </div>
       )}
 
       {result?.fatalError && (
-        <div className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+        <div role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
           {result.fatalError}
         </div>
       )}

@@ -13,6 +13,7 @@ import { FLOWER_TYPE_LABELS } from "@/lib/constants";
 import { fillPrices, insertTag, priceTagOptions } from "@/lib/broadcastPrices";
 import { readAsDataUrl, shrinkImage } from "@/lib/imageShrink";
 import { CATALOG_FILE, ROTATION_FILE, isSpecialFile, specialFileLabel } from "@/lib/botPhotos";
+import { FormError } from "@/components/FormError";
 
 /**
  * Новая рассылка: кому (клиенты, лиды, фильтры, галочки), что (текст с {имя},
@@ -510,8 +511,8 @@ export default function BroadcastComposer({
           Сообщения уходят по одному, с паузой 25–50 секунд, и не больше дневного предела — так WhatsApp реже
           блокирует номер. Отправка идёт, пока открыта страница рассылки.
         </p>
-        {error && <p className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</p>}
-        {note && <p className="text-sm text-status-good-ink">{note}</p>}
+        {error && <FormError>{error}</FormError>}
+        {note && <p role="status" className="text-sm text-status-good-ink">{note}</p>}
         <button type="button" className="btn-primary" disabled={pending || !!uploading || chosen.length === 0} onClick={create}>
           {pending ? "Создаю…" : `Создать рассылку · ${chosen.length} получателей`}
         </button>

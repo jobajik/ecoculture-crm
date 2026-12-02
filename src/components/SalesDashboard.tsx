@@ -176,7 +176,7 @@ export default function SalesDashboard({ initial }: { initial: SalesSnapshot }) 
           right={
             <>
               {loading && <span className="text-ink-muted">обновляю…</span>}
-              {error && <span className="text-status-critical">{error}</span>}
+              {error && <span role="alert" className="text-status-critical">{error}</span>}
               <span className="text-ink-muted tabular-nums hidden sm:inline">
                 день {t.daysPassed} из {t.daysInMonth}
               </span>

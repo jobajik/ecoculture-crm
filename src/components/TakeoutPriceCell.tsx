@@ -60,7 +60,7 @@ export default function TakeoutPriceCell({
           </button>
         )}
       </div>
-      {error && <span className="text-xs text-status-critical mt-0.5">{error}</span>}
+      {error && <span role="alert" className="text-xs text-status-critical mt-0.5">{error}</span>}
     </div>
   );
 }

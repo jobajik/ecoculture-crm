@@ -20,6 +20,7 @@ import { BANK_TRANSFER_METHOD, MIXED_PAYMENT_METHOD, MONEY_EPSILON, PAYMENT_METH
 import { parseNumber } from "./NumberCell";
 import { unwrap } from "@/lib/actionResult";
 import KaspiInvoiceBlock from "./KaspiInvoiceBlock";
+import { confirmDialog } from "@/lib/confirm";
 
 export function money(value: number): string {
   return moneyExact(value);
@@ -261,8 +262,8 @@ function RefundOverpaid({
   const [error, setError] = useState<string | null>(null);
   const extra = paidAmount - totalAmount;
 
-  function refund() {
-    if (!window.confirm(`Записать, что клиенту вернули ${money(extra)}?`)) return;
+  async function refund() {
+    if (!(await confirmDialog({ title: `Записать, что клиенту вернули ${money(extra)}?`, confirmLabel: "Записать возврат" }))) return;
     setError(null);
     startTransition(async () => {
       try {
@@ -281,7 +282,7 @@ function RefundOverpaid({
       <button type="button" onClick={refund} disabled={pending} className="btn-secondary !py-1 text-xs disabled:opacity-50">
         {pending ? "Сохраняю…" : `Вернули переплату ${money(extra)}`}
       </button>
-      {error && <span className="basis-full text-status-critical">{error}</span>}
+      {error && <span role="alert" className="basis-full text-status-critical">{error}</span>}
     </div>
   );
 }
@@ -377,7 +378,7 @@ function RealizationRow({ orderId, realizations }: { orderId: string; realizatio
         )}
         {saved && !changed && <span className="text-sm text-status-good-ink">сохранено</span>}
       </div>
-      {error && <div className="text-sm text-status-critical">{error}</div>}
+      {error && <div role="alert" className="text-sm text-status-critical">{error}</div>}
     </div>
     </details>
   );
@@ -409,8 +410,15 @@ function PaymentsList({
   const today = todayKey();
   const farmLabel = (farm: string) => farms.find((f) => f.farm === farm)?.farmLabel ?? farm;
 
-  function remove(p: FinancePayment) {
-    if (!window.confirm(`Удалить платёж ${money(p.amount)} за ${dayLabel(p.date)}?`)) return;
+  async function remove(p: FinancePayment) {
+    if (
+      !(await confirmDialog({
+        title: `Удалить платёж ${money(p.amount)} за ${dayLabel(p.date)}?`,
+        confirmLabel: "Удалить платёж",
+        danger: true,
+      }))
+    )
+      return;
     setError(null);
     startTransition(async () => {
       try {
@@ -471,7 +479,7 @@ function PaymentsList({
         })}
       </ul>
       {error && (
-        <div className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+        <div role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
           {error}
         </div>
       )}
@@ -756,7 +764,7 @@ function AddPayment({
         <p className="text-xs text-ink-muted">Менеджер указал: {defaultMethod}</p>
       )}
       {error && (
-        <div className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+        <div role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
           {error}
         </div>
       )}
@@ -810,7 +818,7 @@ function InvoiceMark({ orderId, invoiceSentAt, hide }: { orderId: string; invoic
           {pending ? "сохраняю…" : "отметить: счёт отправлен"}
         </button>
       )}
-      {error && <span className="text-status-critical ml-2">{error}</span>}
+      {error && <span role="alert" className="text-status-critical ml-2">{error}</span>}
     </span>
   );
 }
@@ -893,7 +901,7 @@ function WholePayment({
       </p>
 
       {error && (
-        <div className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+        <div role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
           {error}
         </div>
       )}
@@ -1021,7 +1029,7 @@ function SplitPayment({
       </p>
 
       {error && (
-        <div className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+        <div role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
           {error}
         </div>
       )}

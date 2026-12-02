@@ -60,7 +60,7 @@ export default function CancelOrder({ orderId }: { orderId: string }) {
         onChange={(e) => setReason(e.target.value)}
       />
       {error && (
-        <div className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+        <div role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
           {error}
         </div>
       )}

@@ -209,8 +209,8 @@ function CityRow({ row, managers }: { row: RegionDirectorRow; managers: { email:
         </div>
       )}
 
-      {error && <div className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2 mt-3">{error}</div>}
-      {saved && <div className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2 mt-3">{saved}</div>}
+      {error && <div role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2 mt-3">{error}</div>}
+      {saved && <div role="status" className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2 mt-3">{saved}</div>}
     </div>
   );
 }

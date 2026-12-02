@@ -104,7 +104,8 @@ export default function PicklistView({
         </div>
         <div className="flex flex-wrap items-end gap-2">
           <div>
-            <label className="label">Дата доставки</label>
+            <label className="block">
+            <span className="label">Дата доставки</span>
             <input
               type="date"
               className="input !w-auto"
@@ -116,10 +117,12 @@ export default function PicklistView({
                 )
               }
             />
+            </label>
           </div>
           {canSwitchFarm && (
             <div>
-              <label className="label">Производство</label>
+              <label className="block">
+              <span className="label">Производство</span>
               <select
                 className="input !w-auto"
                 value={picklist.farm ?? ""}
@@ -137,6 +140,7 @@ export default function PicklistView({
                   </option>
                 ))}
               </select>
+              </label>
             </div>
           )}
           <a

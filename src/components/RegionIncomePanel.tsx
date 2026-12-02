@@ -86,8 +86,8 @@ export default function RegionIncomePanel({
           >
             {saving ? "Сохраняю…" : "Сохранить"}
           </button>
-          {saved && <span className="text-sm text-status-good-ink">Сохранено</span>}
-          {error && <span className="text-sm text-status-critical">{error}</span>}
+          {saved && <span role="status" className="text-sm text-status-good-ink">Сохранено</span>}
+          {error && <span role="alert" className="text-sm text-status-critical">{error}</span>}
         </div>
       ) : (
         <div className="text-lg font-semibold tabular-nums">

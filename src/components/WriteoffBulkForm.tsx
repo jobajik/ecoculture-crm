@@ -25,6 +25,7 @@ import { FLOWER_TYPE_LABELS } from "@/lib/constants";
 import Chips, { type ChipItem } from "./Chips";
 import Pager, { pageSlice } from "./Pager";
 import Hint from "./Hint";
+import { FormError } from "@/components/FormError";
 
 /** Строк позиций на странице: помещается в экран рядом с итогом. */
 const ROWS = 12;
@@ -410,8 +411,8 @@ export default function WriteoffBulkForm({
           </ul>
         )}
 
-        {error && <div className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</div>}
-        {done && <div className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">{done}</div>}
+        {error && <FormError>{error}</FormError>}
+        {done && <div role="status" className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">{done}</div>}
 
         {/* На телефоне — полоска у нижнего края, над панелью разделов (как SaveBar):
             список позиций длинный, и кнопка не должна быть за три экрана от поля. */}

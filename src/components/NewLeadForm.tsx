@@ -61,7 +61,7 @@ export default function NewLeadForm({
         <button type="button" className="btn-primary !py-1.5" onClick={() => { setOpen(true); setNote(null); }}>
           + Лид
         </button>
-        {note && <span className="text-sm text-status-good-ink">{note}</span>}
+        {note && <span role="status" className="text-sm text-status-good-ink">{note}</span>}
       </div>
     );
   }
@@ -126,7 +126,7 @@ export default function NewLeadForm({
           <textarea className="input min-h-[60px]" value={form.note} onChange={set("note")} placeholder="Что известно: что берут, объёмы, откуда контакт" />
         </label>
       </div>
-      {error && <p className="text-sm text-status-critical">{error}</p>}
+      {error && <p role="alert" className="text-sm text-status-critical">{error}</p>}
       <div className="flex gap-2">
         <button className="btn-primary disabled:opacity-50" disabled={saving}>
           {saving ? "Сохраняю…" : "Сохранить"}

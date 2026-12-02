@@ -17,6 +17,7 @@ import Nav from "@/components/Nav";
 import MobileNav from "@/components/MobileNav";
 import NavProgress from "@/components/NavProgress";
 import CommandPalette from "@/components/CommandPalette";
+import ConfirmHost from "@/components/ConfirmHost";
 import { Suspense } from "react";
 
 export const metadata: Metadata = {
@@ -39,6 +40,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               входом и без — иначе страница перерисовывалась бы целиком, когда подгрузится вход. */}
           {/* Общий поиск (Ctrl K) — один на весь сайт. */}
           <CommandPalette />
+          {/* Окно подтверждения вместо системного confirm — одно на весь сайт (src/lib/confirm.ts). */}
+          <ConfirmHost />
           <div className="lg:flex min-h-screen">
             <Nav />
             <div className="flex-1 min-w-0">

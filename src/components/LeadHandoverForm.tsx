@@ -60,7 +60,7 @@ export default function LeadHandoverForm({ leadId, managers }: { leadId: string;
               onChange={(e) => setComment(e.target.value)}
             />
           </label>
-          {error && <p className="text-status-critical">{error}</p>}
+          {error && <p role="alert" className="text-status-critical">{error}</p>}
           <button type="submit" className="btn-primary !py-1.5 disabled:opacity-50" disabled={busy || !to || comment.trim().length < 3}>
             {busy ? "Передаю…" : "Передать"}
           </button>

@@ -7,6 +7,8 @@ import { unwrap } from "@/lib/actionResult";
 import { formatDay, formatMoment } from "@/lib/formatDate";
 import { EMPLOYMENT_LABELS, PAY_TYPE_LABELS, type Employee, type EmployeeDraft, type Rate, type RateDraft } from "@/lib/payroll/types";
 import EmployeeForm from "./EmployeeForm";
+import { confirmDialog } from "@/lib/confirm";
+import { FormError } from "@/components/FormError";
 
 const money = (n: number) => `${Math.round(n).toLocaleString("ru-RU")} ₸`;
 const rateStr = (n: number) => `${n.toLocaleString("ru-RU", { maximumFractionDigits: 2 })} ₸/ч`;
@@ -65,7 +67,7 @@ export default function EmployeeCard({
 
   return (
     <div className="space-y-4">
-      {done && <p className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2">{done}</p>}
+      {done && <p role="status" className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2">{done}</p>}
 
       {editing ? (
         <EmployeeForm
@@ -255,40 +257,52 @@ function RateForm({
     <form onSubmit={submit} className="rounded-xl border border-line-hairline bg-surface-plane/60 p-4 space-y-3">
       <div className="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-3 gap-3">
         <div>
-          <label className="label">Действует с *</label>
+          <label className="block">
+          <span className="label">Действует с *</span>
           <input className="input" type="date" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} />
+          </label>
           <p className="text-xs text-ink-muted mt-1">Обычно первое число месяца: расчёт месяца берёт ставку на его начало.</p>
         </div>
         {hourly ? (
           <>
             <div>
-              <label className="label">День, ₸/час *</label>
+              <label className="block">
+              <span className="label">День, ₸/час *</span>
               <input className="input" inputMode="decimal" value={draft.dayRate || ""} onChange={(e) => setDraft({ ...draft, dayRate: num(e.target.value) })} />
+              </label>
             </div>
             <div>
-              <label className="label">Ночь, ₸/час *</label>
+              <label className="block">
+              <span className="label">Ночь, ₸/час *</span>
               <input className="input" inputMode="decimal" value={draft.nightRate || ""} onChange={(e) => setDraft({ ...draft, nightRate: num(e.target.value) })} />
+              </label>
             </div>
           </>
         ) : (
           <>
             <div>
-              <label className="label">Оклад (1С), ₸ *</label>
+              <label className="block">
+              <span className="label">Оклад (1С), ₸ *</span>
               <input className="input" inputMode="numeric" value={draft.salary1c || ""} onChange={(e) => setDraft({ ...draft, salary1c: num(e.target.value) })} />
+              </label>
             </div>
             <div>
-              <label className="label">ИТОГО за месяц, ₸</label>
+              <label className="block">
+              <span className="label">ИТОГО за месяц, ₸</span>
               <input className="input" inputMode="numeric" value={draft.total || ""} onChange={(e) => setDraft({ ...draft, total: num(e.target.value) })} />
+              </label>
               <p className="text-xs text-ink-muted mt-1">KPI = {Math.max(0, Math.round((draft.total || 0) - (draft.salary1c || 0))).toLocaleString("ru-RU")} ₸</p>
             </div>
           </>
         )}
         <div className="sm:col-span-3">
-          <label className="label">Заметка</label>
+          <label className="block">
+          <span className="label">Заметка</span>
           <input className="input" value={draft.note} placeholder="например: повышение с октября" onChange={(e) => setDraft({ ...draft, note: e.target.value })} />
+          </label>
         </div>
       </div>
-      {error && <p className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</p>}
+      {error && <FormError>{error}</FormError>}
       <div className="flex gap-2">
         <button type="submit" className="btn-primary" disabled={busy}>
           {busy ? "Сохраняю…" : "Записать ставку"}
@@ -306,7 +320,15 @@ function DeleteRate({ rateId, employeeId, run }: { rateId: string; employeeId: s
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function go() {
-    if (!window.confirm("Удалить эту ставку? Прошлые месяцы, посчитанные по ней, изменятся при пересчёте.")) return;
+    if (
+      !(await confirmDialog({
+        title: "Удалить эту ставку?",
+        text: "Прошлые месяцы, посчитанные по ней, изменятся при пересчёте.",
+        confirmLabel: "Удалить ставку",
+        danger: true,
+      }))
+    )
+      return;
     setBusy(true);
     setError("");
     try {
@@ -323,7 +345,7 @@ function DeleteRate({ rateId, employeeId, run }: { rateId: string; employeeId: s
       <button type="button" className="text-xs text-ink-muted hover:text-status-critical" disabled={busy} onClick={go}>
         удалить
       </button>
-      {error && <span className="block text-xs text-status-critical">{error}</span>}
+      {error && <span role="alert" className="block text-xs text-status-critical">{error}</span>}
     </span>
   );
 }

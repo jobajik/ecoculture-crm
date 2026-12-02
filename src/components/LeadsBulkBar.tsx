@@ -292,7 +292,7 @@ const plural = (n: number) => (n % 10 === 1 && n % 100 !== 11 ? "лид" : n % 1
 function Footer({ busy, error, onCancel, onOk, okLabel, danger }: { busy: boolean; error: string; onCancel: () => void; onOk: () => void; okLabel: string; danger?: boolean }) {
   return (
     <div className="pt-1">
-      {error && <p className="text-sm text-status-critical mb-2">{error}</p>}
+      {error && <p role="alert" className="text-sm text-status-critical mb-2">{error}</p>}
       <div className="flex justify-end gap-2">
         <button type="button" className="btn !py-1.5 text-ink-secondary" onClick={onCancel} disabled={busy}>
           Отмена

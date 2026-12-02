@@ -88,7 +88,7 @@ export default function LeadTalkPanel({
   return (
     <Section tone="leads" icon="chart" title="Разбор переписки" aside={button} className="!mb-0">
       {busy && <p className="text-sm text-ink-secondary">Читаю переписку и расшифровываю голосовые — это 10–30 секунд.</p>}
-      {error && <p className="text-sm text-status-critical">{error}</p>}
+      {error && <p role="alert" className="text-sm text-status-critical">{error}</p>}
       {note && !busy && <p className="text-sm text-status-good-ink">{note}</p>}
 
       {!analysis ? (

@@ -132,7 +132,7 @@ export default function WarehouseItemsEdit({
     return (
       <div className="mb-6">
         {done && (
-          <p className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2 mb-2">
+          <p role="status" className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2 mb-2">
             {done}
           </p>
         )}
@@ -172,7 +172,8 @@ export default function WarehouseItemsEdit({
                 </div>
               </div>
               <div>
-                <label className="label">{gradeColumnLabelFor([item.flowerType])}</label>
+                <label className="block">
+                <span className="label">{gradeColumnLabelFor([item.flowerType])}</span>
                 <select
                   className="input"
                   value={edit.grade}
@@ -184,25 +185,30 @@ export default function WarehouseItemsEdit({
                     </option>
                   ))}
                 </select>
+                </label>
               </div>
               <div>
-                <label className="label">Кол-во, шт</label>
+                <label className="block">
+                <span className="label">Кол-во, шт</span>
                 <input
                   type="number"
                   className="input"
                   value={edit.quantity}
                   onChange={(e) => patch(item.itemId, { quantity: Number(e.target.value) })}
                 />
+                </label>
               </div>
               {!region && (
                 <div>
-                  <label className="label">Цена, ₸</label>
+                  <label className="block">
+                  <span className="label">Цена, ₸</span>
                   <input
                     type="number"
                     className="input"
                     value={edit.unitPrice}
                     onChange={(e) => patch(item.itemId, { unitPrice: Number(e.target.value) })}
                   />
+                  </label>
                 </div>
               )}
             </div>
@@ -211,13 +217,15 @@ export default function WarehouseItemsEdit({
       </div>
 
       <div>
-        <label className="label">Почему правим *</label>
+        <label className="block">
+        <span className="label">Почему правим *</span>
         <input
           className="input"
           value={reason}
           placeholder="В холодильнике только 640 шт. 60 см"
           onChange={(e) => setReason(e.target.value)}
         />
+        </label>
       </div>
 
       {changes.length > 0 && !region && (
@@ -232,7 +240,7 @@ export default function WarehouseItemsEdit({
       )}
 
       {error && (
-        <p className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+        <p role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
           {error}
         </p>
       )}

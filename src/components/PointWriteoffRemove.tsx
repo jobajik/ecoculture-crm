@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { removePointWriteoffAction } from "@/app/finance/point-actions";
 import { unwrap } from "@/lib/actionResult";
+import { confirmDialog } from "@/lib/confirm";
 
 export default function PointWriteoffRemove({ writeoffId }: { writeoffId: string }) {
   const router = useRouter();
@@ -15,8 +16,8 @@ export default function PointWriteoffRemove({ writeoffId }: { writeoffId: string
         type="button"
         className="text-xs text-ink-muted hover:text-status-critical disabled:opacity-50"
         disabled={pending}
-        onClick={() => {
-          if (!window.confirm("Удалить это списание?")) return;
+        onClick={async () => {
+          if (!(await confirmDialog({ title: "Удалить это списание?", confirmLabel: "Удалить списание", danger: true }))) return;
           setError(null);
           start(async () => {
             try {
@@ -30,7 +31,7 @@ export default function PointWriteoffRemove({ writeoffId }: { writeoffId: string
       >
         удалить
       </button>
-      {error && <span className="ml-2 text-xs text-status-critical">{error}</span>}
+      {error && <span role="alert" className="ml-2 text-xs text-status-critical">{error}</span>}
     </>
   );
 }

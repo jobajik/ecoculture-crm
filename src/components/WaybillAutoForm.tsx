@@ -39,7 +39,7 @@ export default function WaybillAutoForm({ on, since, lastRun }: { on: boolean; s
         </a>
       </div>
       <p className="text-xs text-ink-muted">Последняя отправка: {lastRun || "ещё не было"}</p>
-      {error && <p className="text-status-critical">{error}</p>}
+      {error && <p role="alert" className="text-status-critical">{error}</p>}
     </div>
   );
 }

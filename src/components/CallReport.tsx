@@ -275,8 +275,8 @@ function DistributeForm({ report, managers }: { report: Report; managers: { emai
           <button type="button" className="btn-primary disabled:opacity-50" disabled={busy || to.length === 0} onClick={run}>
             {busy ? "Раздаю…" : "Раздать поровну"}
           </button>
-          {note && <span className="text-status-good-ink">{note}</span>}
-          {error && <span className="text-status-critical">{error}</span>}
+          {note && <span role="status" className="text-status-good-ink">{note}</span>}
+          {error && <span role="alert" className="text-status-critical">{error}</span>}
         </div>
       </div>
     </Section>

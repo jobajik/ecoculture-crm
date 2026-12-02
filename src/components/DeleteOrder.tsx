@@ -6,6 +6,7 @@ import clsx from "clsx";
 import { deleteOrderAction, orderDeleteInfoAction } from "@/app/orders/actions";
 import { unwrap, unwrapValue } from "@/lib/actionResult";
 import type { StockChoice } from "@/lib/orderDelete";
+import { FormError } from "@/components/FormError";
 
 /**
  * Удаление заявки совсем — только администратор, и любую (решение владельца).
@@ -143,7 +144,7 @@ export default function DeleteOrder({
         </div>
       )}
       <input className="input" placeholder="Причина удаления" value={reason} onChange={(e) => setReason(e.target.value)} />
-      {error && <div className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</div>}
+      {error && <FormError>{error}</FormError>}
       <div className="flex flex-wrap gap-2">
         <button
           onClick={submit}

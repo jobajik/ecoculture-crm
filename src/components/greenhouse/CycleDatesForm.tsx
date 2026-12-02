@@ -63,7 +63,7 @@ export default function CycleDatesForm({
         Заметка
         <input className="input mt-1 w-full" value={v.note} maxLength={200} onChange={(e) => setV({ ...v, note: e.target.value })} />
       </label>
-      {error && <div className="text-sm text-status-critical-ink">{error}</div>}
+      {error && <div role="alert" className="text-sm text-status-critical-ink">{error}</div>}
       <div className="flex gap-2">
         <button type="button" className="btn-primary" disabled={busy} onClick={submit}>
           {busy ? "Сохраняю…" : "Сохранить"}

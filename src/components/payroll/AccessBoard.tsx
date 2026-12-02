@@ -66,7 +66,7 @@ export default function AccessBoard({
         Роль в модуле даётся людям, которые уже входят в CRM. Кому CRM не нужна (бригадир, кадровик), того заводят в «Настройках → Сотрудники» с ролью «Только
         зарплата», а здесь назначают, что ему можно. Право начинает действовать при следующем открытии страницы.
       </p>
-      {done && <p className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2">{done}</p>}
+      {done && <p role="status" className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2">{done}</p>}
       <div className="card !p-0 table-scroll table-cards">
         <table className="w-full text-sm">
           <thead>
