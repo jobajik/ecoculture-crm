@@ -36,7 +36,7 @@ export default async function NewBroadcastPage() {
   if (role !== ROLES.ADMIN && role !== ROLES.SALES_HEAD) redirect("/clients");
 
   const [audience, users, prices, photos, waLines, messages] = await Promise.all([
-    loadAudience({ withOrders: true }),
+    loadAudience({ withOrders: true, withPriority: true }),
     listUsers(),
     getCurrentPrices(localDayKey()),
     listBotPhotos(),
@@ -67,6 +67,7 @@ export default async function NewBroadcastPage() {
     flowers: a.flowers,
     waPhone: a.waPhone,
     excluded: a.excluded,
+    dead: a.dead ?? "",
   }));
   const managers = users
     .filter((u) => u.active && (u.role === ROLES.MANAGER || u.role === ROLES.SALES_HEAD || u.role === ROLES.ADMIN))

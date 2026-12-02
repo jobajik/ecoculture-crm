@@ -119,6 +119,8 @@ async function createBroadcastActionInner(input: {
   refs: { kind: string; refId: string }[];
   /** С какого номера (16.10.2026): "" — основной, "leads" — Земфира, "m-…" — менеджер. */
   line?: string;
+  /** Не писать людям из группы «Мёртвые» (02.12.2026). По умолчанию — да; снять может только человек в форме. */
+  skipDead?: boolean;
 }) {
   const { email } = await requireBroadcaster();
   const line = String(input.line || "").trim();
@@ -129,9 +131,10 @@ async function createBroadcastActionInner(input: {
   if (wanted.size === 0) throw new Error("Выберите, кому отправить");
   if (wanted.size > MAX_RECIPIENTS) throw new Error(`Больше ${MAX_RECIPIENTS} получателей за раз нельзя — разбейте на несколько рассылок`);
 
-  const audience = await loadAudience();
+  const skipDead = input.skipDead !== false;
+  const audience = await loadAudience({ withPriority: skipDead });
   const recipients = audience
-    .filter((a) => wanted.has(`${a.kind}:${a.refId}`) && !a.excluded)
+    .filter((a) => wanted.has(`${a.kind}:${a.refId}`) && !a.excluded && !(skipDead && a.dead))
     .map((a) => ({
       phone: a.waPhone,
       name: greetingName(a.contactPerson, a.name),
