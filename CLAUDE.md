@@ -4501,7 +4501,7 @@ src/
 `check-payment-stage`, `check-order-delete`, `check-action-refusals`, `check-sheet-cell`,
 `check-auth-role`, `check-cash-by-flower`, `check-payments`, `check-writeoff-bulk`,
 `check-integrity`, `check-order-stage`, `check-plan-overview`, `check-order-return`,
-`check-price-groups`, `check-client-analytics`, `check-stock-analytics`, `check-finance-analytics`, `check-leads`, `check-kaspi`, `check-payment-status`, `check-talks`, `check-calls`, `check-broadcasts`, `check-point`, `check-wa-automation`, `check-flower-sales`, `check-period-nav`, `check-bot-order`, `check-phone`, `check-bot-photos`, `check-office`, `check-batch-fix`, `check-bot-turn`, `check-wa-lines`, `check-auto-broadcast`, `check-staff-command`, `check-leads-bulk`, `check-payroll`, `check-payroll-work`, `check-greenhouse`, `check-intake`, `check-pickup`, `check-palette`, `check-form-feedback`, `check-today-queue`, `check-people`.
+`check-price-groups`, `check-client-analytics`, `check-stock-analytics`, `check-finance-analytics`, `check-leads`, `check-kaspi`, `check-payment-status`, `check-talks`, `check-calls`, `check-broadcasts`, `check-point`, `check-wa-automation`, `check-flower-sales`, `check-period-nav`, `check-bot-order`, `check-phone`, `check-bot-photos`, `check-office`, `check-batch-fix`, `check-bot-turn`, `check-wa-lines`, `check-auto-broadcast`, `check-staff-command`, `check-leads-bulk`, `check-payroll`, `check-payroll-work`, `check-greenhouse`, `check-intake`, `check-pickup`, `check-palette`, `check-form-feedback`, `check-today-queue`, `check-people`, `check-myday-retail`, `check-myday-agronomist`.
 
 - `check-planning` — роли РОПа и агронома, изоляция производств, упсерт без дублей, выход высшей;
 - `check-balance` — блоки направлений и целочисленное распределение остатка;
@@ -5006,6 +5006,22 @@ Manrope, пакет `@fontsource/manrope`). Владелец: «визуальн
   основной склад и офис**: партии складов городов туда не идут (26 715 стеблей Астаны, лежащих с начала ноября, красили
   карточку «14 дней и больше»), их остаток — строкой под карточкой со ссылкой в «Регионы». Главная читает девять вкладок
   вместо четырнадцати: переписка, журнал помощника, получатели рассылок, лиды и рекламации ей больше не нужны;
+- **«Мой день» розницы и агронома** (02.12.2026, владелец: «2, 3 и 4 пункт давай делать» — у этих двух ролей на главной
+  оставалась старая общая сводка склада). Менеджер розницы (`MyDayRetail`, расчёт — `buildRetailDay` в
+  `src/lib/myDay/retail.ts`, проверка `check-myday-retail`): плитки «магазины на завтра N из M», «едет сегодня» и сколько
+  склад ещё не отгрузил, «в магазины за 7 дней», «мои клиенты должны»; карточка магазинов на завтра (без заявки первыми,
+  «Оформить» ведёт в форму с подставленным магазином и днём), «Сегодня в магазины», «Давно не возили» (неделя и дольше,
+  на завтра заявки нет — `STALE_SHOP_DAYS`), «Мои заявки клиентам» (не отгружены или не оплачены). Агроном
+  (`MyDayAgronomist`, `buildAgronomistDay` в `src/lib/myDay/agronomist.ts`, проверка `check-myday-agronomist`): срезано
+  сегодня, неделя и месяц против СВОЕГО прогноза («к сегодня» — `expectedToDate`), недели месяца двумя полосками, строка
+  «нет прогноза на недели …» с кнопкой загрузки, «Сколько дней лежит» по своему цветку, доля высшей по цветкам, списания
+  за 7 дней по причинам; сверху — что уже внесено в журнал теплицы за сегодня (вторая таблица, не прочиталась — строка
+  так и говорит). Срезка — приёмка основного склада по дню срезки, только своё производство. Общей сводки склада «для
+  остальных ролей» на главной больше нет: у каждой роли с главной свой экран. Руслан (`office_retail`) остался на экране
+  склада офиса;
+- **«дольше срока» в карточке «Сколько дней лежит» считается по партиям** (`criticalQty` / `warningQty` у
+  `AgeBucketGrade`): раньше вся ростовка диапазона красилась по худшей партии и шла в итог целиком — карточка показывала
+  3 730 при 1 685 на плитке склада той же страницы. Цвет строки по-прежнему по худшей партии;
 - **«Сколько дней лежит» — сразу под плитками «Моего дня»** (21.10.2026, владелец: «почему пропала аналитика с днями
   хранения? Она была крутой и нужной», а на вернувшийся вниз старый блок — «это ужас, переделай дизайн и двинь наверх»).
   `StockAgeCard` (владелец, РОП, склад): общая полоса склада «в сроке / скоро срок / дольше срока» в штуках, под ней четыре
