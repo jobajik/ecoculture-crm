@@ -624,6 +624,30 @@ UI UX Pro Max и попросил «предложить варианты улу
 формы, которые после сохранения молча закрываются или уводят на другую страницу, сообщения об успехе не получили —
 там подтверждением служит сам переход.
 
+**«Клиенты → Сегодня»: очередь дел с перепиской рядом** (02.12.2026, владелец: «Я бы вкладку клиенты всю
+переосмыслил», макет трёх экранов принят: «Делаем»; это первая часть, дальше — слияние списков в «Люди» с одной
+карточкой человека и «Рассылки и цифры»). На вопрос «кому писать сегодня» отвечали три вкладки («База», «Решения ИИ»,
+«Постоянники»), а переписка лежала в четвёртой. Теперь первая вкладка раздела — `/clients/today` (менеджер, РОП, админ,
+Земфира; у владельца и РОПа отбор по менеджеру). Правила — чистый `src/lib/todayQueue.ts`, проверка — `check-today-queue`:
+
+- **очередь** (`buildTodayQueue`): «Ответить» → «Постоянники» → «Вернуть» → «Дожать»; человек стоит ровно в одной
+  группе. «Ответить», «Вернуть» и «Дожать» берутся из `workLists` «Базы» — числа обязаны сходиться, новых правил «кто
+  есть кто» здесь нет. «Постоянники» (`regularDue`): привычка из `buildHabits`, ждали заказ сегодня или раньше, но не
+  дольше 14 дней (дальше это «Вернуть»), последняя заявка старше 3 дней, сам не пишет и не отказывался. Показываются
+  первые 60 / 20 / 15 / 20 человек группы, число на плитке — полное; написавшие давно — строкой со ссылкой в «Базу»;
+- **справа — человек**: почему он в очереди, переписка, поле ответа, «Предложить ответ (ИИ)» (по нажатию, сам черновик
+  не появляется), «Отправить», «+ Заявка», «Сделано, без ответа». Отправка и черновик — те же действия, что в
+  «Переписках» (`chats/actions.ts`), права те же: со своего номера менеджер, с номера Земфиры она, РОП и админ; на
+  основном номере отвечает бот — там кнопка «Открыть в WhatsApp» и причина словами. Переписку СВОЕГО человека менеджер
+  видит с любого номера, где она шла (что тот написал последним, очередь и так показывает); чужого — только с номеров,
+  открытых в «Переписках»;
+- **«сделано»** — настройка `TodayDone:<почта>` (JSON: день и ключи людей, `markTodayDoneAction`): человек уходит из
+  очереди до завтра, своя у каждого сотрудника, в базе ничего не меняет. Ставится и после отправки; открывается следующий;
+- на телефоне — сначала очередь, нажатие открывает человека, «← К очереди» возвращает;
+- заявки для привычек — `habitOrdersFrom` (`clientHabitsRunner.ts`), общая с «Постоянниками»;
+- проверочная копия (`scripts/ui-demo/patch.py`) с этого дня помнит и одиночные записи (`appendRow`, `updateRow`):
+  без этого отметку в настройках на копии было не проверить.
+
 **Меньше пунктов меню: парные страницы — виды одной вкладки** (12.11.2026, владелец: «CRM перегружена — уменьши шум…
 давай за всё берись»). Вкладка раздела может содержать `views` (`src/lib/sectionViews.ts`: `tabOfViews`, `viewsFor`):
 в меню — один пункт, под шапкой страницы — переключатель (`SectionViews`, его рисует сам `PageHeader` по `tabs`).
@@ -4418,7 +4442,7 @@ src/
 `check-payment-stage`, `check-order-delete`, `check-action-refusals`, `check-sheet-cell`,
 `check-auth-role`, `check-cash-by-flower`, `check-payments`, `check-writeoff-bulk`,
 `check-integrity`, `check-order-stage`, `check-plan-overview`, `check-order-return`,
-`check-price-groups`, `check-client-analytics`, `check-stock-analytics`, `check-finance-analytics`, `check-leads`, `check-kaspi`, `check-payment-status`, `check-talks`, `check-calls`, `check-broadcasts`, `check-point`, `check-wa-automation`, `check-flower-sales`, `check-period-nav`, `check-bot-order`, `check-phone`, `check-bot-photos`, `check-office`, `check-batch-fix`, `check-bot-turn`, `check-wa-lines`, `check-auto-broadcast`, `check-staff-command`, `check-leads-bulk`, `check-payroll`, `check-payroll-work`, `check-greenhouse`, `check-intake`, `check-pickup`, `check-palette`, `check-form-feedback`.
+`check-price-groups`, `check-client-analytics`, `check-stock-analytics`, `check-finance-analytics`, `check-leads`, `check-kaspi`, `check-payment-status`, `check-talks`, `check-calls`, `check-broadcasts`, `check-point`, `check-wa-automation`, `check-flower-sales`, `check-period-nav`, `check-bot-order`, `check-phone`, `check-bot-photos`, `check-office`, `check-batch-fix`, `check-bot-turn`, `check-wa-lines`, `check-auto-broadcast`, `check-staff-command`, `check-leads-bulk`, `check-payroll`, `check-payroll-work`, `check-greenhouse`, `check-intake`, `check-pickup`, `check-palette`, `check-form-feedback`, `check-today-queue`.
 
 - `check-planning` — роли РОПа и агронома, изоляция производств, упсерт без дублей, выход высшей;
 - `check-balance` — блоки направлений и целочисленное распределение остатка;
