@@ -624,6 +624,15 @@ UI UX Pro Max и попросил «предложить варианты улу
 формы, которые после сохранения молча закрываются или уводят на другую страницу, сообщения об успехе не получили —
 там подтверждением служит сам переход.
 
+**«Клиенты → Сегодня» убрана** (02.12.2026, вечер того же дня; владелец, посмотрев живой сайт: «Вообще не понял Клиенты -
+Сегодня. Абсолютно ненужная штука»; на вопрос, что поставить вместо, выбрал «просто убрать»). Вкладки нет ни у кого,
+раздел «Клиенты» открывается на «Людях»; адрес `/clients/today` переадресует в «Людей». Удалены страница очереди,
+`TodayPanel`, `todayQueue.ts`, действие «Сделано» и `check-today-queue`; настройки `TodayDone:<почта>` в таблице остались
+и ни на что не влияют. У тех, кто ведёт клиентов, вкладок четыре: «Люди», «Переписки», «Рассылки и цифры», «Архив»; у
+Земфиры — «Лиды», «Люди», «Переписки». Пунктов меню у владельца 47, у РОПа 31. Всё, что ниже сказано про «Сегодня»,
+— история. Урок: экран «очередь дел на день» был сделан по принятому макету, но на живых данных владельцу он ничего не
+сказал; ответ на вопрос «кому писать» у менеджеров живёт в WhatsApp и в «Переписках», а не в отдельной очереди.
+
 **«Клиенты → Сегодня»: очередь дел с перепиской рядом** (02.12.2026, владелец: «Я бы вкладку клиенты всю
 переосмыслил», макет трёх экранов принят: «Делаем»; это первая часть, дальше — слияние списков в «Люди» с одной
 карточкой человека и «Рассылки и цифры»). На вопрос «кому писать сегодня» отвечали три вкладки («База», «Решения ИИ»,
@@ -4546,7 +4555,7 @@ src/
 `check-payment-stage`, `check-order-delete`, `check-action-refusals`, `check-sheet-cell`,
 `check-auth-role`, `check-cash-by-flower`, `check-payments`, `check-writeoff-bulk`,
 `check-integrity`, `check-order-stage`, `check-plan-overview`, `check-order-return`,
-`check-price-groups`, `check-client-analytics`, `check-stock-analytics`, `check-finance-analytics`, `check-leads`, `check-kaspi`, `check-payment-status`, `check-talks`, `check-calls`, `check-broadcasts`, `check-point`, `check-wa-automation`, `check-flower-sales`, `check-period-nav`, `check-bot-order`, `check-phone`, `check-bot-photos`, `check-office`, `check-batch-fix`, `check-bot-turn`, `check-wa-lines`, `check-auto-broadcast`, `check-staff-command`, `check-leads-bulk`, `check-payroll`, `check-payroll-work`, `check-greenhouse`, `check-intake`, `check-pickup`, `check-palette`, `check-form-feedback`, `check-today-queue`, `check-people`, `check-myday-retail`, `check-myday-agronomist`, `check-person-card`.
+`check-price-groups`, `check-client-analytics`, `check-stock-analytics`, `check-finance-analytics`, `check-leads`, `check-kaspi`, `check-payment-status`, `check-talks`, `check-calls`, `check-broadcasts`, `check-point`, `check-wa-automation`, `check-flower-sales`, `check-period-nav`, `check-bot-order`, `check-phone`, `check-bot-photos`, `check-office`, `check-batch-fix`, `check-bot-turn`, `check-wa-lines`, `check-auto-broadcast`, `check-staff-command`, `check-leads-bulk`, `check-payroll`, `check-payroll-work`, `check-greenhouse`, `check-intake`, `check-pickup`, `check-palette`, `check-form-feedback`, `check-people`, `check-myday-retail`, `check-myday-agronomist`, `check-person-card`.
 
 - `check-planning` — роли РОПа и агронома, изоляция производств, упсерт без дублей, выход высшей;
 - `check-balance` — блоки направлений и целочисленное распределение остатка;
