@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { loadBase } from "./baseRunner";
 import { commitAtomic, prefetchTables, SHEET_TABS, type WriteOp } from "./sheets";
 import { localDayKey } from "./timezone";
 import {
@@ -67,6 +68,7 @@ import {
   introDue,
   introText,
   pickPoolLeads,
+  sendRank,
   isRunningLow,
   isSleeping,
   leadReminderText,
@@ -127,6 +129,8 @@ export interface BroadcastSpec {
 export interface BuiltPlan {
   specs: BroadcastSpec[];
   waiting: number;
+  /** Сколько людей пропущено, потому что они в группе «Мёртвые». */
+  dead: number;
   skipped: Partial<Record<AutoRule, Record<string, number>>>;
 }
 
@@ -134,6 +138,7 @@ export interface BuiltPlan {
 export async function buildAutoPlan(now: Date = new Date()): Promise<BuiltPlan> {
   await prefetchTables([
     SHEET_TABS.LEADS,
+    SHEET_TABS.LEAD_TOUCHES,
     SHEET_TABS.LEAD_ANALYSES,
     SHEET_TABS.WA_MESSAGES,
     SHEET_TABS.BROADCASTS,
@@ -167,7 +172,17 @@ export async function buildAutoPlan(now: Date = new Date()): Promise<BuiltPlan> 
   const weekday = almatyParts(now).weekday;
   const toDay = (iso: string) => (iso ? localDayKey(new Date(iso)) : "");
   const autoOf = new Map(broadcasts.map((b) => [b.broadcastId, b.auto]));
+  // Группы базы («Клиенты → Люди»): мёртвым не пишем, «Вернуть» и «Горячие» идут первыми. База считается из тех же
+  // вкладок, что уже прочитаны выше. Не посчиталась — план собирается по прежним правилам, без запрета.
+  const base = await loadBase().catch((e) => {
+    console.error("[auto-broadcast] база не посчиталась, группы не учитываются:", e instanceof Error ? e.message : e);
+    return null;
+  });
+  const priority = new Map((base?.entries ?? []).map((e) => [e.key, { group: e.priority, why: e.priorityWhy }]));
+  const deadSkipped = new Set<string>();
   const ctx: ExclusionContext = {
+    priority,
+    deadSkipped,
     now,
     staff: new Set([...Array.from(staffPhoneKeys(map)), ...users.filter((u) => u.phone).map((u) => phoneKey(u.phone))]),
     optedOut,
@@ -459,7 +474,7 @@ export async function buildAutoPlan(now: Date = new Date()): Promise<BuiltPlan> 
       .filter((c) => c.active && !(c.retail || "").trim() && waPhone(c.phone))
       .filter((c) => introDue(history.get(c.clientId)?.days ?? [], today))
       // Сначала те, кто нам уже писал: им сообщение с основного номера не «холодное».
-      .sort((a, b) => Number(!!ctx.facts.get(phoneKey(waPhone(b.phone)))) - Number(!!ctx.facts.get(phoneKey(waPhone(a.phone)))) || (b.createdAt || "").localeCompare(a.createdAt || ""));
+      .sort((a, b) => sendRank(phoneKey(waPhone(a.phone)), ctx) - sendRank(phoneKey(waPhone(b.phone)), ctx) || Number(!!ctx.facts.get(phoneKey(waPhone(b.phone)))) - Number(!!ctx.facts.get(phoneKey(waPhone(a.phone)))) || (b.createdAt || "").localeCompare(a.createdAt || ""));
     for (const c of cards) {
       if (list.length >= Math.min(AUTO_CAPS.intro, mainLeft)) break;
       const phone = waPhone(c.phone);
@@ -478,7 +493,7 @@ export async function buildAutoPlan(now: Date = new Date()): Promise<BuiltPlan> 
       taken.add(key);
     }
     // Общий пул: нетронутые лиды без менеджера (26.11.2026). Кто ответит — уйдёт менеджеру (`assignPoolTalkers`).
-    for (const l of pickPoolLeads(leads, (k) => ctx.facts.has(k))) {
+    for (const l of pickPoolLeads(leads, (k) => ctx.facts.has(k), (k) => sendRank(k, ctx))) {
       if (list.length >= Math.min(AUTO_CAPS.intro, mainLeft)) break;
       const phone = waPhone(l.phone);
       const key = phoneKey(phone);
@@ -499,7 +514,7 @@ export async function buildAutoPlan(now: Date = new Date()): Promise<BuiltPlan> 
     mainSpec("intro", list, `Автопилот: знакомство с производством (${list.length})`, true);
   }
 
-  return { specs, waiting, skipped };
+  return { specs, waiting, dead: deadSkipped.size, skipped };
 }
 
 // --- План: собрать, запустить, остановить ---------------------------------------------------------------------
@@ -582,7 +597,7 @@ export async function planAutoBroadcasts(options: { now?: Date; force?: boolean;
 
   let notified = 0;
   if (options.notify !== false && total > 0) {
-    const text = planMessageText({ parts, activateAt, link: `${SITE()}/clients/broadcasts/auto`, waiting: built.waiting });
+    const text = planMessageText({ parts, activateAt, link: `${SITE()}/clients/broadcasts/auto`, waiting: built.waiting, dead: built.dead });
     notified = await sendToStaff(map, text);
   }
   return { plan, created: ids.length, messages: total, notified, note: plan.note };

@@ -5,6 +5,8 @@
  */
 import {
   AUTO_CAPS,
+  DEAD_SKIP,
+  sendRank,
   CHAIN_LOCK_SECONDS,
   EMPTY_PLAN,
   activateAtFor,
@@ -362,6 +364,46 @@ check("замок: свой — свободен", chainBusy(lock, "A", lockNow)
 check("замок: протух — свободен", chainBusy({ ...lock, at: new Date(lockNow.getTime() - (CHAIN_LOCK_SECONDS + 5) * 1000).toISOString() }, "B", lockNow), false);
 check("замок: отпущен — свободен", chainBusy(parseChainLock('{"token":"","at":""}'), "B", lockNow), false);
 check("замок: испорчен — свободен", chainBusy(parseChainLock("oops"), "B", lockNow), false);
+
+// --- Группы базы: мёртвым не пишем, «Вернуть» и «Горячие» первыми (02.12.2026) ---------------------------
+{
+  const dead = new Set<string>();
+  const pctx: ExclusionContext = {
+    ...ctx,
+    deadSkipped: dead,
+    priority: new Map([
+      ["7010000004", { group: "dead" as const, why: "не ответил ни разу" }],
+      ["7010000002", { group: "hot" as const, why: "переписка идёт" }],
+      ["7010000003", { group: "press" as const, why: "отвечал и затих" }],
+      ["7010000006", { group: "back" as const, why: "покупал в прошлой CRM" }],
+      ["7010000021", { group: "archive" as const, why: "старое обращение" }],
+      ["7010000022", { group: "wake" as const, why: "обращался год назад" }],
+    ]),
+  };
+  check("группы: мёртвому не пишем, причина названа", commonExclusion("7010000004", pctx), `${DEAD_SKIP}: не ответил ни разу`);
+  commonExclusion("7010000004", pctx);
+  check("группы: мёртвый посчитан один раз", dead.size, 1);
+  check("группы: живому можно", commonExclusion("7010000002", pctx) === commonExclusion("7010000002", ctx), true);
+  check("группы: базы нет — запрета нет", commonExclusion("7010000004", ctx), "");
+  check("порядок: вернуть раньше горячих", sendRank("7010000006", pctx) < sendRank("7010000002", pctx), true);
+  check("порядок: горячие раньше дожать", sendRank("7010000002", pctx) < sendRank("7010000003", pctx), true);
+  check("порядок: без группы — перед архивом", sendRank("7019999999", pctx) < sendRank("7010000021", pctx) && sendRank("7019999999", pctx) > sendRank("7010000022", pctx), true);
+  const plain = pickLeadReminders({ leads, analyses, ctx, today: "2026-10-17", lineOk: (l) => l !== "m-off", toDay: (x) => x.slice(0, 10) }).take.map((t) => t.lead.leadId);
+  const ranked = pickLeadReminders({ leads, analyses, ctx: pctx, today: "2026-10-17", lineOk: (l) => l !== "m-off", toDay: (x) => x.slice(0, 10) }).take.map((t) => t.lead.leadId);
+  check("лиды: те же люди, что без групп", [...ranked].sort(), [...plain].sort());
+  const hot9 = pickLeadReminders({ leads, analyses, ctx: { ...ctx, priority: new Map([["7010000009", { group: "hot" as const, why: "переписка идёт" }]]) }, today: "2026-10-17", lineOk: (l) => l !== "m-off", toDay: (x) => x.slice(0, 10) });
+  check("лиды: горячий встаёт первым", hot9.take.map((t) => t.lead.leadId), ["L9", "L1"]);
+  const dead9 = pickLeadReminders({ leads, analyses, ctx: { ...ctx, priority: new Map([["7010000009", { group: "dead" as const, why: "написал один раз и пропал" }]]) }, today: "2026-10-17", lineOk: (l) => l !== "m-off", toDay: (x) => x.slice(0, 10) });
+  check("лиды: мёртвому напоминание не идёт", dead9.take.map((t) => t.lead.leadId), ["L1"]);
+  check("лиды: мёртвый в пропусках с причиной", dead9.skipped[`${DEAD_SKIP}: написал один раз и пропал`], 1);
+  const PLr = (id: string, phone: string, extra: Record<string, unknown> = {}) => ({ leadId: id, phone, managerEmail: "", stage: "new", clientId: "", pastOrders: 0, createdAt: "2026-01-01", handedOverAt: "", ...extra });
+  const pool = [PLr("A", "+77010000021"), PLr("B", "+77010000022", { createdAt: "2026-02-01" }), PLr("C", "+77010000023", { pastOrders: 2, createdAt: "2026-03-01" })];
+  check("пул: без групп — по давности", pickPoolLeads(pool, () => false).map((l) => l.leadId), ["C", "A", "B"]);
+  check("пул: бывший покупатель, потом сезонное обращение, потом архив", pickPoolLeads(pool, () => false, (k) => sendRank(k, pctx)).map((l) => l.leadId), ["C", "B", "A"]);
+  const msg = planMessageText({ parts: [], activateAt: "2026-10-17T05:00:00Z", link: "x", waiting: 0, dead: 7 });
+  check("письмо: сказано, скольким мёртвым не пишем", msg.includes("«Мёртвые» пропущено: 7"), true);
+  check("письмо: мёртвых нет — строки нет", planMessageText({ parts: [], activateAt: "2026-10-17T05:00:00Z", link: "x", waiting: 0 }).includes("Мёртвые"), false);
+}
 
 if (failed) {
   console.log(`\nПРОВАЛЕНО: ${failed}`);
