@@ -30,9 +30,10 @@ function split(bucket: AgeBucketRow) {
   let bad = 0;
   for (const f of bucket.flowers)
     for (const g of f.grades) {
-      if (g.status === "critical") bad += g.quantity;
-      else if (g.status === "warning") warn += g.quantity;
-      else ok += g.quantity;
+      // По стеблям партий, а не по худшей партии строки: итог обязан сходиться с плиткой склада.
+      bad += g.criticalQty;
+      warn += g.warningQty;
+      ok += g.quantity - g.criticalQty - g.warningQty;
     }
   return { ok, warn, bad };
 }
@@ -45,7 +46,8 @@ export default function StockAgeCard({
 }: {
   buckets: AgeBucketRow[];
   total: number;
-  href: string;
+  /** Куда ведёт «Весь склад»; у кого страниц склада нет (агроном) — без ссылки. */
+  href?: string;
   /** «роза 7 дн. · хризантема 18 · эустома 10» — сроки хранения из настроек. */
   shelfNote: string;
 }) {
@@ -66,7 +68,7 @@ export default function StockAgeCard({
       icon="box"
       title="Сколько дней лежит"
       hint={`от даты срезки · срок хранения: ${shelfNote}`}
-      link={{ href, label: "Весь склад →" }}
+      link={href ? { href, label: "Весь склад →" } : undefined}
     >
       {/* Весь склад одной полосой: в сроке / скоро срок / дольше срока. */}
       <div className="px-4 sm:px-5 pt-4">

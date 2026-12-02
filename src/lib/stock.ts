@@ -88,6 +88,13 @@ export interface AgeBucketGrade {
   oldestDays: number;
   maxDays: number;
   status: StorageStatus;
+  /**
+   * Сколько стеблей строки дольше срока и сколько «скоро срок». Строка красится по худшей партии (`status`), а в
+   * итоги идут эти числа: иначе одна старая партия записывала в «дольше срока» всю ростовку диапазона, и карточка
+   * расходилась с плиткой склада (02.12.2026: 3 730 против 1 685).
+   */
+  criticalQty: number;
+  warningQty: number;
 }
 
 /**
@@ -303,8 +310,12 @@ export async function getStockSnapshot(
       oldestDays: info.daysInStorage,
       maxDays: info.maxDays,
       status: info.status,
+      criticalQty: 0,
+      warningQty: 0,
     };
     row.quantity += b.quantityRemaining;
+    if (info.status === "critical") row.criticalQty += b.quantityRemaining;
+    else if (info.status === "warning") row.warningQty += b.quantityRemaining;
     row.batches += 1;
     row.oldestDays = Math.max(row.oldestDays, info.daysInStorage);
     row.status = worseStatus(row.status, info.status);

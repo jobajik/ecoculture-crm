@@ -35,6 +35,8 @@ const U = [
   ["diana@demo.kz", "Диана Сейткали", "warehouse", "esentai"],
   ["ruslan@demo.kz", "Руслан Байжанов", "office_retail", ""],
   ["agro@demo.kz", "Бауржан Нурланов", "agronomist", "rose_farm"],
+  // Менеджер розницы Алматы (02.12.2026, «Мой день» розницы).
+  ["asem@demo.kz", "Асем Тулегенова", "retail_almaty", ""],
   ["zemfira@demo.kz", "Земфира Алиева", "leadgen", ""],
   ["marketing@demo.kz", "Назгуль Ермекова", "marketer", ""],
   // Регионы (17.11.2026): директор Караганды, директор Семея и менеджер Астаны без флага директора.
@@ -101,7 +103,9 @@ const regionClients = [
   ["Семей Гүл", "Семей", "bolat@demo.kz"],
   ["Букет Семей", "Семей", "bolat@demo.kz"],
 ].map(([Name, City, ManagerEmail]) => ({ ...clients[1], ClientID: "C" + id(6), Name, City, ManagerEmail, PaymentTerms: "Отсрочка 7 дней", Phone: phone() }));
-clients.push(...regionCards, ...regionClients);
+// Наши магазины Алматы — для «Моего дня» розницы. Номера постоянные: случайные сдвинули бы остальные данные копии.
+const almatyShops = ["Достык 27", "Абая 10", "Сейфуллина 498", "Жандосова 51", "Тимирязева 42"].map((a, i) => ({ ...clients[0], ClientID: `CSHOP${i + 1}`, Name: `Цветочник, ${a}`, City: "Алматы", ClientType: "Сеть магазинов", ContactPerson: "", ManagerEmail: "", Retail: "almaty", PaymentTerms: "", PaymentMethod: "", Note: "", Address: `Алматы, ${a}` }));
+clients.push(...regionCards, ...regionClients, ...almatyShops);
 tab("Clients", clients);
 
 // --- Партии ---
@@ -318,6 +322,25 @@ sold.slice(2, 4).forEach((o, k) => {
 });
 tab("Waybills", waybills);
 tab("KaspiInvoices", kaspi);
+// Розница Алматы: что едет сегодня, что оформлено на завтра, точка, куда не возили девять дней, и свои клиенты Асем.
+const shopOrder = (code: string, off: number, k: number, lines: [string, string, string, number][], shipped: boolean) =>
+  truckOrder(code, off, "", "asem@demo.kz", lines, shipped, { Kind: "", Direction: "", Retail: "almaty", ClientID: almatyShops[k].ClientID, ClientName: almatyShops[k].Name, Notes: "" });
+shopOrder("SHPT1", 0, 0, [["rose", roseV[0], "60", 300], ["chrysanthemum", chrV[0], "Первая", 150]], true);
+shopOrder("SHPT2", 0, 1, [["rose", roseV[1], "50", 200]], false);
+shopOrder("SHPN1", 1, 0, [["rose", roseV[2], "60", 250], ["eustoma", eusV[0], "Стандарт", 60]], false);
+shopOrder("SHPN2", 1, 3, [["chrysanthemum", chrV[1], "Вторая", 200]], false);
+shopOrder("SHPO1", -9, 2, [["rose", roseV[0], "50", 180]], true);
+shopOrder("SHPO2", -3, 3, [["rose", roseV[3], "60", 220]], true);
+const asemSale = (code: string, off: number, k: number, qty: number, paid: number, shipped: boolean) => {
+  items.push({ OrderID: code, ItemID: `${code}-I1`, FlowerType: "rose", Variety: roseV[0], Grade: "60", Quantity: qty, UnitPrice: PRICE.rose["60"], ShippedQuantity: shipped ? qty : 0 });
+  orders.push({
+    OrderID: code, CreatedAt: at(off - 1), ManagerEmail: "asem@demo.kz", ClientName: clients[k].Name, ClientPhone: "", DeliveryDate: day(off), Status: shipped ? "shipped" : "new", Notes: "",
+    ManagerConfirmed: "TRUE", ManagerConfirmedAt: at(off - 1), Paid: paid >= qty * PRICE.rose["60"] ? "TRUE" : "", PaidAt: paid ? at(off) : "", PaymentMethod: "Каспи", AccountantEmail: "", PaidAmount: paid || "", PromisedAt: "", CollectionNote: "", ClientID: clients[k].ClientID,
+    PaidRoseFarm: paid || "", PaidEsentai: "", Retail: "", Direction: "", Kind: "", InvoiceSentAt: "", InvoiceNote: "", Realization1C: "", Store: "",
+  });
+};
+asemSale("ASMS1", 1, 3, 60, 0, false);
+asemSale("ASMS2", -2, 5, 100, 10000, true);
 tab("Orders", orders);
 tab("OrderItems", items);
 tab("Shipments", shipments);
