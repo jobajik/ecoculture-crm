@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { setRegionIncomeAction } from "@/app/orders/actions";
 import { unwrap } from "@/lib/actionResult";
+import { FormDone } from "@/components/FormDone";
 
 /**
  * Сколько денег пришло по этому городу. Вписывает бухгалтер.
@@ -86,7 +87,7 @@ export default function RegionIncomePanel({
           >
             {saving ? "Сохраняю…" : "Сохранить"}
           </button>
-          {saved && <span role="status" className="text-sm text-status-good-ink">Сохранено</span>}
+          {saved && <FormDone inline>Сохранено</FormDone>}
           {error && <span role="alert" className="text-sm text-status-critical">{error}</span>}
         </div>
       ) : (

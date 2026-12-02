@@ -8,6 +8,7 @@ import { createClaimAction } from "@/app/finance/actions";
 import { CLAIM_REASONS, CLAIM_STATUSES, CLAIM_STATUS_LABELS } from "@/lib/constants";
 import { formatDay } from "@/lib/formatDate";
 import { unwrap } from "@/lib/actionResult";
+import { FormError } from "@/components/FormError";
 
 export interface OrderClaimRow {
   claimId: string;
@@ -118,9 +119,9 @@ export default function OrderClaims({
       )}
 
       {error && (
-        <div role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+        <FormError>
           {error}
-        </div>
+        </FormError>
       )}
 
       {claims.length > 0 && (

@@ -29,6 +29,7 @@ import { unwrap, unwrapValue } from "@/lib/actionResult";
 import type { KaspiInvoice } from "@/lib/types";
 import { confirmDialog } from "@/lib/confirm";
 import { FormError } from "@/components/FormError";
+import { FormDone } from "@/components/FormDone";
 
 const money = moneyExact;
 
@@ -401,7 +402,7 @@ export default function KaspiInvoiceBlock({
       {data.invoices.length > 0 && <History invoices={data.invoices} farms={data.farms} />}
 
       {error && <FormError>{error}</FormError>}
-      {note && <p role="status" className="text-sm text-status-good-ink">{note}</p>}
+      <FormDone inline className="block">{note}</FormDone>
     </section>
   );
 }

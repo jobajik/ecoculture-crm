@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { blockName, type DayRecords, type RecordIssue } from "@/lib/greenhouse/records";
 import { ghHref } from "@/lib/greenhouse/farm";
 import { GRADE_COLORS, GRADE_SHORT } from "@/lib/greenhouse/views";
+import Icon from "@/components/Icon";
 
 /**
  * Карточка дня во «Записях» (30.10.2026): сверху — что внесено за день по журналам, внутри — лист дня как в книге
@@ -79,7 +80,7 @@ export default function DayCard({ day, farm, today, canEdit, open, issues, maxHa
               Выработка <b className="tabular-nums">{day.workPeople}</b> чел.
             </Chip>
           )}
-          {issues.length > 0 && <span className="inline-flex items-center rounded-md bg-[#fdf1e3] text-status-warning-ink px-2.5 py-0.5 text-xs">⚠ {issues.length}</span>}
+          {issues.length > 0 && <span className="inline-flex items-center rounded-md bg-[#fdf1e3] text-status-warning-ink px-2.5 py-0.5 text-xs gap-1"><Icon name="alert" className="w-3.5 h-3.5" /><span className="sr-only">Замечаний: </span>{issues.length}</span>}
         </div>
         {maxHarvest > 0 && (
           <span className="hidden md:block w-28 h-1.5 rounded-full bg-surface-sunk overflow-hidden flex-none" title="срезка дня к самому большому дню периода">
@@ -94,7 +95,7 @@ export default function DayCard({ day, farm, today, canEdit, open, issues, maxHa
           <ul className="space-y-1">
             {issues.map((x, i) => (
               <li key={i} className="text-xs text-status-warning-ink">
-                ⚠ {x.text}
+                <Icon name="alert" className="inline-block w-3.5 h-3.5 -mt-0.5" /> {x.text}
               </li>
             ))}
           </ul>

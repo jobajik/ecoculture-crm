@@ -6,6 +6,7 @@ import clsx from "clsx";
 import { unwrap } from "@/lib/actionResult";
 import { ROLE_LABELS } from "@/lib/constants";
 import { PAYROLL_ROLE_LABELS } from "@/lib/payroll/access";
+import { FormDone } from "@/components/FormDone";
 
 export interface AccessRow {
   email: string;
@@ -66,7 +67,7 @@ export default function AccessBoard({
         Роль в модуле даётся людям, которые уже входят в CRM. Кому CRM не нужна (бригадир, кадровик), того заводят в «Настройках → Сотрудники» с ролью «Только
         зарплата», а здесь назначают, что ему можно. Право начинает действовать при следующем открытии страницы.
       </p>
-      {done && <p role="status" className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2">{done}</p>}
+      <FormDone>{done}</FormDone>
       <div className="card !p-0 table-scroll table-cards">
         <table className="w-full text-sm">
           <thead>

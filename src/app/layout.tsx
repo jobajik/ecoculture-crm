@@ -18,6 +18,7 @@ import MobileNav from "@/components/MobileNav";
 import NavProgress from "@/components/NavProgress";
 import CommandPalette from "@/components/CommandPalette";
 import ConfirmHost from "@/components/ConfirmHost";
+import ToastHost from "@/components/ToastHost";
 import { Suspense } from "react";
 
 export const metadata: Metadata = {
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <CommandPalette />
           {/* Окно подтверждения вместо системного confirm — одно на весь сайт (src/lib/confirm.ts). */}
           <ConfirmHost />
+          <ToastHost />
           <div className="lg:flex min-h-screen">
             <Nav />
             <div className="flex-1 min-w-0">

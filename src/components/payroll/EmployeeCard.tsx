@@ -9,6 +9,7 @@ import { EMPLOYMENT_LABELS, PAY_TYPE_LABELS, type Employee, type EmployeeDraft, 
 import EmployeeForm from "./EmployeeForm";
 import { confirmDialog } from "@/lib/confirm";
 import { FormError } from "@/components/FormError";
+import { FormDone } from "@/components/FormDone";
 
 const money = (n: number) => `${Math.round(n).toLocaleString("ru-RU")} ₸`;
 const rateStr = (n: number) => `${n.toLocaleString("ru-RU", { maximumFractionDigits: 2 })} ₸/ч`;
@@ -67,7 +68,7 @@ export default function EmployeeCard({
 
   return (
     <div className="space-y-4">
-      {done && <p role="status" className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2">{done}</p>}
+      <FormDone>{done}</FormDone>
 
       {editing ? (
         <EmployeeForm

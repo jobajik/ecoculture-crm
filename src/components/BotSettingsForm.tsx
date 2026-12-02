@@ -6,6 +6,7 @@ import { saveBotSettingsAction } from "@/app/clients/broadcasts/actions";
 import { unwrap } from "@/lib/actionResult";
 import type { BotSettings } from "@/lib/broadcast";
 import { FormError } from "@/components/FormError";
+import { FormDone } from "@/components/FormDone";
 
 /** Настройки бота-автоответчика и дневной предел рассылок. */
 export default function BotSettingsForm({ initial, dailyLimit, todayNote }: { initial: BotSettings; dailyLimit: number; todayNote?: string }) {
@@ -86,7 +87,7 @@ export default function BotSettingsForm({ initial, dailyLimit, todayNote }: { in
       </label>
 
       {error && <FormError>{error}</FormError>}
-      {note && <p role="status" className="text-sm text-status-good-ink">{note}</p>}
+      <FormDone inline className="block">{note}</FormDone>
       <button type="button" className="btn-primary" onClick={save} disabled={pending}>
         {pending ? "Сохраняю…" : "Сохранить"}
       </button>

@@ -118,6 +118,13 @@ h3 {
       disabled:bg-surface-plane disabled:text-ink-muted;
   }
 
+  /* Поле с ошибкой (02.12.2026): красная рамка. Ставит её `aria-invalid="true"` — тот же признак читает
+     программа чтения с экрана, поэтому цвет и смысл не расходятся. Кто его ставит — `FormError` и `PhoneInput`. */
+  .input[aria-invalid="true"] {
+    @apply border-status-critical hover:border-status-critical
+      focus:border-status-critical focus:ring-status-critical/15;
+  }
+
   .label {
     @apply block text-xs font-medium text-ink-secondary mb-1.5;
   }
@@ -421,4 +428,16 @@ h3 {
 @keyframes navprogress {
   0% { transform: translateX(-100%); }
   100% { transform: translateX(300%); }
+}
+
+/* Строка «Сохранено» внизу экрана (ToastHost): поднимается на место. */
+@keyframes toastin {
+  0% { opacity: 0; transform: translateY(8px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.toast-in {
+  animation: toastin 180ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast-in { animation: none; }
 }

@@ -8,6 +8,8 @@ import { staffSaveRefusal, type StaffDraft } from "@/lib/staffRules";
 import { unwrapValue } from "@/lib/actionResult";
 import type { AppUser } from "@/lib/types";
 import { PhoneInput } from "./PhoneInput";
+import { FormDone } from "@/components/FormDone";
+import { FormError } from "@/components/FormError";
 
 /**
  * Сотрудники: завести, сменить роль, закрыть доступ.
@@ -108,7 +110,7 @@ export default function StaffForm({
       </div>
 
       {done && (
-        <p role="status" className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2">{done}</p>
+        <FormDone>{done}</FormDone>
       )}
 
       <div className="card !p-0 table-scroll table-cards">
@@ -246,10 +248,12 @@ export default function StaffForm({
               )}
             </div>
             <div>
-              <label className="label">
-                WhatsApp <span className="font-normal">— необязательно</span>
+              <label className="block">
+                <span className="label">
+                  WhatsApp <span className="font-normal">— необязательно</span>
+                </span>
+                <PhoneInput value={draft.phone ?? ""} onChange={(v) => setDraft({ ...draft, phone: v })} />
               </label>
-              <PhoneInput value={draft.phone ?? ""} onChange={(v) => setDraft({ ...draft, phone: v })} />
               <p className="text-xs text-ink-muted mt-1">
                 По номеру бот и ИИ-помощник узнают своего: не продают ему и не заводят лидом.
               </p>
@@ -270,9 +274,9 @@ export default function StaffForm({
           </label>
 
           {error && (
-            <p role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+            <FormError>
               {error}
-            </p>
+            </FormError>
           )}
 
           <div className="flex gap-2">

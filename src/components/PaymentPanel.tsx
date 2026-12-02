@@ -21,6 +21,7 @@ import { parseNumber } from "./NumberCell";
 import { unwrap } from "@/lib/actionResult";
 import KaspiInvoiceBlock from "./KaspiInvoiceBlock";
 import { confirmDialog } from "@/lib/confirm";
+import { FormError } from "@/components/FormError";
 
 export function money(value: number): string {
   return moneyExact(value);
@@ -479,9 +480,9 @@ function PaymentsList({
         })}
       </ul>
       {error && (
-        <div role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+        <FormError>
           {error}
-        </div>
+        </FormError>
       )}
     </div>
   );
@@ -764,9 +765,9 @@ function AddPayment({
         <p className="text-xs text-ink-muted">Менеджер указал: {defaultMethod}</p>
       )}
       {error && (
-        <div role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+        <FormError>
           {error}
-        </div>
+        </FormError>
       )}
     </div>
   );
@@ -901,9 +902,9 @@ function WholePayment({
       </p>
 
       {error && (
-        <div role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+        <FormError>
           {error}
-        </div>
+        </FormError>
       )}
     </div>
   );
@@ -1029,9 +1030,9 @@ function SplitPayment({
       </p>
 
       {error && (
-        <div role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+        <FormError>
           {error}
-        </div>
+        </FormError>
       )}
     </div>
   );

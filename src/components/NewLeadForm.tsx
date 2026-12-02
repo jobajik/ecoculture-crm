@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { createLeadAction } from "@/app/clients/leads/actions";
 import { CLIENT_SOURCES, CLIENT_TYPES } from "@/lib/constants";
 import { unwrapValue } from "@/lib/actionResult";
+import { FormDone } from "@/components/FormDone";
 
 const EMPTY = { name: "", city: "", phone: "", contactPerson: "", clientType: "", source: "", address: "", note: "", managerEmail: "" };
 
@@ -61,7 +62,7 @@ export default function NewLeadForm({
         <button type="button" className="btn-primary !py-1.5" onClick={() => { setOpen(true); setNote(null); }}>
           + Лид
         </button>
-        {note && <span role="status" className="text-sm text-status-good-ink">{note}</span>}
+        <FormDone inline>{note}</FormDone>
       </div>
     );
   }

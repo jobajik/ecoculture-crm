@@ -8,6 +8,7 @@ import { unwrapValue } from "@/lib/actionResult";
 import { planReturn, type ReturnAccess, type ReturnLineInput, type ReturnOrder } from "@/lib/orderReturn";
 import Hint from "./Hint";
 import { FormError } from "@/components/FormError";
+import { FormDone } from "@/components/FormDone";
 
 export interface ReturnShopOption {
   clientId: string;
@@ -124,7 +125,7 @@ export default function ReturnItems({
     return (
       <div className="mb-6">
         {done && (
-          <div role="status" className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2 mb-2 space-y-0.5">
+          <FormDone className="mb-2 space-y-0.5">
             <div>
               {done.outcome === "cancel" ? "Заявка отменена. " : "Сохранено. "}
               {done.describe.join("; ").replace(/\.$/, "")}.
@@ -140,7 +141,7 @@ export default function ReturnItems({
                   : ". Склад отгрузит её — тогда стебли спишутся со склада."}
               </div>
             )}
-          </div>
+          </FormDone>
         )}
         {!access.refusal && (
           <button type="button" className="btn-secondary" onClick={() => setOpen(true)}>
@@ -234,9 +235,9 @@ export default function ReturnItems({
       {moving && (
         <div className="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-2 gap-3 items-end">
           <div>
-            <label className="label">Какой магазин *</label>
+            <label className="label" htmlFor="return-shop">Какой магазин *</label>
             {shops.length > 0 ? (
-              <select className="input" value={shopId} onChange={(e) => setShopId(e.target.value)}>
+              <select id="return-shop" className="input" value={shopId} onChange={(e) => setShopId(e.target.value)}>
                 <option value="">— выберите —</option>
                 {almaty.length > 0 && (
                   <optgroup label="Алматы">

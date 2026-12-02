@@ -14,6 +14,7 @@ import { fillPrices, insertTag, priceTagOptions } from "@/lib/broadcastPrices";
 import { readAsDataUrl, shrinkImage } from "@/lib/imageShrink";
 import { CATALOG_FILE, ROTATION_FILE, isSpecialFile, specialFileLabel } from "@/lib/botPhotos";
 import { FormError } from "@/components/FormError";
+import { FormDone } from "@/components/FormDone";
 
 /**
  * Новая рассылка: кому (клиенты, лиды, фильтры, галочки), что (текст с {имя},
@@ -512,7 +513,7 @@ export default function BroadcastComposer({
           блокирует номер. Отправка идёт, пока открыта страница рассылки.
         </p>
         {error && <FormError>{error}</FormError>}
-        {note && <p role="status" className="text-sm text-status-good-ink">{note}</p>}
+        <FormDone inline className="block">{note}</FormDone>
         <button type="button" className="btn-primary" disabled={pending || !!uploading || chosen.length === 0} onClick={create}>
           {pending ? "Создаю…" : `Создать рассылку · ${chosen.length} получателей`}
         </button>

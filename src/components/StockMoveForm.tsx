@@ -12,6 +12,7 @@ import type { MoveDirection, MoveLine } from "@/lib/officeStore";
 import Chips from "./Chips";
 import Pager, { pageSlice } from "./Pager";
 import { FormError } from "@/components/FormError";
+import { FormDone } from "@/components/FormDone";
 
 /**
  * Перемещение основной склад ⇄ офис (РОП и админ — всё; зав. складом — свой цветок, позиции ей приходят уже отобранными). Вписал количество напротив позиции →
@@ -212,7 +213,7 @@ export default function StockMoveForm({ main, office }: { main: StockPosition[];
         )}
 
         {error && <FormError>{error}</FormError>}
-        {done && <div role="status" className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">{done}</div>}
+        <FormDone>{done}</FormDone>
 
         <div className="flex flex-wrap items-center gap-3">
           {!planOk ? (

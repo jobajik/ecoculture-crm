@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { FLOWER_TYPE_LABELS } from "@/lib/constants";
 import { shelfLifeRefusal, type ShelfLifeDraft } from "@/lib/shelfLifeRules";
 import { unwrapValue } from "@/lib/actionResult";
+import { FormDone } from "@/components/FormDone";
+import { FormError } from "@/components/FormError";
 
 /**
  * Сроки хранения прямо на странице, а не ключами в Google-таблице.
@@ -63,8 +65,9 @@ export default function ShelfLifeForm({
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {Object.keys(days).map((flowerType) => (
           <div key={flowerType}>
-            <label className="label">{FLOWER_TYPE_LABELS[flowerType] ?? flowerType}, дней</label>
+            <label className="label" htmlFor={`shelf-${flowerType}`}>{FLOWER_TYPE_LABELS[flowerType] ?? flowerType}, дней</label>
             <input
+              id={`shelf-${flowerType}`}
               type="number"
               min={1}
               className="input"
@@ -99,12 +102,12 @@ export default function ShelfLifeForm({
       </p>
 
       {error && (
-        <p role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+        <FormError>
           {error}
-        </p>
+        </FormError>
       )}
       {done && (
-        <p role="status" className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2">{done}</p>
+        <FormDone>{done}</FormDone>
       )}
 
       <button type="submit" className="btn-primary disabled:opacity-50" disabled={busy || !changed}>

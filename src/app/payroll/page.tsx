@@ -12,6 +12,7 @@ import { TIMESHEET_STATUS_LABELS, monthLabel, shiftMonth } from "@/lib/payroll/t
 import { localDayKey } from "@/lib/timezone";
 import { redirect } from "next/navigation";
 import { payrollTabsFor } from "./tabs";
+import Icon from "@/components/Icon";
 
 export const dynamic = "force-dynamic";
 
@@ -119,7 +120,7 @@ export default async function PayrollPage({ searchParams }: { searchParams?: { m
                     <div className="font-medium">{d.department.name}</div>
                     <div className="text-xs text-ink-muted">
                       {d.rows.length} чел.
-                      {warn > 0 && <span className="text-status-warning-ink"> · ⚠ {warn}</span>}
+                      {warn > 0 && <span className="text-status-warning-ink"> · <Icon name="alert" className="inline-block w-3.5 h-3.5 -mt-0.5" /><span className="sr-only"> замечаний:</span> {warn}</span>}
                     </div>
                   </div>
                   <span className={clsx("rounded-md px-2.5 py-0.5 text-xs font-medium", TONE[d.timesheetStatus])}>табель: {TIMESHEET_STATUS_LABELS[d.timesheetStatus]}</span>

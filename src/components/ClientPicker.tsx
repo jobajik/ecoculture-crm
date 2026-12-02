@@ -14,6 +14,7 @@ import { createClientAction } from "@/app/clients/actions";
 import { orderForPicker } from "@/lib/clientPick";
 import { days } from "@/lib/plural";
 import { unwrapValue } from "@/lib/actionResult";
+import { FormError } from "@/components/FormError";
 
 export interface ClientOption {
   clientId: string;
@@ -224,9 +225,9 @@ export default function ClientPicker({
           {field("Заметка", "note", "Что берёт, когда звонить")}
         </div>
         {error && (
-          <div role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+          <FormError>
             {error}
-          </div>
+          </FormError>
         )}
         <div className="flex gap-2">
           <button type="button" onClick={save} disabled={pending} className="btn-primary disabled:opacity-50">
@@ -244,6 +245,8 @@ export default function ClientPicker({
     <div className="space-y-2">
       <input
         className="input"
+        aria-label="Клиент: название, город или телефон"
+        aria-required="true"
         placeholder="Название, город или телефон"
         value={search}
         onChange={(e) => setSearch(e.target.value)}

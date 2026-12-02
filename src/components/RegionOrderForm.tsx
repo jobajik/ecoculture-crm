@@ -13,6 +13,7 @@ import {
 } from "@/lib/constants";
 import { unwrapValue } from "@/lib/actionResult";
 import Icon from "@/components/Icon";
+import { FormError } from "@/components/FormError";
 
 interface DraftRow {
   flowerType: FlowerType;
@@ -258,9 +259,9 @@ export default function RegionOrderForm({
       </div>
 
       {error && (
-        <div role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+        <FormError>
           {error}
-        </div>
+        </FormError>
       )}
 
       <div>

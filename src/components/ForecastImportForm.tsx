@@ -7,6 +7,9 @@ import { FLOWER_TYPE_LABELS, farmLabel, formatGrade, periodLabel, weekLabel } fr
 import type { ForecastParseResult } from "@/lib/excel";
 import { unwrapValue } from "@/lib/actionResult";
 import Hint from "./Hint";
+import { FormDone } from "@/components/FormDone";
+import Icon from "@/components/Icon";
+import { FormError } from "@/components/FormError";
 
 /**
  * Загрузка прогноза срезки файлом. Сначала показываем, что распозналось, и
@@ -119,23 +122,23 @@ export default function ForecastImportForm({
       {parsing && <p className="text-sm text-ink-secondary">Читаю файл…</p>}
 
       {error && (
-        <div role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+        <FormError>
           {error}
-        </div>
+        </FormError>
       )}
 
       {done && (
-        <div role="status" className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">
+        <FormDone>
           Записано позиций: <b>{done.updated + done.created}</b>, по сортам{" "}
           {done.totalStems.toLocaleString("ru-RU")} шт.
           {done.cleared > 0 && ` Обнулено: ${done.cleared}.`}
-        </div>
+        </FormDone>
       )}
 
       {result?.fatalError && (
-        <div role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+        <FormError>
           {result.fatalError}
-        </div>
+        </FormError>
       )}
 
       {result && !result.fatalError && (
@@ -273,8 +276,8 @@ function PreviewRow({ row }: { row: PreviewRowData }) {
       </tr>
       {row.error && (
         <tr className="border-b border-line-hairline last:border-0">
-          <td colSpan={5} className="px-3 pb-2 text-xs text-status-critical">
-            ⛔ {row.error}
+          <td colSpan={5} className="px-3 pb-2 text-xs text-status-critical-ink">
+            <Icon name="stop" className="inline-block w-3.5 h-3.5 -mt-0.5" /> {row.error}
           </td>
         </tr>
       )}

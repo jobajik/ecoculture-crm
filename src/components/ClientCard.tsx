@@ -16,6 +16,7 @@ import {
 import { KaspiFields } from "./ClientPicker";
 import { updateClientAction } from "@/app/clients/actions";
 import { unwrap } from "@/lib/actionResult";
+import { FormError } from "@/components/FormError";
 
 export interface ClientCardValues {
   name: string;
@@ -243,9 +244,9 @@ export default function ClientCard({
         />
       </label>
       {error && (
-        <div role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+        <FormError>
           {error}
-        </div>
+        </FormError>
       )}
       <div className="flex gap-2">
         <button onClick={save} disabled={pending} className="btn-primary disabled:opacity-50">

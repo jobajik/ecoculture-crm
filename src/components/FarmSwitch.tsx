@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { switchItemsFarmAction } from "@/app/orders/actions";
 import { unwrapValue } from "@/lib/actionResult";
 import { FormError } from "@/components/FormError";
+import { FormDone } from "@/components/FormDone";
 
 export interface FarmSwitchGroup {
   /** Куда переводим: «Rose Farm» или «Есентай Агро Хим». */
@@ -98,7 +99,7 @@ export default function FarmSwitch({ orderId, groups }: { orderId: string; group
         );
       })}
       {error && <FormError>{error}</FormError>}
-      {done && <div role="status" className="text-sm text-status-good-ink">{done}</div>}
+      <FormDone inline className="block">{done}</FormDone>
     </div>
   );
 }

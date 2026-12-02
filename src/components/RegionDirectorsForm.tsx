@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { addCityManagerAction, setRegionDirectorAction } from "@/app/region/actions";
 import { unwrap, unwrapValue } from "@/lib/actionResult";
 import { storeInto } from "@/lib/officeStore";
+import { FormDone } from "@/components/FormDone";
+import { FormError } from "@/components/FormError";
 
 export interface RegionDirectorRow {
   store: string;
@@ -209,8 +211,8 @@ function CityRow({ row, managers }: { row: RegionDirectorRow; managers: { email:
         </div>
       )}
 
-      {error && <div role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2 mt-3">{error}</div>}
-      {saved && <div role="status" className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2 mt-3">{saved}</div>}
+      {error && <FormError className="mt-3">{error}</FormError>}
+      <FormDone className="mt-3">{saved}</FormDone>
     </div>
   );
 }

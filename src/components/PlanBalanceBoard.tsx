@@ -25,6 +25,8 @@ import {
 import WeekTabs from "./WeekTabs";
 import Hint from "./Hint";
 import { unwrap } from "@/lib/actionResult";
+import { FormDone } from "@/components/FormDone";
+import { FormError } from "@/components/FormError";
 
 export interface BalanceInput {
   flowerType: string;
@@ -577,12 +579,12 @@ export default function PlanBalanceBoard({
       </div>
 
       {error && (
-        <div role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+        <FormError>
           {error}
-        </div>
+        </FormError>
       )}
       {saved && (
-        <div role="status" className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">{saved}</div>
+        <FormDone>{saved}</FormDone>
       )}
 
       {activeDraft && (

@@ -6,6 +6,7 @@ import clsx from "clsx";
 import { createOrderAction } from "@/app/orders/actions";
 import OrderItemsEditor, { emptyItem, type DraftItem } from "./OrderItemsEditor";
 import { unwrapValue } from "@/lib/actionResult";
+import { FormError } from "@/components/FormError";
 
 export interface RetailShopOption {
   clientId: string;
@@ -186,9 +187,9 @@ export default function RetailOrderForm({
       />
 
       {error && (
-        <div role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+        <FormError>
           {error}
-        </div>
+        </FormError>
       )}
 
       <div>

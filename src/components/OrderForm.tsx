@@ -187,7 +187,7 @@ export default function OrderForm({
     <form onSubmit={handleSubmit} className="space-y-6 max-w-4xl">
       <div className="card grid grid-cols-[minmax(0,1fr)] sm:grid-cols-2 gap-4">
         <div className="sm:col-span-2">
-          <label className="label">Клиент *</label>
+          <span className="label" id="order-client-label">Клиент *</span>
           <ClientPicker
             clients={clients}
             value={client}
@@ -224,14 +224,14 @@ export default function OrderForm({
             <p className="text-xs text-ink-muted mt-1">Продажа и бонус — ему; вести заявку дальше будет он.</p>
           </div>
         )}
-        <div>
-          <label className="label">Телефон для этой доставки</label>
+        <label className="block">
+          <span className="label">Телефон для этой доставки</span>
           <PhoneInput
             placeholder={client?.phone || "Если отличается от карточки"}
             value={clientPhone}
             onChange={setClientPhone}
           />
-        </div>
+        </label>
         <div>
           <label className="block">
           <span className="label">Дата доставки</span>

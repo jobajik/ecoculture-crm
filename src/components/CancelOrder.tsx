@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { cancelOrderAction } from "@/app/orders/actions";
 import { unwrap } from "@/lib/actionResult";
+import { FormError } from "@/components/FormError";
 
 /**
  * Отмена заявки.
@@ -60,9 +61,9 @@ export default function CancelOrder({ orderId }: { orderId: string }) {
         onChange={(e) => setReason(e.target.value)}
       />
       {error && (
-        <div role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+        <FormError>
           {error}
-        </div>
+        </FormError>
       )}
       <div className="flex gap-2">
         <button

@@ -8,6 +8,7 @@ import clsx from "clsx";
 import { FLOWER_TYPE_LABELS, formatGrade } from "@/lib/constants";
 import type { Batch, OrderWithItems } from "@/lib/types";
 import { unwrap } from "@/lib/actionResult";
+import { FormDone } from "@/components/FormDone";
 
 /** Русское склонение дней: 1 день, 2 дня, 5 дней. */
 function dayWord(n: number) {
@@ -307,7 +308,7 @@ function ItemShipRow({
       )}
 
       {error && <div role="alert" className="text-sm text-status-critical mt-2">{error}</div>}
-      {success && <div role="status" className="text-sm text-status-good-ink mt-2">{success}</div>}
+      <FormDone inline className="block mt-2">{success}</FormDone>
     </div>
   );
 }

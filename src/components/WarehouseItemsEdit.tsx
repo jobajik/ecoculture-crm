@@ -12,6 +12,8 @@ import {
   type WarehouseCurrentItem,
   type WarehouseEditedItem,
 } from "@/lib/warehouseOrderEdit";
+import { FormDone } from "@/components/FormDone";
+import { FormError } from "@/components/FormError";
 
 /**
  * «Поправить по факту склада» — форма зав. складом на странице заявки.
@@ -132,9 +134,9 @@ export default function WarehouseItemsEdit({
     return (
       <div className="mb-6">
         {done && (
-          <p role="status" className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2 mb-2">
+          <FormDone className="mb-2">
             {done}
-          </p>
+          </FormDone>
         )}
         <button type="button" className="btn" onClick={() => setOpen(true)}>
           Поправить по факту склада
@@ -240,9 +242,9 @@ export default function WarehouseItemsEdit({
       )}
 
       {error && (
-        <p role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+        <FormError>
           {error}
-        </p>
+        </FormError>
       )}
 
       <div className="flex gap-2">
