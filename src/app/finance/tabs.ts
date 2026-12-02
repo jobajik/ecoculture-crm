@@ -27,7 +27,7 @@ import { tabOfViews, type SectionTab } from "@/lib/sectionViews";
  * «Напоминания» — одной, «Аналитика», «Отчёт» и «Журнал» — одной («Отчёты»). Виды — переключатель вверху страницы
  * (`sectionViews.ts`); адреса и права прежние.
  */
-function tabsFor(salesHead: boolean): SectionTab[] {
+function tabsFor(salesHead: boolean, inFlow = false): SectionTab[] {
   return [
     ...tabOfViews("Оплаты", [
       { href: "/finance", label: "Заявки и оплаты" },
@@ -45,8 +45,10 @@ function tabsFor(salesHead: boolean): SectionTab[] {
     // Цветы в счёт зарплаты — удержания с сотрудников, кадровая история: РОПу не показываются.
     ...(salesHead ? [] : [{ href: "/finance/takeouts", label: "Цветы в счёт зп" }]),
     ...tabOfViews("Отчёты", [
-      // Аналитика месяца: выставлено, поступило, собрано, возраст долга, разрезы.
-      { href: "/finance/analytics", label: "Аналитика" },
+      // Аналитика месяца: выставлено, поступило, собрано, возраст долга, разрезы. У владельца и РОПа она — вид «Деньги»
+      // на «Цифрах за период» (02.12.2026): страница жива и названа в «Архиве отчётов». Бухгалтеру и маркетологу «Цифры
+      // за период» не открыты — у них аналитика остаётся здесь.
+      !inFlow && { href: "/finance/analytics", label: "Аналитика" },
       { href: "/finance/report", label: "Отчёт" },
       // Журнал — служебный след действий бухгалтера; разбирать спор — работа владельца, а не РОПа.
       !salesHead && { href: "/finance/log", label: "Журнал" },
@@ -56,7 +58,7 @@ function tabsFor(salesHead: boolean): SectionTab[] {
 
 export function financeTabsFor(role: string | null | undefined): SectionTab[] {
   // РОП и маркетолог только смотрят: удержания с сотрудников и журнал им не показываются.
-  return tabsFor(role === ROLES.SALES_HEAD || role === ROLES.MARKETER);
+  return tabsFor(role === ROLES.SALES_HEAD || role === ROLES.MARKETER, role === ROLES.ADMIN || role === ROLES.SALES_HEAD);
 }
 
 /** Оставлено для мест, где роль ещё не прокинута. Новый код зовёт financeTabsFor. */

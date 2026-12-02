@@ -5,64 +5,19 @@ import { authOptions } from "@/lib/auth";
 import { localDayKey } from "@/lib/timezone";
 import { formatDay } from "@/lib/formatDate";
 import { loadFlowReport } from "@/lib/repo/flowReport";
-import { AGE_BUCKETS, cleanRange, presetRange, type FlowReport, type FlowRow } from "@/lib/flowReport";
+import { AGE_BUCKETS, cleanRange, daysBetween, presetRange, shiftDay, type FlowRow } from "@/lib/flowReport";
+import MoneyView from "./MoneyView";
+import GreenhouseView from "./GreenhouseView";
 import { avgPrice, monthTitle, type Money } from "@/lib/monthReport";
 import { FARMS, FARM_LABELS, FLOWER_TYPE_LABELS, flowerTypesForFarm, getFarmFor } from "@/lib/constants";
 import PageHeader from "@/components/PageHeader";
 import KpiTile from "@/components/KpiTile";
-import Hint from "@/components/Hint";
 import FlowTimelineChart from "@/components/FlowTimelineChart";
 import { analyticsTabsFor } from "../tabs";
+import { Card, FactsLine, Insights, SmallTable, TD, TDN, TH, THN, TROW, TTOT, WIDE, THEAD, nf, mln, pct, delta, deltaHint } from "./parts";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
-
-const TD = "px-2.5 sm:px-3 py-2";
-const TDN = "px-2 sm:px-2.5 py-2 text-right tabular-nums whitespace-nowrap";
-const TH = "px-2.5 sm:px-3 py-2 font-medium text-left";
-const THN = "px-2 sm:px-2.5 py-2 font-medium text-right";
-const TROW = "border-b border-line-hairline last:border-0";
-const TTOT = "border-t border-line-hairline bg-surface-plane/60 font-semibold";
-/** Изменение к прошлому периоду — с ноутбука и шире: на телефоне важнее сами цифры. */
-const WIDE = "hidden lg:table-cell";
-const THEAD = "border-b border-line-hairline bg-surface-plane/60 text-xs text-ink-muted";
-
-const nf = (n: number) => Math.round(n).toLocaleString("ru-RU");
-const mln = (n: number) => (Math.abs(n) >= 1_000_000 ? `${(n / 1_000_000).toLocaleString("ru-RU", { maximumFractionDigits: 1 })} млн ₸` : `${nf(n)} ₸`);
-const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "—");
-const delta = (now: number, prev: number) => {
-  if (!prev) return "";
-  const d = Math.round(((now - prev) / prev) * 100);
-  return `${d >= 0 ? "+" : ""}${d}%`;
-};
-const deltaHint = (now: number, prev: number, what = "к прошлому периоду") => (prev ? `${delta(now, prev)} ${what}` : "");
-
-/** Блок страницы. `fold` — свёрнут по умолчанию (третий уровень: подробности, в которые ходят по делу); `summary` — что видно в свёрнутом виде. */
-function Card({ title, hint, children, right, fold, summary }: { title: string; hint?: string; children: ReactNode; right?: ReactNode; fold?: boolean; summary?: ReactNode }) {
-  if (fold) {
-    return (
-      <details className="card !p-0 overflow-hidden [&[open]>summary_.chev]:rotate-90 [&[open]>summary]:border-b">
-        <summary className="flex items-center gap-2 px-4 sm:px-5 py-3 border-line-hairline cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden hover:bg-surface-plane/50">
-          <span className="chev text-ink-muted text-xs transition-transform">▸</span>
-          <h2 className="text-[14px] leading-5 font-semibold">{title}</h2>
-          {summary && <span className="ml-auto text-xs text-ink-muted text-right truncate">{summary}</span>}
-        </summary>
-        {hint && <div className="px-4 sm:px-5 pt-3 text-xs text-ink-muted">{hint}</div>}
-        {children}
-      </details>
-    );
-  }
-  return (
-    <div className="card !p-0 overflow-hidden">
-      <div className="flex items-center gap-2 px-4 sm:px-5 py-3 border-b border-line-hairline">
-        <h2 className="text-[14px] leading-5 font-semibold">{title}</h2>
-        {hint && <Hint>{hint}</Hint>}
-        {right && <span className="ml-auto text-xs text-ink-muted">{right}</span>}
-      </div>
-      {children}
-    </div>
-  );
-}
 
 function DeltaCell({ now, prev }: { now: number; prev: number }) {
   if (!prev) return <td className={`${TDN} ${WIDE} text-ink-muted`}>—</td>;
@@ -138,34 +93,6 @@ function MoneyCells({ m, share }: { m: Money; share?: number }) {
   );
 }
 
-function Insights({ items }: { items: FlowReport["insights"] }) {
-  if (!items.length) return null;
-  const dot = (level: string) => (level === "bad" ? "bg-status-critical" : level === "warn" ? "bg-status-warning" : level === "good" ? "bg-status-good" : "bg-accent");
-  const li = (x: FlowReport["insights"][number], i: number) => (
-    <li key={i} className="flex gap-2">
-      <span className={`mt-1.5 w-2 h-2 rounded-full flex-none ${dot(x.level)}`} />
-      <span className="text-ink-secondary">{x.text}</span>
-    </li>
-  );
-  // Сначала то, что требует решения, потом хорошее и справочное; на виду — четыре строки.
-  const order = { bad: 0, warn: 1, good: 2, info: 3 } as Record<string, number>;
-  const sorted = [...items].sort((a, b) => (a.level === "info" ? -1 : b.level === "info" ? 1 : order[a.level] - order[b.level]));
-  const head = sorted.slice(0, 4);
-  const rest = sorted.slice(4);
-  return (
-    <div className="card mb-5">
-      <div className="text-xs font-semibold uppercase tracking-wide text-ink-muted mb-2">Главное за период</div>
-      <ul className="space-y-1.5 text-sm">{head.map(li)}</ul>
-      {rest.length > 0 && (
-        <details className="mt-2 text-sm">
-          <summary className="cursor-pointer select-none text-accent text-[13px]">ещё {rest.length}</summary>
-          <ul className="space-y-1.5 mt-2">{rest.map(li)}</ul>
-        </details>
-      )}
-    </div>
-  );
-}
-
 const PRESETS: { code: string; label: string }[] = [
   { code: "7", label: "7 дней" },
   { code: "week", label: "Эта неделя" },
@@ -181,12 +108,15 @@ const ROW = "flex items-center gap-2 min-w-0 max-w-full overflow-x-auto scroll-x
 const VIEWS = [
   { code: "", label: "Цветок и склад" },
   { code: "sales", label: "Продажи и клиенты" },
+  { code: "money", label: "Деньги" },
+  { code: "gh", label: "Теплицы" },
 ];
 
 /**
  * «Цифры за период» — единая страница цифр хозяйства (12.11.2026, владелец: «CRM перегружена данными и аналитикой —
  * переосмысли и уменьши шум»; до этого здесь же жил отчёт «Срез · продажи · списания» от 10.11.2026). Период, компания
- * и цветок выбираются сверху и действуют на оба вида: «Цветок и склад» (срезали, продали, списали — по компаниям,
+ * и цветок выбираются сверху и действуют на виды цветка и продаж (с 02.12.2026 есть ещё «Деньги» — только период — и
+ * «Теплицы» — период и компания; они читают свои таблицы, см. `MoneyView`, `GreenhouseView`): «Цветок и склад» (срезали, продали, списали — по компаниям,
  * цветку, категориям, сортам) и «Продажи и клиенты» (менеджеры с планом, каналы, направления, клиенты). На странице три
  * уровня: четыре главные цифры → что требует внимания → подробности, свёрнутые до нажатия. Расчёт — `buildFlowReport`
  * (`src/lib/flowReport.ts`), правила там же; выгрузка — тот же расчёт в Excel.
@@ -200,8 +130,7 @@ export default async function FlowAnalyticsPage({ searchParams }: { searchParams
   const farm = searchParams?.farm === FARMS.ESENTAI || searchParams?.farm === FARMS.ROSE_FARM ? searchParams.farm : "";
   const flowers = flowerTypesForFarm(farm || null);
   const flower = searchParams?.flower && flowers.includes(searchParams.flower) ? searchParams.flower : "";
-  const view = searchParams?.view === "sales" ? "sales" : "";
-  const r = await loadFlowReport(range.from, range.to, farm, flower);
+  const view = VIEWS.some((v) => v.code && v.code === searchParams?.view) ? (searchParams!.view as string) : "";
   const isPreset = (code: string) => (preset ? preset === code : (() => { const p = presetRange(code, today); return p.from === range.from && p.to === range.to; })());
 
   const q = (p: { preset?: string; from?: string; to?: string; farm?: string; flower?: string; view?: string }) => {
@@ -226,6 +155,85 @@ export default async function FlowAnalyticsPage({ searchParams }: { searchParams
     { code: FARMS.ESENTAI, label: FARM_LABELS[FARMS.ESENTAI] ?? "Есентай" },
     { code: FARMS.ROSE_FARM, label: FARM_LABELS[FARMS.ROSE_FARM] ?? "Rose Farm" },
   ];
+  const filterBar = (
+    <>
+      {/* Отбор: на телефоне ряды кнопок листаются пальцем в одну строку, а не занимают весь экран. */}
+      <div className="card mb-5 !py-3 space-y-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
+          <span className="inline-flex max-w-full overflow-x-auto scroll-x-hidden rounded-lg border border-line-strong p-0.5">
+            {VIEWS.map((v) => (
+              <Link key={v.code} href={q({ view: v.code })} className={`flex-none whitespace-nowrap ${v.code === view ? "rounded-md px-3 py-1 text-sm font-medium bg-accent text-white" : "rounded-md px-3 py-1 text-sm text-ink-secondary hover:text-ink-primary"}`}>
+                {v.label}
+              </Link>
+            ))}
+          </span>
+          <div className={ROW}>
+            {PRESETS.map((p) => (
+              <Link key={p.code} href={q({ preset: p.code })} className={pill(isPreset(p.code))}>
+                {p.label}
+              </Link>
+            ))}
+          </div>
+          <form action="/analytics/flow" className="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto sm:ml-auto">
+            {farm && <input type="hidden" name="farm" value={farm} />}
+            {flower && <input type="hidden" name="flower" value={flower} />}
+            {view && <input type="hidden" name="view" value={view} />}
+            <input type="date" name="from" defaultValue={range.from} max={today} className="input !py-1.5 !px-2 sm:!px-3 text-[13px] sm:text-sm flex-1 min-w-0 sm:flex-none sm:!w-auto" aria-label="Начало периода" />
+            <span className="text-ink-muted">—</span>
+            <input type="date" name="to" defaultValue={range.to} max={today} className="input !py-1.5 !px-2 sm:!px-3 text-[13px] sm:text-sm flex-1 min-w-0 sm:flex-none sm:!w-auto" aria-label="Конец периода" />
+            <button className="btn-secondary !py-1.5 flex-none" type="submit">
+              <span className="sm:hidden">ОК</span>
+              <span className="hidden sm:inline">Показать</span>
+            </button>
+          </form>
+        </div>
+        {view !== "money" && (
+        <div className={ROW}>
+          {farmTabs.map((f) => (
+            <Link key={f.code} href={q({ farm: f.code, flower: "" })} className={pill(f.code === farm)}>
+              {f.label}
+            </Link>
+          ))}
+          {view !== "gh" && (
+            <>
+              <span className="w-px h-5 bg-line-hairline mx-1 flex-none" />
+              <Link href={q({ flower: "" })} className={pill(!flower)}>
+                Все цветы
+              </Link>
+              {flowers.map((f) => (
+                <Link key={f} href={q({ flower: f })} className={pill(f === flower)}>
+                  {FLOWER_TYPE_LABELS[f] ?? f}
+                </Link>
+              ))}
+            </>
+          )}
+        </div>
+        )}
+      </div>
+    </>
+  );
+
+  // «Деньги» и «Теплицы» читают свои таблицы и общий расчёт цветка не трогают: лишнее чтение — лишний шаг к лимиту Google.
+  if (view === "money" || view === "gh") {
+    const days = daysBetween(range.from, range.to) + 1;
+    const prevTo = shiftDay(range.from, -1);
+    const prevFrom = shiftDay(prevTo, -(days - 1));
+    return (
+      <div>
+        <PageHeader
+          area="analytics"
+          title="Цифры за период"
+          subtitle={`${formatDay(range.from)} — ${formatDay(range.to)} · ${days} дн.${view === "gh" && farm ? ` · ${FARM_LABELS[farm]}` : ""} · сравнение с ${formatDay(prevFrom)} — ${formatDay(prevTo)}`}
+          icon="chart"
+          tabs={analyticsTabsFor(role)}
+        />
+        {filterBar}
+        {view === "money" ? <MoneyView from={range.from} to={range.to} prevFrom={prevFrom} prevTo={prevTo} /> : <GreenhouseView from={range.from} to={range.to} prevFrom={prevFrom} prevTo={prevTo} farm={farm} />}
+      </div>
+    );
+  }
+
+  const r = await loadFlowReport(range.from, range.to, farm, flower);
   const t = r.total;
   const s = r.sales;
   const periodLabel = `${formatDay(r.from)} — ${formatDay(r.to)}`;
@@ -280,53 +288,7 @@ export default async function FlowAnalyticsPage({ searchParams }: { searchParams
         }
       />
 
-      {/* Отбор: на телефоне ряды кнопок листаются пальцем в одну строку, а не занимают весь экран. */}
-      <div className="card mb-5 !py-3 space-y-3">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
-          <span className="inline-flex flex-none rounded-lg border border-line-strong p-0.5">
-            {VIEWS.map((v) => (
-              <Link key={v.code} href={q({ view: v.code })} className={v.code === view ? "rounded-md px-3 py-1 text-sm font-medium bg-accent text-white" : "rounded-md px-3 py-1 text-sm text-ink-secondary hover:text-ink-primary"}>
-                {v.label}
-              </Link>
-            ))}
-          </span>
-          <div className={ROW}>
-            {PRESETS.map((p) => (
-              <Link key={p.code} href={q({ preset: p.code })} className={pill(isPreset(p.code))}>
-                {p.label}
-              </Link>
-            ))}
-          </div>
-          <form action="/analytics/flow" className="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto sm:ml-auto">
-            {farm && <input type="hidden" name="farm" value={farm} />}
-            {flower && <input type="hidden" name="flower" value={flower} />}
-            {view && <input type="hidden" name="view" value={view} />}
-            <input type="date" name="from" defaultValue={range.from} max={today} className="input !py-1.5 !px-2 sm:!px-3 text-[13px] sm:text-sm flex-1 min-w-0 sm:flex-none sm:!w-auto" aria-label="Начало периода" />
-            <span className="text-ink-muted">—</span>
-            <input type="date" name="to" defaultValue={range.to} max={today} className="input !py-1.5 !px-2 sm:!px-3 text-[13px] sm:text-sm flex-1 min-w-0 sm:flex-none sm:!w-auto" aria-label="Конец периода" />
-            <button className="btn-secondary !py-1.5 flex-none" type="submit">
-              <span className="sm:hidden">ОК</span>
-              <span className="hidden sm:inline">Показать</span>
-            </button>
-          </form>
-        </div>
-        <div className={ROW}>
-          {farmTabs.map((f) => (
-            <Link key={f.code} href={q({ farm: f.code, flower: "" })} className={pill(f.code === farm)}>
-              {f.label}
-            </Link>
-          ))}
-          <span className="w-px h-5 bg-line-hairline mx-1 flex-none" />
-          <Link href={q({ flower: "" })} className={pill(!flower)}>
-            Все цветы
-          </Link>
-          {flowers.map((f) => (
-            <Link key={f} href={q({ flower: f })} className={pill(f === flower)}>
-              {FLOWER_TYPE_LABELS[f] ?? f}
-            </Link>
-          ))}
-        </div>
-      </div>
+      {filterBar}
 
       {view === "" ? (
         <>
@@ -652,53 +614,3 @@ export default async function FlowAnalyticsPage({ searchParams }: { searchParams
   );
 }
 
-/** Вторая линия цифр под плитками: то, что нужно реже, — одной строкой, без четырёх лишних плиток. */
-function FactsLine({ facts }: { facts: { label: string; value: string; note?: string }[] }) {
-  return (
-    <div className="card !py-2.5 mb-5 grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-2 text-[13px]">
-      {facts.map((f) => (
-        <div key={f.label} className="min-w-0">
-          <span className="text-ink-muted">{f.label}</span> <span className="font-semibold tabular-nums whitespace-nowrap">{f.value}</span>
-          {f.note && <span className="text-ink-muted text-xs"> · {f.note}</span>}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/** Простая таблица «название и числа» для свёрнутых блоков. */
-function SmallTable({ head, rows, empty, min, boldRows = 0 }: { head: string[]; rows: string[][]; empty?: string; min?: number; boldRows?: number }) {
-  return (
-    <div className="table-scroll">
-      <table className="w-full text-[13px]" style={min ? { minWidth: min } : undefined}>
-        <thead>
-          <tr className={THEAD}>
-            {head.map((h, i) => (
-              <th key={h} className={i === 0 ? TH : THN}>
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, ri) => (
-            <tr key={ri} className={`${TROW} ${ri < boldRows ? "font-semibold" : ""}`}>
-              {row.map((c, i) => (
-                <td key={i} className={i === 0 ? TD : TDN}>
-                  {c}
-                </td>
-              ))}
-            </tr>
-          ))}
-          {!rows.length && empty && (
-            <tr>
-              <td className={`${TD} text-ink-muted`} colSpan={head.length}>
-                {empty}
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
-    </div>
-  );
-}
