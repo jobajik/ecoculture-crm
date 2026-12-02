@@ -25,9 +25,20 @@ export const WAYBILL_AUTO_SETTING = "WaybillAuto";
 /** С какой минуты отгрузки идут в накладные: всё, что отгружено раньше, сама программа клиенту не шлёт никогда. */
 export const WAYBILL_SINCE_SETTING = "WaybillSince";
 export const WAYBILL_LAST_RUN = "WaybillLastRun";
-export const WAYBILL_QUIET_MINUTES = 20;
-/** Старше — сама не шлёт: накладная на позавчерашнюю отгрузку выглядит ошибкой. Кнопка на заявке остаётся. */
-export const WAYBILL_MAX_AGE_HOURS = 48;
+/**
+ * Сколько тишины ждём у ЧАСТИЧНОЙ отгрузки (склад отгружает по позиции за нажатие — накладная на каждое нажатие была
+ * бы спамом). Было 20 минут и подбор раз в час; 02.12.2026 владелец: «каждая закрытая сделка — отправленная накладная,
+ * без права на задержку» — пять минут, и проход сам возвращается через минуту, пока есть чего ждать (`again`).
+ */
+export const WAYBILL_QUIET_MINUTES = 5;
+/**
+ * Старше — сама не шлёт. Было двое суток («накладная на позавчерашнюю отгрузку выглядит ошибкой»), с 02.12.2026 —
+ * неделя: 30.11 Green API четыре минуты не отвечал, восемь накладных остались «не отправлена», и через двое суток
+ * автомат о них бы забыл. Закрытая сделка без накладной хуже накладной с опозданием.
+ */
+export const WAYBILL_MAX_AGE_HOURS = 168;
+/** Ушедшее в отключённый номер переотправляем только по свежему: через неделю «нет отметки о доставке» уже ничего не значит. */
+export const WAYBILL_DEADLINE_HOURS = 48;
 /** Клиенту не пишем ночью: отгрузка в шесть утра — накладная в семь. */
 export const WAYBILL_HOURS = { from: 7, to: 22 };
 
@@ -129,7 +140,7 @@ export function uncoveredShipments(shipments: ShipLike[], waybills: Pick<Waybill
   return shipments.filter((s) => s.quantity > 0 && s.shipmentId && !covered.has(s.shipmentId));
 }
 
-export type WaybillPlan = { send: string[]; why: "complete" | "quiet" | "manual" } | { wait: string } | null;
+export type WaybillPlan = { send: string[]; why: "complete" | "quiet" | "manual" } | { wait: string; inSec: number } | null;
 
 /**
  * Что отправлять по заявке сейчас. null — нечего; `wait` — есть что, но рано (и почему).
@@ -169,7 +180,7 @@ export function planWaybill(input: {
   const complete = pending.filter((s) => done.has(itemFarm.get(s.itemId) ?? ""));
   if (complete.length > 0) return { send: complete.map((s) => s.shipmentId), why: "complete" };
   const left = Math.max(1, Math.ceil((WAYBILL_QUIET_MINUTES * 60000 - (nowMs - newest)) / 60000));
-  return { wait: `заявка отгружена не полностью — накладная уйдёт, когда склад догрузит, или через ${left} мин.` };
+  return { wait: `заявка отгружена не полностью — накладная уйдёт, когда склад догрузит, или через ${left} мин.`, inSec: Math.max(1, Math.ceil((WAYBILL_QUIET_MINUTES * 60000 - (nowMs - newest)) / 1000)) };
 }
 
 /** Номер следующей накладной заявки: первая — номер заявки, дальше «-2», «-3». */
@@ -314,12 +325,52 @@ export const WAYBILL_RESEND_NOTE = "отправлена повторно";
  *   и сейчас отключён и что отметки о доставке нет, — и тогда шлёт ещё раз с рабочего номера. Один раз
  *   (`WAYBILL_RESEND_NOTE`).
  */
-export function waybillRedo(w: Pick<WaybillRow, "status" | "note" | "createdAt" | "line" | "byEmail">, now: Date): "skipped" | "dead-line" | null {
+export function waybillRedo(w: Pick<WaybillRow, "status" | "note" | "createdAt" | "line" | "byEmail">, now: Date): "skipped" | "dead-line" | "failed" | null {
   const age = now.getTime() - Date.parse(w.createdAt);
   if (!(age >= 0) || age > WAYBILL_MAX_AGE_HOURS * 3600000) return null;
   if (w.status === "skipped" && w.byEmail === "auto" && (w.note.startsWith(WAYBILL_SKIP_NO_PHONE) || w.note.startsWith(WAYBILL_SKIP_OPT_OUT))) return "skipped";
-  if (w.status === "sent" && !!w.line && w.line !== "main" && !w.note.includes(WAYBILL_RESEND_NOTE) && age >= WAYBILL_RESEND_AFTER_MINUTES * 60000) return "dead-line";
+  if (w.status === "sent" && !!w.line && w.line !== "main" && !w.note.includes(WAYBILL_RESEND_NOTE) && age >= WAYBILL_RESEND_AFTER_MINUTES * 60000 && age <= WAYBILL_DEADLINE_HOURS * 3600000) return "dead-line";
+  if (w.status === "failed" && failedRetryDue(w, now)) return "failed";
   return null;
+}
+
+/**
+ * «Не отправлена» — программа пробует снова сама (02.12.2026, владелец: «каждая закрытая сделка — отправленная
+ * накладная, без права на задержку»). До этого дня неудача была окончательной («повторяет человек кнопкой»), и 30.11
+ * восемь накладных остались неотправленными из-за четырёх минут, пока Green API не отвечал. Попытки — с растущей
+ * паузой, не больше `WAYBILL_MAX_ATTEMPTS`; счёт и время последней лежат в пометке строки («· попытка 3 в …»), чтобы
+ * не заводить колонку. От второй накладной клиенту защищает след в переписке: проход смотрит его перед каждой попыткой.
+ */
+export const WAYBILL_MAX_ATTEMPTS = 9;
+export const WAYBILL_RETRY_GAPS_MIN = [3, 10, 30, 60, 120, 240, 480, 720];
+const ATTEMPT_RE = / · попытка (\d+) в (\S+)/;
+
+export function waybillAttempts(note: string): { n: number; at: string } {
+  const m = ATTEMPT_RE.exec(note || "");
+  return m ? { n: Number(m[1]) || 1, at: m[2] } : { n: 1, at: "" };
+}
+/** Причина без счётчика попыток — для показа и для сообщения менеджеру. */
+export const waybillReason = (note: string) => (note || "").replace(ATTEMPT_RE, "").trim();
+/** Хвост пометки для следующей попытки. */
+export const attemptTail = (n: number, now: Date) => ` · попытка ${n} в ${now.toISOString().slice(0, 16)}Z`;
+
+export function failedRetryDue(w: Pick<WaybillRow, "status" | "note" | "createdAt">, now: Date): boolean {
+  if (w.status !== "failed") return false;
+  const { n, at } = waybillAttempts(w.note);
+  if (n >= WAYBILL_MAX_ATTEMPTS) return false;
+  const last = Date.parse(at) || Date.parse(w.createdAt);
+  const gap = WAYBILL_RETRY_GAPS_MIN[Math.min(n, WAYBILL_RETRY_GAPS_MIN.length) - 1];
+  return now.getTime() - last >= gap * 60000;
+}
+/** Через сколько секунд будет что делать по этой строке (частичная отгрузка ждёт тишины, неудача — своей паузы). */
+export function failedRetryIn(w: Pick<WaybillRow, "status" | "note" | "createdAt">, now: Date): number | null {
+  if (w.status !== "failed") return null;
+  const { n, at } = waybillAttempts(w.note);
+  if (n >= WAYBILL_MAX_ATTEMPTS) return null;
+  const last = Date.parse(at) || Date.parse(w.createdAt);
+  if (now.getTime() - Date.parse(w.createdAt) > WAYBILL_MAX_AGE_HOURS * 3600000) return null;
+  const gap = WAYBILL_RETRY_GAPS_MIN[Math.min(n, WAYBILL_RETRY_GAPS_MIN.length) - 1];
+  return Math.max(0, Math.ceil((last + gap * 60000 - now.getTime()) / 1000));
 }
 
 /** Можно ли сейчас писать клиенту самой программе (час по Алматы). */
@@ -344,16 +395,56 @@ export function waybillSendRefusal(input: { role: string | null | undefined; ema
 }
 
 /**
- * Номера, с которых пробуем отправить, по порядку. Первым — номер МЕНЕДЖЕРА ЗАЯВКИ (24.11.2026, владелец: «накладные
- * отправляй с номеров менеджера»): клиент купил у него и получает документ от него же, а не от незнакомого номера.
- * До этого первым шёл номер, где клиент переписывался последним, — и треть накладных уходила с основного номера, хотя
- * продал менеджер. У менеджера номера нет или он отключён от WhatsApp (это проверяет отправка) — дальше номер, где
- * клиент переписывался последним, и в конце основной: накладная обязана дойти.
+ * Номера, с которых пробуем отправить, по порядку: номер МЕНЕДЖЕРА ЗАЯВКИ, и только если с него нельзя — основной.
+ *
+ * 24.11.2026 владелец: «накладные отправляй с номеров менеджера» — номер менеджера стал первым. 02.12.2026: «все
+ * накладные — от самих менеджеров, с их номеров. Абсолютно все». Из середины убран номер, «где клиент переписывался
+ * последним»: это мог быть номер ДРУГОГО менеджера, и документ о покупке приходил бы клиенту от человека, который ему
+ * не продавал. Основной остаётся запасным — у менеджера нет номера в CRM или его номер отключён от WhatsApp: сделка
+ * закрыта, и накладная обязана дойти сейчас, а не когда отсканируют QR. Такая накладная помечается (`viaMainNote`), о
+ * отключённом номере сразу узнают менеджер и владелец, а сколько ушло не с номера менеджера — в утренней сводке.
  */
-export function waybillLineOrder(input: { chatLines: string[]; managerLine: string }): string[] {
-  const out: string[] = [];
-  for (const code of [...(input.managerLine ? [input.managerLine] : []), ...input.chatLines, ""]) if (code !== undefined && code !== null && !out.includes(code)) out.push(code);
-  return out.slice(0, 4);
+export function waybillLineOrder(input: { managerLine: string }): string[] {
+  return input.managerLine ? [input.managerLine, ""] : [""];
+}
+
+/** Пометка накладной, ушедшей с основного номера вместо номера менеджера. Пусто — ушла как положено. */
+export const WAYBILL_VIA_MAIN = "с основного номера";
+export function viaMainNote(input: { managerLine: string; sentLine: string; health: LineHealth | ""; isBot: boolean }): string {
+  if (input.sentLine) return ""; // ушла с номера менеджера
+  if (input.isBot) return ""; // продал бот основного номера — это и есть его номер
+  if (!input.managerLine) return `${WAYBILL_VIA_MAIN}: у менеджера нет номера WhatsApp в CRM`;
+  return input.health === "down" ? `${WAYBILL_VIA_MAIN}: номер менеджера отключён от WhatsApp` : `${WAYBILL_VIA_MAIN}: номер менеджера не ответил`;
+}
+
+/**
+ * Строка утренней сводки: что с накладными за вчера (02.12.2026, владелец: «каждая закрытая сделка — отправленная
+ * накладная»). Считаются накладные, заведённые в этот день (повторы не в счёт). Пусто — накладных не было.
+ */
+export function waybillDigest(waybills: Pick<WaybillRow, "createdAt" | "status" | "line" | "note" | "number" | "doc">[], day: string, dayOf: (iso: string) => string): string {
+  const rows = waybills.filter((w) => w.status !== "duplicate" && dayOf(w.createdAt) === day);
+  if (rows.length === 0 && !waybills.some((w) => w.status === "skipped" && w.note.startsWith(WAYBILL_SKIP_NO_PHONE))) return "";
+  const sent = rows.filter((w) => w.status === "sent");
+  const own = sent.filter((w) => !w.note.includes(WAYBILL_VIA_MAIN));
+  const viaMain = sent.filter((w) => w.note.includes(WAYBILL_VIA_MAIN));
+  const bad = rows.filter((w) => w.status !== "sent");
+  const d = `${day.slice(8, 10)}.${day.slice(5, 7)}`;
+  const lines = [`*Накладные клиентам за ${d}:* ${rows.length}, ушло ${sent.length}${bad.length ? `, НЕ УШЛО ${bad.length}` : ""}`];
+  if (viaMain.length) {
+    const why = new Map<string, number>();
+    for (const w of viaMain) { const k = w.note.split(":")[1]?.split(" · ")[0]?.trim() || "причина не записана"; why.set(k, (why.get(k) ?? 0) + 1); }
+    lines.push(`С номера менеджера: ${own.length}. С основного вместо него: ${viaMain.length} (${Array.from(why.entries()).map(([k, v]) => `${k} — ${v}`).join("; ")})`);
+  }
+  for (const w of bad.slice(0, 8)) lines.push(`• № ${w.number} · ${w.doc?.client || "клиент"} · ${w.doc?.manager || "менеджер не указан"} — ${waybillReason(w.note) || WAYBILL_STATUS_LABELS[w.status]}`);
+  if (bad.length > 8) lines.push(`…и ещё ${bad.length - 8}`);
+  // Кому за неделю слать было некуда: накладная уйдёт сама, как только менеджер впишет мобильный номер клиента.
+  const weekAgo = new Date(new Date(`${day}T12:00:00Z`).getTime() - 7 * 86400000).toISOString().slice(0, 10);
+  const noPhone = waybills.filter((w) => w.status === "skipped" && w.note.startsWith(WAYBILL_SKIP_NO_PHONE) && dayOf(w.createdAt) >= weekAgo && dayOf(w.createdAt) <= day);
+  if (noPhone.length) {
+    const who = Array.from(new Set(noPhone.map((w) => `${w.doc?.client || "клиент"} (${w.doc?.manager || "?"})`)));
+    lines.push(`Нет мобильного номера клиента — за неделю ${noPhone.length} накл.: ${who.slice(0, 8).join(", ")}${who.length > 8 ? ` и ещё ${who.length - 8}` : ""}. Впишут номер — накладная уйдёт сама.`);
+  }
+  return lines.join("\n");
 }
 
 /** «Отправляется» дольше стольких минут — отправка оборвалась на полпути (сбой таблицы, функцию сняли). */
@@ -390,7 +481,7 @@ export function stuckWaybillAction(w: Pick<WaybillRow, "status" | "createdAt" | 
   const age = now.getTime() - Date.parse(w.createdAt);
   if (!(age >= WAYBILL_STUCK_MINUTES * 60000)) return null;
   if (traced) return "sent";
-  if (w.note.startsWith(WAYBILL_RETRY_NOTE) || age > 24 * 3600000) return "fail";
+  if (w.note.startsWith(WAYBILL_RETRY_NOTE) || age > WAYBILL_MAX_AGE_HOURS * 3600000) return "fail";
   return "retry";
 }
 

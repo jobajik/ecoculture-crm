@@ -104,6 +104,16 @@ export async function buildMorningDigestParts(now: Date = new Date()): Promise<s
   } catch {
     /* сводка важнее строки аналитики */
   }
+  // Накладные клиентам за вчера (02.12.2026, владелец: «каждая закрытая сделка — отправленная накладная»).
+  try {
+    const { listWaybills } = await import("./repo/waybills");
+    const { waybillDigest } = await import("./waybill");
+    const y = localDayKey(new Date(now.getTime() - 86_400_000));
+    const line = waybillDigest(await listWaybills(), y, (iso) => localDayKey(new Date(iso)));
+    if (line) parts.push(line);
+  } catch {
+    /* сводка важнее строки о накладных */
+  }
   return parts;
 }
 

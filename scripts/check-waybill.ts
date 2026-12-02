@@ -25,6 +25,14 @@ import {
   waybillHourOk,
   waybillItemName,
   waybillLineOrder,
+  viaMainNote,
+  attemptTail,
+  waybillAttempts,
+  waybillReason,
+  failedRetryIn,
+  waybillDigest,
+  WAYBILL_MAX_ATTEMPTS,
+  WAYBILL_QUIET_MINUTES,
   waybillOrderRefusal,
   waybillRecipient,
   waybillRedo,
@@ -91,20 +99,22 @@ check("всё отгружено минуту назад — сразу, одн�
 check("отгрузок нет", plan(full, []), null);
 const partRose = order([{ ...rose, shippedQuantity: 150 }, { ...eust, shippedQuantity: 0 }, { ...chrys, shippedQuantity: 0 }]);
 const waitPlan = plan(partRose, [ship("s1", "i1", 150, 2)]);
-check("склад отгружает по позиции: Rose Farm ещё не закончил — ждём", "wait" in (waitPlan ?? {}) && has((waitPlan as { wait: string }).wait, "18 мин"), true);
+check("склад отгружает по позиции: Rose Farm ещё не закончил — ждём", "wait" in (waitPlan ?? {}) && has((waitPlan as { wait: string }).wait, "3 мин"), true);
 const roseDone = order([rose, eust, { ...chrys, shippedQuantity: 0 }]);
 check("Rose Farm закончил, Есентай ещё нет — накладная на часть Rose Farm сразу", plan(roseDone, [ship("s1", "i1", 150, 5), ship("s2", "i2", 50, 1)]), { send: ["s1", "s2"], why: "complete" });
 check("…потом Есентай — вторая накладная только на его строки", plan(full, [ship("s1", "i1", 150, 90), ship("s2", "i2", 50, 85), ship("s3", "i3", 200, 1)], [{ shipmentIds: ["s1", "s2"], status: "sent" }]), { send: ["s3"], why: "complete" });
 const short = order([{ ...rose, shippedQuantity: 100 }, eust, chrys]);
-check("недостача: 100 из 150, прошло 5 минут — ждём догрузки", "wait" in (plan(short, [ship("s1", "i1", 100, 5), ship("s2", "i2", 50, 5)]) ?? {}), true);
+check("недостача: 100 из 150, прошло 2 минуты — ждём догрузки", "wait" in (plan(short, [ship("s1", "i1", 100, 2), ship("s2", "i2", 50, 2)]) ?? {}), true);
+check("недостача, 5 минут тишины — накладная на то, что отгрузили (02.12.2026: «без права на задержку»)", plan(short, [ship("s1", "i1", 100, 6), ship("s2", "i2", 50, 5)]), { send: ["s1", "s2"], why: "quiet" });
 check("недостача, 20 минут тишины — накладная на то, что отгрузили", plan(short, [ship("s1", "i1", 100, 21), ship("s2", "i2", 50, 20)]), { send: ["s1", "s2"], why: "quiet" });
-check("недостача по Rose Farm не держит накладную Есентая", plan(short, [ship("s1", "i1", 100, 5), ship("s3", "i3", 200, 1)]), { send: ["s3"], why: "complete" });
+check("недостача по Rose Farm не держит накладную Есентая", plan(short, [ship("s1", "i1", 100, 2), ship("s3", "i3", 200, 1)]), { send: ["s3"], why: "complete" });
 check("догрузили через день — накладная только на догруженное", plan(full, [ship("s1", "i1", 100, 600), ship("s4", "i1", 50, 1)], [{ shipmentIds: ["s1"], status: "sent" }]), { send: ["s4"], why: "complete" });
 check("отгрузка уже в накладной — второй не будет", plan(full, [ship("s1", "i1", 150, 30)], [{ shipmentIds: ["s1"], status: "sent" }]), null);
 check("…даже если та не отправилась (её повторяют кнопкой)", [plan(full, [ship("s1", "i1", 150, 30)], [{ shipmentIds: ["s1"], status: "failed" }]), plan(full, [ship("s1", "i1", 150, 30)], [{ shipmentIds: ["s1"], status: "skipped" }]), plan(full, [ship("s1", "i1", 150, 30)], [{ shipmentIds: ["s1"], status: "sending" }])], [null, null, null]);
 check("«повтор» отгрузку не занимает", plan(full, [ship("s1", "i1", 150, 30)], [{ shipmentIds: ["s1"], status: "duplicate" }]), { send: ["s1"], why: "quiet" });
 check("отгружено ДО включения — автомат не шлёт никогда", plan(full, [ship("s1", "i1", 150, 25 * 60)]), null);
-check("старше двух суток — автомат не шлёт", plan(full, [ship("s1", "i1", 150, 49 * 60)], [], "auto", ago(100 * 60)), null);
+check("двое суток назад — шлёт: закрытая сделка без накладной хуже накладной с опозданием", "send" in (plan(full, [ship("s1", "i1", 150, 49 * 60)], [], "auto", ago(300 * 60)) ?? {}), true);
+check("старше недели — автомат не шлёт", plan(full, [ship("s1", "i1", 150, 8 * 24 * 60)], [], "auto", ago(400 * 60)), null);
 check("без даты начала автомат не шлёт", plan(full, [ship("s1", "i1", 150, 1)], [], "auto", ""), null);
 check("возврат (строка с минусом) в накладную не идёт", plan(full, [ship("s1", "i1", -50, 30)]), null);
 check("строка по позиции, которой в заявке уже нет", plan(full, [ship("s9", "gone", 50, 30)]), null);
@@ -165,11 +175,11 @@ check("отправлена через номер менеджера час на
 check("только что отправлена — рано", W({ createdAt: "2026-11-24T09:55:00Z" }), null);
 check("с основного номера — не кандидат", [W({ line: "main" }), W({ line: "" })], [null, null]);
 check("уже отправляли повторно — второй раз нет", W({ note: `${WAYBILL_RESEND_NOTE}: номер менеджера был отключён от WhatsApp` }), null);
-check("старше двух суток — не трогаем", W({ createdAt: "2026-11-22T09:00:00Z" }), null);
+check("ушедшее в отключённый номер старше двух суток — не трогаем", W({ createdAt: "2026-11-22T09:00:00Z" }), null);
 check("не было мобильного номера — вернуться, когда появится", W({ status: "skipped", note: `${WAYBILL_SKIP_NO_PHONE} — в заявке и в карточке`, line: "" }), "skipped");
 check("пропущена по списку «не писать» (старое правило) — отправить", W({ status: "skipped", note: "клиент просил не писать — отправьте кнопкой, если накладная нужна", line: "" }), "skipped");
 check("пропуск по другой причине и пропуск кнопкой — не трогаем", [W({ status: "skipped", note: "номер клиента — номер нашего сотрудника" }), W({ status: "skipped", note: `${WAYBILL_SKIP_NO_PHONE} — в заявке и в карточке`, byEmail: "yulia@x.kz" }), W({ status: "skipped", note: "отгрузка записана задним числом — клиенту не отправлялась" })], [null, null, null]);
-check("не отправлена, повтор, в работе — этим занимаются другие правила", [W({ status: "failed" }), W({ status: "duplicate" }), W({ status: "sending" })], [null, null, null]);
+check("повтор и «в работе» — этим занимаются другие правила; не отправлена час назад — пробуем снова", [W({ status: "failed" }), W({ status: "duplicate" }), W({ status: "sending" })], ["failed", null, null]);
 
 console.log("\n— Номер подключён? —");
 check("подключён", lineHealth({ hasKeys: true, state: "authorized" }), "ok");
@@ -190,12 +200,36 @@ check("не продажа и отменённая — никому", [who("admi
 
 // --- С какого номера ------------------------------------------------------------------
 // 24.11.2026, владелец: «накладные отправляй с номеров менеджера» — номер менеджера заявки первым, остальное — запас.
-check("номер менеджера заявки → где переписывался последним → основной", waybillLineOrder({ chatLines: ["m-emil", ""], managerLine: "m-ilyas" }), ["m-ilyas", "m-emil", ""]);
-check("клиент переписывался только с основным — всё равно сначала номер менеджера", waybillLineOrder({ chatLines: [""], managerLine: "m-ilyas" }), ["m-ilyas", ""]);
-check("клиент переписывался с номером своего менеджера — без повторов", waybillLineOrder({ chatLines: ["m-ilyas", ""], managerLine: "m-ilyas" }), ["m-ilyas", ""]);
-check("переписки не было — номер менеджера, потом основной", waybillLineOrder({ chatLines: [], managerLine: "m-ilyas" }), ["m-ilyas", ""]);
-check("у менеджера нет номера — где переписывался, потом основной", [waybillLineOrder({ chatLines: [], managerLine: "" }), waybillLineOrder({ chatLines: ["m-emil"], managerLine: "" })], [[""], ["m-emil", ""]]);
-check("не больше четырёх попыток", waybillLineOrder({ chatLines: ["a", "b", "c", "d"], managerLine: "m" }).length, 4);
+// 02.12.2026, владелец: «все накладные — от самих менеджеров (с их номеров). Абсолютно все» — чужой номер из середины убран.
+check("номер менеджера заявки, основной — только запасной", waybillLineOrder({ managerLine: "m-ilyas" }), ["m-ilyas", ""]);
+check("у менеджера нет номера в CRM — основной", waybillLineOrder({ managerLine: "" }), [""]);
+check("ушла с номера менеджера — пометки нет", viaMainNote({ managerLine: "m-ilyas", sentLine: "m-ilyas", health: "ok", isBot: false }), "");
+check("номер менеджера отключён — ушла с основного, с пометкой", has(viaMainNote({ managerLine: "m-ilgar", sentLine: "", health: "down", isBot: false }), "отключён от WhatsApp"), true);
+check("Green API не ответил про номер менеджера — «не ответил», а не «отключён»", has(viaMainNote({ managerLine: "m-ilgar", sentLine: "", health: "unknown", isBot: false }), "не ответил"), true);
+check("у менеджера нет номера — так и сказано", has(viaMainNote({ managerLine: "", sentLine: "", health: "", isBot: false }), "нет номера WhatsApp в CRM"), true);
+check("продал бот основного номера — основной и есть его номер, пометки нет", viaMainNote({ managerLine: "", sentLine: "", health: "", isBot: true }), "");
+
+// --- «Не отправлена» — программа пробует сама (02.12.2026: «каждая закрытая сделка — отправленная накладная») -------
+const F = (p: Partial<{ status: string; note: string; createdAt: string }>, now = "2026-11-30T04:00:00Z") =>
+  waybillRedo({ status: "failed", note: "ни один номер WhatsApp сейчас не подключён", createdAt: "2026-11-30T03:50:00Z", line: "", byEmail: "auto", ...p } as never, new Date(now));
+check("не отправлена 10 минут назад — пора пробовать снова", F({}), "failed");
+check("минуту назад — рано", F({}, "2026-11-30T03:51:00Z"), null);
+check("живой случай 30.11: Green API не отвечал четыре минуты, прошло двое суток — всё равно отправляем", F({}, "2026-12-02T05:00:00Z"), "failed");
+check("старше недели — уже нет", F({}, "2026-12-08T05:00:00Z"), null);
+check("после второй попытки ждём 10 минут", [F({ note: `сбой${attemptTail(2, new Date("2026-11-30T04:00:00Z"))}` }, "2026-11-30T04:05:00Z"), F({ note: `сбой${attemptTail(2, new Date("2026-11-30T04:00:00Z"))}` }, "2026-11-30T04:11:00Z")], [null, "failed"]);
+check("попытки вышли — программа больше не пробует", F({ note: `сбой${attemptTail(WAYBILL_MAX_ATTEMPTS, new Date("2026-11-30T04:00:00Z"))}` }, "2026-12-01T12:00:00Z"), null);
+check("счётчик читается из пометки и не попадает в причину", [waybillAttempts(`сбой${attemptTail(3, new Date("2026-11-30T04:00:00Z"))}`).n, waybillAttempts("сбой").n, waybillReason(`сбой${attemptTail(3, new Date("2026-11-30T04:00:00Z"))}`)], [3, 1, "сбой"]);
+check("когда вернуться к неудачной: через 3 минуты после первой", failedRetryIn({ status: "failed", note: "сбой", createdAt: "2026-11-30T03:50:00Z" }, new Date("2026-11-30T03:51:00Z")), 120);
+check("частичная отгрузка: ждём пять минут тишины и знаем, сколько осталось", [WAYBILL_QUIET_MINUTES, (plan(short, [ship("s1", "i1", 100, 2)]) as { inSec: number }).inSec > 0], [5, true]);
+
+// --- Строка утренней сводки -------------------------------------------------------------
+const dg = (rows: Record<string, unknown>[]) => waybillDigest(rows as never, "2026-12-01", (iso) => iso.slice(0, 10));
+const row = (p: Record<string, unknown>) => ({ createdAt: "2026-12-01T05:00:00Z", status: "sent", line: "m-ilyas", note: "", number: "AAAAA", doc: { client: "Айгерим", manager: "Ильяс" }, ...p });
+check("сводка: все ушли с номеров менеджеров — одна строка", dg([row({}), row({})]).split("\n").length, 1);
+check("сводка: с основного вместо номера менеджера — с причиной", has(dg([row({}), row({ line: "main", note: "с основного номера: номер менеджера отключён от WhatsApp" })]), "С основного вместо него: 1 (номер менеджера отключён от WhatsApp — 1)"), true);
+check("сводка: не ушла — названа с клиентом, менеджером и причиной без счётчика", has(dg([row({ status: "failed", note: `сбой Green API${attemptTail(2, new Date("2026-12-01T05:10:00Z"))}`, number: "BBBBB" })]), "№ BBBBB · Айгерим · Ильяс — сбой Green API"), true);
+check("сводка: без мобильного номера за неделю — отдельной строкой", has(dg([row({ status: "skipped", note: `${WAYBILL_SKIP_NO_PHONE} — в заявке и в карточке`, createdAt: "2026-11-28T05:00:00Z", doc: { client: "Олжас", manager: "Ильгар" } })]), "Олжас (Ильгар)"), true);
+check("сводка: накладных не было — строки нет", dg([]), "");
 check("статус из таблицы: незнакомое — «отправляется», а не «отправлена»", [parseWaybillStatus("sent"), parseWaybillStatus(" Failed "), parseWaybillStatus(""), parseWaybillStatus("готово")], ["sent", "failed", "sending", "sending"]);
 
 // --- Застряла в «отправляется» (19.11.2026, первый день: № YOMGH ушла клиенту, а отметка не записалась) --------------
@@ -219,7 +253,7 @@ check("застряла, след есть — отметить отправле
 check("застряла, следа нет — одна повторная отправка", stuckWaybillAction(st("sending", 10), false, NOW), "retry");
 check("уже повторяли — больше не шлём, дальше человек", stuckWaybillAction(st("sending", 10, "повтор после обрыва"), false, NOW), "fail");
 check("уже повторяли, но след появился — отправлена", stuckWaybillAction(st("sending", 10, "повтор после обрыва"), true, NOW), "sent");
-check("старше суток — сама не шлёт", stuckWaybillAction(st("sending", 25 * 60), false, NOW), "fail");
+check("застряла сутки назад — ещё пробуем; старше недели — нет", [stuckWaybillAction(st("sending", 25 * 60), false, NOW), stuckWaybillAction(st("sending", 8 * 24 * 60), false, NOW)], ["retry", "fail"]);
 check("отправленную, неотправленную и пропущенную не трогаем", [stuckWaybillAction(st("sent", 10), false, NOW), stuckWaybillAction(st("failed", 10), false, NOW), stuckWaybillAction(st("skipped", 10), true, NOW)], [null, null, null]);
 
 // --- Ссылка, картинка, PDF ------------------------------------------------------------

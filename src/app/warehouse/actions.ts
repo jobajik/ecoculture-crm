@@ -196,13 +196,10 @@ async function createShipmentActionInner(input: {
   const shipmentIds = await createShipments({ orderId: input.orderId, itemId: input.itemId, parts: input.parts, warehouseEmail: email });
   const shippedNow = input.parts.reduce((sum, p) => sum + (Number(p.quantity) || 0), 0);
   if (unpaid) await logUnpaidShipment(email, order, shippedNow);
-  // Накладная клиенту (`waybill.ts`): весь цветок этой компании по заявке отгружен — будим отправку сразу. Отгружено не
-  // всё — не будим: накладная на каждое нажатие была бы спамом, частичную отгрузку подберёт проход раз в час.
-  const itemFarm = getFarmFor(item.flowerType);
-  const farmDone = order.items
-    .filter((i) => getFarmFor(i.flowerType) === itemFarm && i.quantity > 0)
-    .every((i) => i.shippedQuantity + (i.itemId === item.itemId ? shippedNow : 0) >= i.quantity);
-  if (farmDone) await kickWaybills(siteOrigin(), input.orderId);
+  // Накладная клиенту (`waybill.ts`): будим отправку после КАЖДОЙ отгрузки (02.12.2026, владелец: «без права на
+  // задержку»). Весь цветок компании отгружен — накладная уйдёт сразу; не весь — проход подождёт пять минут тишины и
+  // вернётся сам (`again`), а не через час с расписанием. Спама от этого нет: что и когда слать, решает `planWaybill`.
+  await kickWaybills(siteOrigin(), input.orderId);
   revalidatePath("/office");
   revalidatePath("/office/ship");
   revalidatePath("/region", "layout");
@@ -475,8 +472,9 @@ async function shipWholeOrderActionInner(input: { orderId: string; expectedTotal
   }
   await createOrderShipments({ orderId: order.orderId, warehouseEmail: email, lines: plan.lines });
   if (unpaid) await logUnpaidShipment(email, order, plan.total);
-  // Накладная клиенту: отгрузили всё, что заказано, — отправка сразу; с недостачей — через время тишины (`planWaybill`).
-  if (plan.shortages.length === 0) await kickWaybills(siteOrigin(), order.orderId);
+  // Накладная клиенту: отгрузили всё, что заказано, — отправка сразу; с недостачей — через пять минут тишины
+  // (`planWaybill`), проход вернётся сам.
+  await kickWaybills(siteOrigin(), order.orderId);
   revalidatePath("/warehouse");
   revalidatePath("/warehouse/batches");
   revalidatePath("/warehouse/picklist");

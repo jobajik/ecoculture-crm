@@ -14,10 +14,18 @@ import { GreenError, getInstanceState, greenConfig, sendFileByUrl, sendText, typ
 import { waPhone } from "./broadcast";
 import { orderCode } from "./paymentStage";
 import { publicWaybillUrl } from "./waFileSign";
-import { phoneKey } from "./leads";
 import { getFarmFor } from "./constants";
 import { siteOrigin } from "./waybillKick";
+import { BOT_MANAGER_EMAIL } from "./botIdentity";
+import { saveSettings } from "./repo/settings";
+import { DIGEST_SETTING, digestPhones } from "./morningDigest";
 import {
+  WAYBILL_MAX_ATTEMPTS,
+  attemptTail,
+  failedRetryIn,
+  viaMainNote,
+  waybillAttempts,
+  waybillReason,
   WAYBILL_RESEND_NOTE,
   WAYBILL_RETRY_NOTE,
   WAYBILL_SKIP_NO_PHONE,
@@ -92,8 +100,10 @@ async function setWaybill(row: { waybillId: string; rowNumber?: number }, change
 interface SendCtx {
   messages: WaMessage[];
   managerLines: { code: string; managerEmail: string }[];
-  /** Подключён ли номер к WhatsApp прямо сейчас — спрашиваем Green API один раз на проход (`usableLine`). */
+  /** Подключён ли номер к WhatsApp прямо сейчас — спрашиваем Green API один раз на проход (`lineNow`). */
   lineState: LineStates;
+  /** Номера менеджеров, которые в этот проход оказались отключены от WhatsApp, — о них скажем менеджеру и владельцу. */
+  downLines?: Set<string>;
 }
 
 type LineStates = Map<string, { cfg: GreenConfig | null; health: LineHealth }>;
@@ -129,20 +139,16 @@ async function lineNow(code: string, states: LineStates): Promise<{ cfg: GreenCo
   return out;
 }
 
-async function usableLine(code: string, states: LineStates): Promise<GreenConfig | null> {
-  return (await lineNow(code, states)).cfg;
-}
-
 async function loadSendCtx(lineState: LineStates = new Map()): Promise<SendCtx> {
   const [messages, lines] = await Promise.all([listWaMessages({ lines: "all" }), listWaLines().catch(() => [])]);
-  return { messages, managerLines: lines.filter((l) => l.active).map((l) => ({ code: l.code, managerEmail: l.managerEmail.toLowerCase() })), lineState };
+  return { messages, managerLines: lines.filter((l) => l.active).map((l) => ({ code: l.code, managerEmail: l.managerEmail.toLowerCase() })), lineState, downLines: new Set() };
 }
 
 /**
  * Отправить готовую строку накладной клиенту. Пробует номера по порядку (`waybillLineOrder`), пишет итог в строку.
  * После того как сообщение ушло, функция НЕ бросает ошибок: иначе вызывающий принял бы отправленное за неотправленное.
  */
-export async function deliverWaybill(row: WaybillRef, order: Pick<OrderWithItems, "managerEmail">, byEmail: string, send: SendCtx, sentNote = ""): Promise<WaybillOutcome> {
+export async function deliverWaybill(row: WaybillRef, order: Pick<OrderWithItems, "managerEmail">, byEmail: string, send: SendCtx, sentNote = "", failTail = ""): Promise<WaybillOutcome> {
   const doc = row.doc as WaybillDoc;
   const done = async (status: "sent" | "failed", note: string, extra: Partial<Record<"MessageID" | "Line" | "SentAt", string>> = {}, ops: WriteOp[] = []): Promise<WaybillOutcome> => {
     await setWaybill(row, { Status: status, Note: note.slice(0, 300), ByEmail: byEmail, Phone: row.phone, ...extra }, ops);
@@ -164,19 +170,23 @@ export async function deliverWaybill(row: WaybillRef, order: Pick<OrderWithItems
       /* ниже — повтор или отказ */
     }
   }
-  if (!fileOk) return done("failed", fileNote);
+  if (!fileOk) return done("failed", `${fileNote}${failTail}`);
 
-  const key = phoneKey(row.phone);
-  const chatLines = send.messages
-    .filter((m) => phoneKey(m.phone) === key)
-    .sort((a, b) => (a.at < b.at ? 1 : -1))
-    .map((m) => m.line || "");
-  const managerLine = send.managerLines.find((l) => l.managerEmail === (order.managerEmail || "").toLowerCase())?.code;
+  // С какого номера: номер МЕНЕДЖЕРА ЗАЯВКИ, основной — только если с него нельзя (`waybillLineOrder`, владелец 02.12.2026:
+  // «все накладные — от самих менеджеров. Абсолютно все»).
+  const managerEmail = (order.managerEmail || "").toLowerCase();
+  const managerLine = send.managerLines.find((l) => l.managerEmail === managerEmail)?.code ?? "";
   const caption = waybillCaption(doc);
   let lastError = "ни один номер WhatsApp сейчас не подключён — отсканируйте QR в «Настройки → WhatsApp менеджеров»";
-  for (const code of waybillLineOrder({ chatLines: Array.from(new Set(chatLines)), managerLine: managerLine ?? "" })) {
+  let managerHealth: LineHealth | "" = "";
+  for (const code of waybillLineOrder({ managerLine })) {
     // Только через номер, который подключён к WhatsApp прямо сейчас: отключённый «принимает» и не доставляет.
-    const cfg = await usableLine(code, send.lineState);
+    const state = await lineNow(code || "main", send.lineState);
+    if (code && code === managerLine) {
+      managerHealth = state.health;
+      if (state.health === "down") send.downLines?.add(code);
+    }
+    const cfg = state.cfg;
     if (!cfg) continue;
     let id = "";
     try {
@@ -186,16 +196,17 @@ export async function deliverWaybill(row: WaybillRef, order: Pick<OrderWithItems
       continue;
     }
     const now = new Date().toISOString();
+    const via = viaMainNote({ managerLine, sentLine: code, health: managerHealth, isBot: !managerEmail || managerEmail === BOT_MANAGER_EMAIL });
     // В переписку и журнал — как любое сообщение из CRM: бот и помощник видят, что накладная ушла, и не считают её
     // ответом менеджера. Вместе с итогом — одной записью: либо всё легло, либо строку разберёт проход по эху WhatsApp.
-    return done("sent", sentNote, { MessageID: id, Line: code || "main", SentAt: now }, [
+    return done("sent", [sentNote, via].filter(Boolean).join(" · "), { MessageID: id, Line: code || "main", SentAt: now }, [
       waMessagesAppendOp([
         { messageId: id, at: now, chatId: `${row.phone}@c.us`, phone: row.phone, direction: "out", type: waybillIsPdf(doc) ? "document" : "image", text: `[накладная № ${doc.number}] ${caption}`, mediaUrl: "", senderName: "", source: "crm", line: code },
       ]),
       assistantLogAppendOp([{ at: now, line: code, phone: row.phone, kind: "crm", messageId: id, text: caption, note: `накладная № ${doc.number}`, byEmail }]),
     ]);
   }
-  return done("failed", lastError);
+  return done("failed", `${lastError}${failTail}`);
 }
 
 interface Ctx extends SendCtx {
@@ -278,7 +289,9 @@ async function healStuckWaybills(stuck: (WaybillRow & { rowNumber?: number })[],
       await setWaybill(w, { Status: "sent", Note: "", MessageID: trace.messageId, Line: trace.line, SentAt: trace.at });
       result.notes.push(`№ ${w.number}: уже ушла клиенту — отметка восстановлена по переписке`);
     } else if (action === "fail") {
-      await setWaybill(w, { Status: "failed", Note: "отправка оборвалась — отправьте кнопкой на заявке" });
+      // Счётчик попыток остаётся в пометке: к «не отправлена» проход вернётся сам (`failedRetryDue`).
+      const had = waybillAttempts(w.note);
+      await setWaybill(w, { Status: "failed", Note: `отправка оборвалась${attemptTail(Math.max(2, had.n), now)}` });
       result.failed += 1;
       result.notes.push(`№ ${w.number}: failed — отправка оборвалась`);
     } else if (action === "retry") {
@@ -300,6 +313,8 @@ export interface WaybillRunResult {
   failed: number;
   skipped: number;
   waiting: number;
+  /** Через сколько секунд будет что делать (частичная отгрузка ждёт тишины, неудача — своей паузы). Нет — нечего ждать. */
+  again?: number;
   notes: string[];
 }
 
@@ -330,6 +345,10 @@ export async function runWaybills(opts: { orderId?: string; limit?: number; budg
   const budget = opts.budgetMs ?? 30000;
   const canSend = () => result.sent + result.failed + result.skipped < limit && Date.now() - started <= budget;
 
+  // Когда вернуться самому: ближайшее «пора» в пределах четверти часа (маршрут разбудит себя снова — `again`).
+  const soon = (sec: number) => {
+    if (sec <= 900) result.again = Math.min(result.again ?? sec, sec);
+  };
   // Что отправлять: сначала то, что только что отгрузили (ради этого нас и разбудили), потом остальное.
   const orderIds = Array.from(new Set(shipments.map((s) => s.orderId)));
   if (opts.orderId && orderIds.includes(opts.orderId)) orderIds.sort((a, b) => (a === opts.orderId ? -1 : b === opts.orderId ? 1 : 0));
@@ -341,8 +360,10 @@ export async function runWaybills(opts: { orderId?: string; limit?: number; budg
     const mine = waybills.filter((w) => w.orderId === orderId);
     const plan = planWaybill({ order, shipments: own, waybills: mine, mode: "auto", since: auto.since, now });
     if (!plan) continue;
-    if ("wait" in plan) result.waiting += 1;
-    else todo.push({ order, own, mine, send: plan.send });
+    if ("wait" in plan) {
+      result.waiting += 1;
+      soon(plan.inSec);
+    } else todo.push({ order, own, mine, send: plan.send });
   }
   const stuck = waybills.filter((w) => w.doc && stuckWaybillAction(w, false, now));
 
@@ -356,16 +377,23 @@ export async function runWaybills(opts: { orderId?: string; limit?: number; budg
     return !!(waPhone(order.clientPhone) || waPhone(c?.phone) || waPhone(c?.messenger));
   };
   const redoSkipped: (WaybillRow & { rowNumber?: number })[] = [];
+  const redoFailed: (WaybillRow & { rowNumber?: number })[] = [];
   let redoDead: (WaybillRow & { rowNumber?: number })[] = [];
   for (const w of waybills) {
     if (!w.doc) continue;
     const kind = waybillRedo(w, now);
-    if (!kind) continue;
+    if (!kind) {
+      const wait = failedRetryIn(w, now);
+      if (wait !== null && wait > 0) soon(wait);
+      continue;
+    }
     const order = orders.get(w.orderId);
     if (!order || waybillOrderRefusal(order)) continue;
     if (kind === "skipped") {
       // Без мобильного номера слать по-прежнему некуда — строку не берём (и переписку ради неё не читаем).
       if (hasPhone(order)) redoSkipped.push(w);
+    } else if (kind === "failed") {
+      if (hasPhone(order)) redoFailed.push(w);
     } else if ((await lineNow(w.line, lineState)).health === "down") redoDead.push(w);
   }
   if (redoDead.length > 0) {
@@ -381,13 +409,14 @@ export async function runWaybills(opts: { orderId?: string; limit?: number; budg
       redoDead = [];
     }
   }
-  if (todo.length === 0 && stuck.length === 0 && redoSkipped.length === 0 && redoDead.length === 0) return result;
+  if (todo.length === 0 && stuck.length === 0 && redoSkipped.length === 0 && redoDead.length === 0 && redoFailed.length === 0) return result;
 
   // Второй пакет — переписка и клиенты: только когда есть что отправлять, и до первой записи.
   const ctx = await loadCtx(map, lineState);
   for (const job of todo) {
     if (!canSend()) {
       result.waiting += 1;
+      soon(5);
       continue;
     }
     try {
@@ -396,6 +425,7 @@ export async function runWaybills(opts: { orderId?: string; limit?: number; budg
       else if (out.status === "failed") result.failed += 1;
       else result.skipped += 1;
       result.notes.push(`№ ${out.number}: ${out.status}${out.note ? ` — ${out.note}` : ""}`);
+      if (out.status === "failed") soon(180);
       if (out.status === "failed" || (out.status === "skipped" && out.note.startsWith(WAYBILL_SKIP_NO_PHONE))) await tellManager(job.order, out, ctx);
     } catch (err) {
       // Строка могла остаться «отправляется» — её разберёт следующий проход (`healStuckWaybills`).
@@ -404,14 +434,26 @@ export async function runWaybills(opts: { orderId?: string; limit?: number; budg
     }
   }
   // Вернуться к неотправленным и к ушедшим в отключённый номер — в тот же предел отправок за проход.
-  for (const w of [...redoSkipped, ...redoDead]) {
+  for (const w of [...redoFailed, ...redoSkipped, ...redoDead]) {
     if (!canSend()) {
       result.waiting += 1;
+      soon(5);
       continue;
     }
     const order = orders.get(w.orderId)!;
     const dead = w.status === "sent";
+    const again = w.status === "failed";
+    const attempt = again ? waybillAttempts(w.note).n + 1 : 0;
     try {
+      // «Не отправлена» могла уйти на самом деле (сообщение ушло, отметка не записалась) — сначала след в переписке.
+      if (again) {
+        const trace = waybillSentTrace({ number: w.number, phone: w.phone, createdAt: w.createdAt, orderCode: w.doc!.orderCode }, ctx.messages);
+        if (trace) {
+          await setWaybill(w, { Status: "sent", Note: "", MessageID: trace.messageId, Line: trace.line, SentAt: trace.at });
+          result.notes.push(`№ ${w.number}: уже ушла клиенту — отметка восстановлена по переписке`);
+          continue;
+        }
+      }
       const client = ctx.clients.find((c) => c.clientId === order.clientId) ?? null;
       const to = waybillRecipient({ order, client, staffKeys: ctx.staffKeys, mode: "auto" });
       if ("skip" in to) continue;
@@ -421,17 +463,21 @@ export async function runWaybills(opts: { orderId?: string; limit?: number; budg
       // оборвётся: «отправлена повторно» больше не повторяется, «повтор после обрыва» разберёт правило застрявших.
       const mark = dead ? `${WAYBILL_RESEND_NOTE}: номер менеджера был отключён от WhatsApp` : "";
       const sign = `[${Math.random().toString(36).slice(2, 10)}]`;
-      if (!(await setWaybill(w, dead ? { Note: `${mark} ${sign}` } : { Status: "sending", Note: `${WAYBILL_RETRY_NOTE} ${sign}`, Phone: to.phone }))) continue;
+      const tail = again ? attemptTail(attempt, new Date()) : "";
+      if (!(await setWaybill(w, dead ? { Note: `${mark} ${sign}` } : { Status: "sending", Note: `${WAYBILL_RETRY_NOTE} ${sign}${tail}`, Phone: to.phone }))) continue;
       await sleep(1200);
       const mine = (await listWaybillsStrict()).find((x) => x.waybillId === w.waybillId);
       if (!mine || !mine.note.includes(sign)) continue;
-      const out = await deliverWaybill({ waybillId: w.waybillId, doc: w.doc, phone: to.phone, rowNumber: w.rowNumber }, order, "auto", ctx, mark);
+      const out = await deliverWaybill({ waybillId: w.waybillId, doc: w.doc, phone: to.phone, rowNumber: w.rowNumber }, order, "auto", ctx, mark, tail);
       if (out.status === "sent") result.sent += 1;
       else {
         result.failed += 1;
-        await tellManager(order, out, ctx);
+        // Повторы идут сами — менеджера дёргаем один раз в начале (первая неудача) и один раз в конце, когда попытки вышли.
+        if (!again) await tellManager(order, out, ctx);
+        else if (attempt >= WAYBILL_MAX_ATTEMPTS) await tellManager(order, out, ctx, true);
+        else soon(180);
       }
-      result.notes.push(`№ ${out.number}: ${out.status} (${dead ? "повторно — прежний номер отключён" : "номер появился"})${out.status === "sent" ? "" : ` — ${out.note}`}`);
+      result.notes.push(`№ ${out.number}: ${out.status} (${again ? `попытка ${attempt}` : dead ? "повторно — прежний номер отключён" : "номер появился"})${out.status === "sent" ? "" : ` — ${out.note}`}`);
     } catch (err) {
       result.failed += 1;
       result.notes.push(`${order.orderId.slice(-5)}: ${err instanceof Error ? err.message : String(err)}`.slice(0, 200));
@@ -444,7 +490,29 @@ export async function runWaybills(opts: { orderId?: string; limit?: number; budg
   await healStuckWaybills(stuck, orders, result, canHeal, ctx).catch((err) => {
     result.notes.push(`застрявшие: ${err instanceof Error ? err.message : String(err)}`.slice(0, 200));
   });
+  await tellLinesDown(ctx, map).catch(() => undefined);
   return result;
+}
+
+/**
+ * Номер менеджера отключён от WhatsApp — накладные его клиентам уходят с основного, а должны с его номера (02.12.2026,
+ * владелец: «все накладные — от самих менеджеров»). Говорим сразу менеджеру и на номера утренней сводки, раз в день на
+ * номер (отметка — настройка `WaybillLineDown:<код>`): починить может только человек, отсканировав QR.
+ */
+async function tellLinesDown(ctx: Ctx, map: Record<string, string>): Promise<void> {
+  const today = localDayKey();
+  const cfg = greenConfig();
+  for (const code of Array.from(ctx.downLines ?? [])) {
+    const key = `WaybillLineDown:${code}`;
+    if (map[key] === today || !cfg) continue;
+    const email = ctx.managerLines.find((l) => l.code === code)?.managerEmail ?? "";
+    const user = ctx.users.find((u) => u.email.toLowerCase() === email);
+    const who = firstName(user?.name) || "менеджера";
+    const text = `Номер WhatsApp менеджера${who === "менеджера" ? "" : ` (${who})`} отключён от WhatsApp: накладные клиентам уходят с основного номера, а должны с номера менеджера.\nНужно заново отсканировать QR: «Настройки → WhatsApp менеджеров».\n${siteOrigin()}/admin`;
+    const phones = new Set([waPhone(user?.phone), ...digestPhones(map[DIGEST_SETTING]).map(waPhone)].filter(Boolean));
+    for (const p of Array.from(phones)) await sendText(cfg, p, text, { linkPreview: false }).catch(() => undefined);
+    await saveSettings({ [key]: today }).catch(() => undefined);
+  }
 }
 
 /**
@@ -453,13 +521,18 @@ export async function runWaybills(opts: { orderId?: string; limit?: number; budg
  * карточки сотрудника). Один раз на накладную — строка после этого «не отправлена» и сама не повторяется. Не ушло и
  * это сообщение — работа не страдает: причина видна на заявке.
  */
-async function tellManager(order: OrderWithItems, out: WaybillOutcome, ctx: Ctx): Promise<void> {
+async function tellManager(order: OrderWithItems, out: WaybillOutcome, ctx: Ctx, final = false): Promise<void> {
   try {
     const email = (order.managerEmail || "").toLowerCase();
     if (!email) return;
+    const reason = waybillReason(out.note) || "не отправилась";
     const text =
-      `Накладная клиенту не ушла: заявка № ${orderCode(order.orderId)}, ${order.clientName || "клиент"}. Причина: ${out.note || "не отправилась"}.\n` +
-      (out.note.startsWith(WAYBILL_SKIP_NO_PHONE) ? "Впишите мобильный номер в карточку клиента или в заявку - накладная уйдёт сама." : "Отправьте её кнопкой «Отправить накладную» на заявке.") +
+      `Накладная клиенту не ушла: заявка № ${orderCode(order.orderId)}, ${order.clientName || "клиент"}. Причина: ${reason}.\n` +
+      (out.note.startsWith(WAYBILL_SKIP_NO_PHONE)
+        ? "Впишите мобильный номер в карточку клиента или в заявку - накладная уйдёт сама."
+        : final
+          ? "Программа пробовала несколько раз и больше не будет. Отправьте её кнопкой «Отправить накладную» на заявке."
+          : "Программа попробует ещё раз сама. Если дело в номере клиента - поправьте его в карточке.") +
       `\n${siteOrigin()}/orders/${encodeURIComponent(order.orderId)}`;
     const line = ctx.managerLines.find((l) => l.managerEmail === email);
     if (line && (await notifyLineManager(line.code, text))) return;

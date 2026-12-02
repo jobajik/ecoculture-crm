@@ -196,6 +196,28 @@ async function main() {
   check("обе строки отправлены", [Z1.Status, Z2.Status, Z2.Line], ["sent", "sent", "main"]);
   check("три прохода разом — каждому клиенту ровно одна накладная", [Z1.Phone, Z2.Phone].map((p) => sent.slice(before7).filter((x) => x.method === "sendFileByUrl" && x.chat.startsWith(p)).length), [1, 1]);
 
+  // 02.12.2026, владелец: «все накладные — от самих менеджеров… каждая закрытая сделка — отправленная накладная, без
+  // права на задержку». «Не отправлена» программа теперь пробует сама; основной номер — запасной и с пометкой.
+  console.log("\n— Проход 8: «не отправлена» — пробуем сами; номер менеджера отключён — основной, с пометкой и сигналом —");
+  const ilyas2 = pool.findIndex((o, i) => i > 12 && o.managerEmail === "ilyas@demo.kz" && o.orderId !== h.order.orderId);
+  const fl = mk(ilyas2 >= 0 ? ilyas2 : 13, "WB-FAIL1", { Status: "failed", Note: "ни один номер WhatsApp сейчас не подключён", Line: "", MessageID: "", SentAt: "", Phone: "77015550031" });
+  const fresh = mk(14, "WB-FAIL2", { Status: "failed", Note: "сбой", CreatedAt: iso(1), Line: "", MessageID: "", SentAt: "", Phone: "77015550032" });
+  const spent = mk(15, "WB-FAIL3", { Status: "failed", Note: "сбой · попытка 9 в 2026-01-01T00:00Z", Line: "", MessageID: "", SentAt: "", Phone: "77015550033" });
+  await appendRows(SHEET_TABS.WAYBILLS, [fl.rec, fresh.rec, spent.rec]);
+  const before8 = sent.length;
+  const r8 = await runWaybills({ limit: 200, budgetMs: 600000 });
+  for (const x of r8.notes) console.log("   ", x);
+  const [F1, F2, F3] = [await row("WB-FAIL1"), await row("WB-FAIL2"), await row("WB-FAIL3")];
+  const mine8 = (phone: string) => sent.slice(before8).filter((x) => x.method === "sendFileByUrl" && x.chat.startsWith(phone)).length;
+  check("не отправленная час назад — ушла сама, одна", [F1.Status, mine8(F1.Phone)], ["sent", 1]);
+  if (fl.order.managerEmail === "ilyas@demo.kz") check("номер менеджера отключён — ушла с основного, и это записано", [F1.Line, F1.Note.includes("с основного номера: номер менеджера отключён от WhatsApp")], ["main", true]);
+  check("не отправленная минуту назад — ещё рано, но проход знает, когда вернуться", [F2.Status, mine8("77015550032"), (r8.again ?? 9999) <= 180], ["failed", 0, true]);
+  check("попытки вышли — программа больше не шлёт", [F3.Status, mine8("77015550033")], ["failed", 0]);
+  console.log("    сообщений с основного номера за весь прогон (сигналы менеджеру и владельцу):", sent.filter((x) => x.method === "sendMessage" && x.instance === "111").length);
+  const before9 = sent.length;
+  await runWaybills({ limit: 200, budgetMs: 600000 });
+  check("второй проход: ни второй накладной, ни второго сигнала о номере за день", sent.slice(before9).filter((x) => x.chat.startsWith(F1.Phone) || (x.method === "sendMessage" && x.instance === "111")).length, 0);
+
   console.log(fails === 0 ? "\nВсе проверки прошли" : `\nПровалено: ${fails}`);
   process.exit(fails === 0 ? 0 : 1);
 }

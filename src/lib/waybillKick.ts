@@ -20,4 +20,30 @@ export async function kickWaybills(origin: string, orderId = ""): Promise<void> 
   else await call;
 }
 
+/**
+ * Вернуться к накладным через `delayMs` (02.12.2026, владелец: «без права на задержку»): частичная отгрузка ждёт пять
+ * минут тишины, неудачная отправка — своей паузы, а расписание у площадки раз в час. Проход сам говорит, когда будет
+ * что делать (`again`), и маршрут будит себя этой функцией — цепочкой коротких шагов, пока есть чего ждать. Работает
+ * только там, где у площадки есть `waitUntil` (функция живёт до минуты); нет его — ничего не делает, подберёт расписание.
+ * На один экземпляр — одна цепочка: вторая отгрузка в те же минуты свою не заводит.
+ */
+const chain = globalThis as unknown as { __waybillChainUntil?: number };
+export function kickWaybillsLater(origin: string, delayMs: number, hop: number): boolean {
+  const secret = process.env.CRON_SECRET;
+  const ctx = (globalThis as unknown as Record<symbol, { get?: () => { waitUntil?: (p: Promise<unknown>) => void } | undefined } | undefined>)[Symbol.for("@vercel/request-context")]?.get?.();
+  if (!secret || !origin || !ctx?.waitUntil) return false;
+  const now = Date.now();
+  if (hop <= 1 && (chain.__waybillChainUntil ?? 0) > now) return false;
+  chain.__waybillChainUntil = now + delayMs + 5000;
+  ctx.waitUntil(
+    new Promise((r) => setTimeout(r, delayMs))
+      .then(() => fetch(`${origin.replace(/\/+$/, "")}/api/waybill/run?hop=${hop}`, { headers: { Authorization: `Bearer ${secret}` }, signal: AbortSignal.timeout(1500) }))
+      .then(
+        () => undefined,
+        () => undefined
+      )
+  );
+  return true;
+}
+
 export const siteOrigin = () => (process.env.NEXTAUTH_URL || "https://www.crm-ecoculture.kz").replace(/\/+$/, "");
