@@ -6,6 +6,7 @@ import { authOptions } from "@/lib/auth";
 import { ROLES } from "@/lib/constants";
 import { loadBase, visibleEntries } from "@/lib/baseRunner";
 import { BASE_CLASSES, BASE_CLASS_HINTS, BASE_CLASS_LABELS, BASE_KIND_LABELS, workLists, type BaseClass, type BaseEntry } from "@/lib/baseClass";
+import { BASE_PRIORITIES, BASE_PRIORITY_HINTS, BASE_PRIORITY_LABELS, BASE_PRIORITY_TODO, type BasePriority } from "@/lib/basePriority";
 import { waPhone } from "@/lib/broadcast";
 import { formatDay } from "@/lib/formatDate";
 import PageHeader from "@/components/PageHeader";
@@ -37,6 +38,8 @@ const TONE: Record<BaseClass, "good" | "wait" | "bad" | "muted"> = {
 };
 /** Сколько строк списка «Все люди» рисуем за раз: вся база — пять тысяч человек, страницу она бы утопила. */
 const LIST_LIMIT = 300;
+/** Когда выбрана группа приоритета, список уже сужен — показываем больше (мёртвых четыре сотни, и нужен весь список). */
+const GROUP_LIMIT = 600;
 
 /**
  * «Клиенты → База» (26.11.2026). Владелец: «Всю клиентскую базу нужно классифицировать: определить, кто из них кто.
@@ -46,8 +49,14 @@ const LIST_LIMIT = 300;
  *
  * Здесь: кто в каком состоянии (`baseClass.ts`), что сделать сегодня (ответить, вернуть, дожать), чьи люди, переносы на
  * подтверждение и «раздать». Владелец и РОП видят всю базу, менеджер и Земфира — своих.
+ *
+ * 02.12.2026 — база по приоритетам (`basePriority.ts`). Владелец: «Определить и классифицировать их всех… тех, кто точно
+ * ничего не возьмёт, — мёртвые, отдельным списком… разделить базу внутри CRM так, чтобы было понятно по приоритетам».
+ * Под плитками — семь групп в порядке работы (покупают → вернуть → горячие → дожать → разбудить → архив → мёртвые):
+ * нажатие открывает список группы с причиной у каждого человека и отбором по причинам. Таблица «Чьи люди» — менеджер ×
+ * приоритет. В «Раздать» первыми стоят бывшие покупатели без менеджера.
  */
-export default async function BasePage({ searchParams }: { searchParams?: { m?: string; cls?: string } }) {
+export default async function BasePage({ searchParams }: { searchParams?: { m?: string; cls?: string; p?: string; why?: string } }) {
   const session = await getServerSession(authOptions);
   const role = session?.user?.role ?? "";
   const email = (session?.user?.email ?? "").toLowerCase();
@@ -63,16 +72,26 @@ export default async function BasePage({ searchParams }: { searchParams?: { m?: 
   const inPick = (e: BaseEntry) => (!picked ? true : picked === POOL ? e.pool : picked === NOBODY ? e.ownerState === "none" && !e.pool : e.owner === picked);
   const scope = mine.filter(inPick);
   const cls = BASE_CLASSES.includes(searchParams?.cls as BaseClass) ? (searchParams?.cls as BaseClass) : "";
+  const prio = BASE_PRIORITIES.includes(searchParams?.p as BasePriority) ? (searchParams?.p as BasePriority) : "";
+  const inPrio = prio ? scope.filter((e) => e.priority === prio) : [];
+  const whys = Array.from(inPrio.reduce((m, e) => m.set(e.priorityWhy, (m.get(e.priorityWhy) ?? 0) + 1), new Map<string, number>())).sort((a, b) => b[1] - a[1]);
+  const why = prio && whys.some(([w]) => w === searchParams?.why) ? (searchParams?.why as string) : "";
+  const prioCount = (g: BasePriority) => scope.filter((e) => e.priority === g).length;
   const lists = workLists(scope, base.today);
   const countOf = (c: BaseClass) => scope.filter((e) => e.cls === c).length;
   const pool = mine.filter((e) => e.pool).length;
 
-  const link = (next: { m?: string; cls?: string }) => {
+  const link = (next: { m?: string; cls?: string; p?: string; why?: string }) => {
     const q = new URLSearchParams();
     const m = next.m !== undefined ? next.m : picked;
     const c = next.cls !== undefined ? next.cls : cls;
+    const g = next.p !== undefined ? next.p : prio;
+    // Причина живёт только внутри своей группы: сменили группу — причина сбрасывается.
+    const w = next.why !== undefined ? next.why : next.p !== undefined && next.p !== prio ? "" : why;
     if (m) q.set("m", m);
     if (c) q.set("cls", c);
+    if (g) q.set("p", g);
+    if (g && w) q.set("why", w);
     const s = q.toString();
     return s ? `/clients/base?${s}` : "/clients/base";
   };
@@ -88,13 +107,15 @@ export default async function BasePage({ searchParams }: { searchParams?: { m?: 
         ? `писал ${formatDay(e.lastInAt.slice(0, 10))}`
         : e.lastAt
           ? `мы писали ${formatDay(e.lastAt.slice(0, 10))}, ответа нет`
-          : e.callBase
-            ? "из базы обзвона, без переписки"
-            : "без переписки";
+          : e.pastOrders
+            ? `в прошлой CRM заказов: ${e.pastOrders}; с ним не связывались`
+            : e.callBase
+              ? `из базы обзвона${e.firstSeen ? `, обращался ${formatDay(e.firstSeen)}` : ""}, без переписки`
+              : "без переписки";
   const flags = (e: BaseEntry) =>
     [e.optOut ? "просил не писать" : "", e.duplicates ? "заведён несколько раз" : "", e.moveTo ? `${e.moveWhy.replace(/\s*\(.*\)$/, "")}: ${base.nameOf(e.moveTo)}` : "", e.off ? "карточка выключена" : ""].filter(Boolean).join(" · ");
 
-  const row = (e: BaseEntry, lead?: string) => {
+  const row = (e: BaseEntry, lead?: string, withPriority = false) => {
     const href = hrefOf(e);
     const chat = chatOf(e);
     return (
@@ -108,7 +129,7 @@ export default async function BasePage({ searchParams }: { searchParams?: { m?: 
             <span className="font-medium break-words">{title(e)}</span>
           )}
           <div className="text-xs text-ink-muted">
-            {[BASE_KIND_LABELS[e.kind], e.city, flags(e)].filter(Boolean).join(" · ")}
+            {[withPriority ? `${BASE_PRIORITY_LABELS[e.priority]}: ${e.priorityWhy}` : "", BASE_KIND_LABELS[e.kind], e.city, flags(e)].filter(Boolean).join(" · ")}
           </div>
         </div>
         <div>
@@ -136,8 +157,26 @@ export default async function BasePage({ searchParams }: { searchParams?: { m?: 
   const silentFor = (e: BaseEntry) => `без заказа ${daysAgo(e.lastOrderDay)} дн.`;
   const empty = (text: string) => <div className="px-4 py-6 text-sm text-ink-muted">{text}</div>;
 
-  const all = cls ? scope.filter((e) => e.cls === cls) : scope;
-  const allSorted = [...all].sort((a, b) => BASE_CLASSES.indexOf(a.cls) - BASE_CLASSES.indexOf(b.cls) || b.revenue - a.revenue || (b.lastInAt || "").localeCompare(a.lastInAt || "") || a.name.localeCompare(b.name, "ru"));
+  const all = scope.filter((e) => (!cls || e.cls === cls) && (!prio || e.priority === prio) && (!why || e.priorityWhy === why));
+  // Внутри группы — в порядке работы: покупателей по деньгам, горячих — сначала кто ждёт ответа и писал недавно,
+  // нетронутых — сначала свежие обращения; мёртвых — по причинам.
+  const allSorted = [...all].sort(
+    (a, b) =>
+      BASE_PRIORITIES.indexOf(a.priority) - BASE_PRIORITIES.indexOf(b.priority) ||
+      (a.priority === "dead" || a.priority === "wake" || a.priority === "archive" ? a.priorityWhy.localeCompare(b.priorityWhy, "ru") : 0) ||
+      b.revenue - a.revenue ||
+      b.pastOrders - a.pastOrders ||
+      Number(b.waiting) - Number(a.waiting) ||
+      (b.lastInAt || "").localeCompare(a.lastInAt || "") ||
+      (b.firstSeen || "").localeCompare(a.firstSeen || "") ||
+      a.name.localeCompare(b.name, "ru")
+  );
+  const limit = prio ? GROUP_LIMIT : LIST_LIMIT;
+  const chip = (on: boolean) =>
+    clsx(
+      "h-8 px-3 rounded-lg border text-[13px] whitespace-nowrap flex items-center gap-1.5",
+      on ? "bg-accent-soft text-accent border-accent/25 font-medium" : "bg-surface border-line-hairline text-ink-secondary hover:text-ink-primary hover:border-line-strong"
+    );
 
   // Владелец и РОП: чьи люди, переносы и «раздать».
   const owners = manage
@@ -150,7 +189,7 @@ export default async function BasePage({ searchParams }: { searchParams?: { m?: 
       ).sort((a, b) => b[1].filter((e) => e.kind === "client").length - a[1].filter((e) => e.kind === "client").length || b[1].length - a[1].length)
     : [];
   const ownerLabel = (k: string) => (k === POOL ? "Общий пул" : k === NOBODY ? "Ничьи" : `${base.nameOf(k)}${base.idle.has(k) || !base.users.some((u) => u.active && u.email.toLowerCase() === k) ? " (не работает)" : ""}`);
-  const sub = (e: BaseEntry) => [BASE_CLASS_LABELS[e.cls], e.city, e.orders ? `${money(e.revenue)} за ${e.orders} заявок` : fact(e)].filter(Boolean).join(" · ");
+  const sub = (e: BaseEntry) => [e.priority === "back" && !e.orders ? "Вернуть" : BASE_CLASS_LABELS[e.cls], e.city, e.orders ? `${money(e.revenue)} за ${e.orders} заявок` : fact(e)].filter(Boolean).join(" · ");
   const moves: BaseMoveRow[] = manage
     ? mine
         .filter((e) => e.moveTo)
@@ -161,8 +200,9 @@ export default async function BasePage({ searchParams }: { searchParams?: { m?: 
   const VALUABLE: BaseClass[] = ["active", "cooling", "sleeping", "talking", "warm"];
   const toAssign: BaseMoveRow[] = manage
     ? mine
-        .filter((e) => e.ownerState !== "ok" && !e.pool && !e.moveTo && VALUABLE.includes(e.cls) && (e.clientIds.length > 0 || e.leadIds.length > 0))
-        .sort((a, b) => BASE_CLASSES.indexOf(a.cls) - BASE_CLASSES.indexOf(b.cls) || b.revenue - a.revenue)
+        // Бывшие покупатели прошлой CRM без менеджера — тоже сюда и первыми, даже если лежат в общем пуле: их возвращают звонком, а не рассылкой.
+        .filter((e) => e.ownerState !== "ok" && !e.moveTo && ((!e.pool && VALUABLE.includes(e.cls)) || (e.priority === "back" && !e.orders)) && (e.clientIds.length > 0 || e.leadIds.length > 0))
+        .sort((a, b) => BASE_PRIORITIES.indexOf(a.priority) - BASE_PRIORITIES.indexOf(b.priority) || b.revenue - a.revenue || b.pastOrders - a.pastOrders)
         .map((e) => ({ key: e.key, name: title(e), sub: sub(e), from: e.owner ? `${base.nameOf(e.owner)} (не работает)` : "ничей" }))
     : [];
   const takers = base.takers.map((t) => ({ email: t, name: base.nameOf(t) })).sort((a, b) => a.name.localeCompare(b.name, "ru"));
@@ -177,6 +217,29 @@ export default async function BasePage({ searchParams }: { searchParams?: { m?: 
         <KpiTile icon="message" label="Идёт разговор" value={countOf("talking")} hint={`тёплых ещё ${countOf("warm")}`} />
         <KpiTile icon="clock" label="Ждут ответа" value={lists.reply.length} hint={lists.stale ? `и ещё ${lists.stale} ждут дольше двух недель` : "написали нам последними"} tone={lists.reply.length ? "warn" : undefined} />
         <KpiTile icon="list" label={manage ? "В общем пуле" : "Отказались"} value={manage ? pool.toLocaleString("ru-RU") : countOf("refused")} hint={manage ? "не тронуты; им пишет автопилот «Знакомство»" : "им рассылки не уходят"} />
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-4 2xl:grid-cols-7 gap-2 sm:gap-3 mb-5">
+        {BASE_PRIORITIES.map((g, i) => (
+          <Link
+            key={g}
+            href={link({ p: prio === g ? "" : g, cls: "" })}
+            title={BASE_PRIORITY_HINTS[g]}
+            className={clsx(
+              "rounded-xl border px-3 py-2.5 min-w-0 transition-colors",
+              prio === g ? "bg-accent-soft border-accent/30" : "bg-surface border-line-hairline hover:border-line-strong",
+              g === "dead" && prio !== g && "opacity-70"
+            )}
+          >
+            <div className="flex items-baseline justify-between gap-2">
+              <span className={clsx("text-[13px] font-medium truncate", prio === g ? "text-accent" : "text-ink-primary")}>
+                {i + 1}. {BASE_PRIORITY_LABELS[g]}
+              </span>
+              <b className="text-base font-bold tabular-nums">{prioCount(g).toLocaleString("ru-RU")}</b>
+            </div>
+            <div className="text-xs text-ink-muted truncate">{BASE_PRIORITY_TODO[g]}</div>
+          </Link>
+        ))}
       </div>
 
       {manage && (
@@ -200,7 +263,7 @@ export default async function BasePage({ searchParams }: { searchParams?: { m?: 
       <div className="card !p-0 overflow-hidden mb-5">
         <PaneTabs
           boxed
-          initial={cls ? "all" : undefined}
+          initial={cls || prio ? "all" : undefined}
           tabs={[
             {
               key: "reply",
@@ -228,26 +291,46 @@ export default async function BasePage({ searchParams }: { searchParams?: { m?: 
               content: (
                 <>
                   <div className="flex flex-wrap gap-2 px-4 py-3 border-b border-line-hairline">
-                    {(["", ...BASE_CLASSES] as ("" | BaseClass)[]).map((c) => (
-                      <Link
-                        key={c || "all"}
-                        href={link({ cls: c })}
-                        title={c ? BASE_CLASS_HINTS[c] : undefined}
-                        className={clsx(
-                          "h-8 px-3 rounded-lg border text-[13px] whitespace-nowrap flex items-center gap-1.5",
-                          cls === c ? "bg-accent-soft text-accent border-accent/25 font-medium" : "bg-surface border-line-hairline text-ink-secondary hover:text-ink-primary hover:border-line-strong"
-                        )}
-                      >
-                        {c ? BASE_CLASS_LABELS[c] : "Все"}
-                        <b className="font-medium tabular-nums text-ink-muted">{(c ? countOf(c) : scope.length).toLocaleString("ru-RU")}</b>
+                    {(["", ...BASE_PRIORITIES] as ("" | BasePriority)[]).map((g) => (
+                      <Link key={g || "all"} href={link({ p: g, cls: "" })} title={g ? BASE_PRIORITY_HINTS[g] : undefined} className={chip(prio === g && !cls)}>
+                        {g ? BASE_PRIORITY_LABELS[g] : "Все"}
+                        <b className="font-medium tabular-nums text-ink-muted">{(g ? prioCount(g) : scope.length).toLocaleString("ru-RU")}</b>
                       </Link>
                     ))}
                   </div>
-                  {cls && <div className="px-4 py-2 text-xs text-ink-muted border-b border-line-hairline">{BASE_CLASS_LABELS[cls]} — {BASE_CLASS_HINTS[cls]}.</div>}
-                  <PagedList items={allSorted.slice(0, LIST_LIMIT).map((e) => row(e))} size={20} resetKey={`${picked}|${cls}`} empty={empty("Никого.")} />
-                  {allSorted.length > LIST_LIMIT && (
+                  {prio && (
+                    <div className="px-4 py-3 border-b border-line-hairline">
+                      <div className="text-xs text-ink-muted mb-2">
+                        {BASE_PRIORITY_LABELS[prio]} — {BASE_PRIORITY_HINTS[prio]}. Что делать: {BASE_PRIORITY_TODO[prio]}.
+                        {prio === "dead" && " Группа считается сама: человек написал или купил — он возвращается в работу."}
+                      </div>
+                      {whys.length > 1 && (
+                        <div className="flex flex-wrap gap-2">
+                          {[["", inPrio.length] as [string, number], ...whys].map(([w, n]) => (
+                            <Link key={w || "all"} href={link({ why: w })} className={chip(why === w)}>
+                              {w || "Все причины"}
+                              <b className="font-medium tabular-nums text-ink-muted">{n.toLocaleString("ru-RU")}</b>
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  <details className="border-b border-line-hairline" open={!!cls}>
+                    <summary className="px-4 py-2 text-xs text-ink-muted cursor-pointer select-none hover:text-ink-primary">По состоянию{cls ? `: ${BASE_CLASS_LABELS[cls]} — ${BASE_CLASS_HINTS[cls]}` : ""}</summary>
+                    <div className="flex flex-wrap gap-2 px-4 pb-3">
+                      {(["", ...BASE_CLASSES] as ("" | BaseClass)[]).map((c) => (
+                        <Link key={c || "all"} href={link({ cls: c, p: "" })} title={c ? BASE_CLASS_HINTS[c] : undefined} className={chip(cls === c && !!c)}>
+                          {c ? BASE_CLASS_LABELS[c] : "Любое"}
+                          {c && <b className="font-medium tabular-nums text-ink-muted">{countOf(c).toLocaleString("ru-RU")}</b>}
+                        </Link>
+                      ))}
+                    </div>
+                  </details>
+                  <PagedList items={allSorted.slice(0, limit).map((e) => row(e, undefined, true))} size={20} resetKey={`${picked}|${cls}|${prio}|${why}`} empty={empty("Никого.")} />
+                  {allSorted.length > limit && (
                     <div className="px-4 py-3 text-xs text-ink-muted border-t border-line-hairline">
-                      Показаны первые {LIST_LIMIT} из {allSorted.length.toLocaleString("ru-RU")} — выберите состояние{manage ? " или менеджера" : ""}, чтобы сузить список.
+                      Показаны первые {limit} из {allSorted.length.toLocaleString("ru-RU")} — выберите группу, причину{manage ? " или менеджера" : ""}, чтобы сузить список.
                     </div>
                   )}
                 </>
@@ -267,15 +350,15 @@ export default async function BasePage({ searchParams }: { searchParams?: { m?: 
             <BaseMoves mode="assign" rows={toAssign} takers={takers} />
           </Section>
 
-          <Section tone="analytics" icon="chart" title="Чьи люди" aside={<span className="text-xs text-ink-muted">менеджер × состояние</span>} flush>
+          <Section tone="analytics" icon="chart" title="Чьи люди" aside={<span className="text-xs text-ink-muted">менеджер × приоритет</span>} flush>
             <div className="table-scroll overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-left text-ink-secondary border-b border-line-hairline">
                     <th className="px-3 py-2.5 font-medium">Чьи</th>
-                    {BASE_CLASSES.map((c) => (
-                      <th key={c} className="px-2 py-2.5 font-medium text-right whitespace-nowrap" title={BASE_CLASS_HINTS[c]}>
-                        {BASE_CLASS_LABELS[c]}
+                    {BASE_PRIORITIES.map((g) => (
+                      <th key={g} className="px-2 py-2.5 font-medium text-right whitespace-nowrap" title={BASE_PRIORITY_HINTS[g]}>
+                        {BASE_PRIORITY_LABELS[g]}
                       </th>
                     ))}
                     <th className="px-3 py-2.5 font-medium text-right">Всего</th>
@@ -286,16 +369,16 @@ export default async function BasePage({ searchParams }: { searchParams?: { m?: 
                   {owners.map(([k, list]) => (
                     <tr key={k} className="border-b border-line-hairline/70 last:border-0">
                       <td className="px-3 py-2">
-                        <Link href={link({ m: k, cls: "" })} className="font-medium hover:underline">
+                        <Link href={link({ m: k, cls: "", p: "" })} className="font-medium hover:underline">
                           {ownerLabel(k)}
                         </Link>
                       </td>
-                      {BASE_CLASSES.map((c) => {
-                        const n = list.filter((e) => e.cls === c).length;
+                      {BASE_PRIORITIES.map((g) => {
+                        const n = list.filter((e) => e.priority === g).length;
                         return (
-                          <td key={c} className="px-2 py-2 text-right tabular-nums">
+                          <td key={g} className="px-2 py-2 text-right tabular-nums">
                             {n ? (
-                              <Link href={link({ m: k, cls: c })} className="hover:underline">
+                              <Link href={link({ m: k, cls: "", p: g })} className="hover:underline">
                                 {n.toLocaleString("ru-RU")}
                               </Link>
                             ) : (
@@ -312,7 +395,8 @@ export default async function BasePage({ searchParams }: { searchParams?: { m?: 
               </table>
             </div>
             <div className="px-4 py-3 text-xs text-ink-muted border-t border-line-hairline">
-              Состояние считается само: по заявкам, сообщениям WhatsApp на всех номерах и касаниям. Хозяин — менеджер карточки клиента, иначе лида, иначе тот, на чей номер человек
+              Группа считается сама: по заявкам, сообщениям WhatsApp на всех номерах, касаниям и отказам — руками её не ставят. «Мёртвые» — отказались, не оптовики, без номера
+              WhatsApp или не ответили на четыре и больше сообщений; покупатель и тот, с кем ещё не говорили, мёртвым не считается. Хозяин — менеджер карточки клиента, иначе лида, иначе тот, на чей номер человек
               пишет. Общий пул — лиды без менеджера, с которыми никто не работал: им понемногу пишет автопилот «Знакомство».
             </div>
           </Section>

@@ -126,6 +126,8 @@ async function main() {
       n: i + 1,
       kind: e.kind,
       cls: e.cls,
+      priority: e.priority,
+      priorityWhy: e.priorityWhy,
       name: e.name,
       city: e.city,
       tail: digits.slice(-4),
