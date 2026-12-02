@@ -8,6 +8,7 @@ import OrderItemsEditor, { type DraftItem } from "./OrderItemsEditor";
 import Hint from "@/components/Hint";
 import { FLOWER_TYPE_LABELS, formatGrade } from "@/lib/constants";
 import { unwrap } from "@/lib/actionResult";
+import { FormError } from "@/components/FormError";
 
 /**
  * Правка уже оформленной заявки.
@@ -185,10 +186,10 @@ export default function OrderEditForm({
         </div>
         {showContacts && (
           <>
-            <div>
-              <label className="label">Телефон для этой доставки</label>
+            <label className="block">
+              <span className="label">Телефон для этой доставки</span>
               <PhoneInput value={phone} onChange={setPhone} />
-            </div>
+            </label>
             <div className="sm:col-span-2">
               <label className="block">
               <span className="label">Комментарий</span>
@@ -245,9 +246,9 @@ export default function OrderEditForm({
       )}
 
       {error && (
-        <div role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+        <FormError>
           {error}
-        </div>
+        </FormError>
       )}
 
       <div className="flex flex-wrap items-center gap-3">

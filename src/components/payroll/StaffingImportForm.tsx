@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { unwrapValue } from "@/lib/actionResult";
 import { FARM_LABELS, FARM_ORDER } from "@/lib/constants";
 import { monthFromTitle, parseStaffingMatrix } from "@/lib/payroll/staffingImport";
+import { FormDone } from "@/components/FormDone";
 
 type Summary = {
   newDepartments: string[];
@@ -178,9 +179,9 @@ export default function StaffingImportForm({
         </div>
       )}
       {done?.written && (
-        <p role="status" className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2">
+        <FormDone>
           Записано: подразделений {done.written.departments}, сотрудников {done.written.employees}, правок карточек {done.written.changed}, ставок {done.written.rates}.
-        </p>
+        </FormDone>
       )}
     </div>
   );

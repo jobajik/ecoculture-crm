@@ -31,6 +31,7 @@ export type IconName =
   | "message"
   | "search"
   | "close"
+  | "stop"
   | "edit";
 
 const PATHS: Record<IconName, string> = {
@@ -57,6 +58,7 @@ const PATHS: Record<IconName, string> = {
   list: "M9 6h11 M9 12h11 M9 18h11 M4 6h.01 M4 12h.01 M4 18h.01",
   upload: "M12 16V4 M7 9l5-5 5 5 M4 16v4h16v-4",
   check: "M5 12l5 5 9-10",
+  stop: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M8 12h8",
   message: "M4 5h16v11H9l-5 4z M8 9h8 M8 12h5",
   search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M21 21l-5-5",
   // Крестик и карандаш — вместо текстовых «✕» и «✎», которые в каждой системе рисуются по-своему (02.12.2026).

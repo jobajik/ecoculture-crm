@@ -8,6 +8,8 @@ import type { ParsedBatchRow, ParseResult } from "@/lib/excel";
 import { unwrapValue } from "@/lib/actionResult";
 import { formatDay } from "@/lib/formatDate";
 import { FormError } from "@/components/FormError";
+import { FormDone } from "@/components/FormDone";
+import Icon from "@/components/Icon";
 
 export default function BatchImportForm() {
   const router = useRouter();
@@ -101,15 +103,15 @@ export default function BatchImportForm() {
       )}
 
       {done && (
-        <div role="status" className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">
+        <FormDone>
           Загружено партий: <b>{done.created}</b>, всего {done.totalStems.toLocaleString("ru-RU")} шт.
-        </div>
+        </FormDone>
       )}
 
       {result?.fatalError && (
-        <div role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+        <FormError>
           {result.fatalError}
-        </div>
+        </FormError>
       )}
 
       {result && !result.fatalError && (
@@ -190,8 +192,8 @@ function PreviewRow({ row }: { row: ParsedBatchRow }) {
       </tr>
       {row.error && (
         <tr className="border-b border-line-hairline last:border-0">
-          <td colSpan={6} className="px-3 pb-2 text-xs text-status-critical">
-            ⛔ {row.error}
+          <td colSpan={6} className="px-3 pb-2 text-xs text-status-critical-ink">
+            <Icon name="stop" className="inline-block w-3.5 h-3.5 -mt-0.5" /> {row.error}
           </td>
         </tr>
       )}

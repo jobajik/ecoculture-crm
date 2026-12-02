@@ -11,6 +11,7 @@ import { MAX_PHOTO_CAPTION } from "@/lib/botPhotos";
 import { formatMoment } from "@/lib/formatDate";
 import Section from "@/components/Section";
 import Pager, { pageSlice } from "@/components/Pager";
+import { FormDone } from "@/components/FormDone";
 
 /** Фото на странице: три ряда по три. */
 const PHOTOS_PAGE = 9;
@@ -197,7 +198,7 @@ export default function PhotoLibrary({ photos, flowers, aiReady }: { photos: Pho
             </div>
             {busy && file && <div className="text-ink-muted">{busy}</div>}
             {error && <div role="alert" className="text-status-critical">{error}</div>}
-            {note && <div role="status" className="text-status-good-ink">{note}</div>}
+            <FormDone inline className="block">{note}</FormDone>
             <div className="flex gap-2">
               <button type="button" className="btn-primary" disabled={!file || !flower || pending} onClick={save}>
                 {pending ? "Сохраняю…" : "Добавить в ротацию"}

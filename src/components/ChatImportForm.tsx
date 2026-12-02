@@ -7,6 +7,7 @@ import { importChatAction } from "@/app/clients/leads/talk-actions";
 import { unwrapValue } from "@/lib/actionResult";
 import { MAX_IMPORT_MESSAGES, parseWhatsAppExport, type ParsedExport } from "@/lib/whatsappExport";
 import { formatMoment } from "@/lib/formatDate";
+import { FormDone } from "@/components/FormDone";
 
 /**
  * Загрузка переписки из «Экспорта чата» WhatsApp: файл .txt (Android) или .zip
@@ -166,7 +167,7 @@ export default function ChatImportForm({
           </div>
         )}
         {error && <p role="alert" className="text-status-critical">{error}</p>}
-        {done && <p role="status" className="text-status-good-ink">{done}</p>}
+        <FormDone inline className="block">{done}</FormDone>
       </div>
     </details>
   );

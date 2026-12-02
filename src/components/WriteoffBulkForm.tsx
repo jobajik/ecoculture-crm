@@ -26,6 +26,7 @@ import Chips, { type ChipItem } from "./Chips";
 import Pager, { pageSlice } from "./Pager";
 import Hint from "./Hint";
 import { FormError } from "@/components/FormError";
+import { FormDone } from "@/components/FormDone";
 
 /** Строк позиций на странице: помещается в экран рядом с итогом. */
 const ROWS = 12;
@@ -412,7 +413,7 @@ export default function WriteoffBulkForm({
         )}
 
         {error && <FormError>{error}</FormError>}
-        {done && <div role="status" className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">{done}</div>}
+        <FormDone>{done}</FormDone>
 
         {/* На телефоне — полоска у нижнего края, над панелью разделов (как SaveBar):
             список позиций длинный, и кнопка не должна быть за три экрана от поля. */}

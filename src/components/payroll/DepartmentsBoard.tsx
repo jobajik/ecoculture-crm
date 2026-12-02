@@ -8,6 +8,7 @@ import { cleanDeptId } from "@/lib/payroll/access";
 import { FARM_LABELS, FARM_ORDER } from "@/lib/constants";
 import type { Department, DepartmentDraft } from "@/lib/payroll/types";
 import { FormError } from "@/components/FormError";
+import { FormDone } from "@/components/FormDone";
 
 const EMPTY: DepartmentDraft = { deptId: "", farm: "", name: "", order: 0, workWeek: 5, overtime: false, overtimeRate: 1, note: "", active: true };
 
@@ -86,7 +87,7 @@ export default function DepartmentsBoard({
         )}
       </div>
 
-      {done && <p role="status" className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2">{done}</p>}
+      <FormDone>{done}</FormDone>
 
       {open && (
         <form onSubmit={submit} className="card space-y-3">
@@ -146,7 +147,7 @@ export default function DepartmentsBoard({
               </label>
             </div>
             <div>
-              <label className="label">Сверхурочные</label>
+              <span className="label">Сверхурочные</span>
               <label className="flex items-center gap-2 text-sm min-h-[44px] sm:min-h-[38px]">
                 <input type="checkbox" checked={draft.overtime} onChange={(e) => set({ overtime: e.target.checked })} /> считать часы сверх нормы
               </label>

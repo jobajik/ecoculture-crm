@@ -7,6 +7,8 @@ import { createStaffTakeoutAction } from "@/app/warehouse/actions";
 import { FLOWER_TYPE_LABELS, TAKEOUT_KINDS, formatGrade, flowerPickLabel } from "@/lib/constants";
 import { findSimilarStaff } from "@/lib/staffTakeout";
 import { unwrap } from "@/lib/actionResult";
+import { FormDone } from "@/components/FormDone";
+import { FormError } from "@/components/FormError";
 
 export interface TakeoutBatchOption {
   batchId: string;
@@ -338,14 +340,14 @@ export default function StaffTakeoutForm({
       </label>
 
       {error && (
-        <div role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+        <FormError>
           {error}
-        </div>
+        </FormError>
       )}
       {done && (
-        <div role="status" className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">
+        <FormDone>
           Записано: {done}
-        </div>
+        </FormDone>
       )}
 
       <div>

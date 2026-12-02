@@ -600,9 +600,29 @@ UI UX Pro Max и попросил «предложить варианты улу
   меню этого человека (`navLinksFor`, права те же) и показывает «Недавнее» при пустом поле. Недавнее лежит в браузере,
   ключ свой у каждого сотрудника, метка состояния не хранится.
 
-Не сделано из того же разбора: единая строка «Сохранено» внизу экрана (у форм разные пути успеха, нужен проход по
-каждой), закреплённая шапка таблиц (большинство списков уже разбито по 10 строк, польза мала), подсветка поля с
-ошибкой (`aria-invalid`), замена остальных текстовых символов (✓ ⚠ ⛔ в строках).
+Вторая часть того же разбора (в тот же день, владелец: «давай делай всё»):
+
+- **успех формы** — `<FormDone>{saved}</FormDone>` (`src/components/FormDone.tsx`, пара к `FormError`; `inline` — короткая
+  отметка рядом с кнопкой). Текст остаётся в форме, а если в момент появления он НЕ виден на экране (за краем, под
+  шапкой), то же показывается строкой внизу экрана — `toast()` из `src/lib/toast.ts`, рисует `ToastHost` в `layout.tsx`.
+  Виден — строки нет: два одинаковых сообщения сразу были бы шумом. Строка одна (новая заменяет прежнюю), держится
+  3,5–8 с по длине текста, стоит над полоской «Сохранить». Напрямую `toast("Скопировано")` — там, где сообщению негде стоять;
+- **поле с ошибкой** — красная рамка по `aria-invalid="true"` (`.input[aria-invalid]` в `globals.css`). Ставит её сам
+  `FormError`: при появлении ошибки пустые ОБЯЗАТЕЛЬНЫЕ поля формы (стоит `required` / `aria-required` или подпись
+  кончается звёздочкой — «Сорт *»; правило `src/lib/invalidFields.ts`) подсвечиваются, первое прокручивается в видимую
+  область (не под прилипшую шапку); начал писать — рамка снята. Заполненные поля не красятся: отказ сервера про них
+  ничего не говорит. Значит, **обязательное поле помечать звёздочкой в подписи** — тогда подсветка работает сама.
+  Область поиска полей — ближайшие `form`, `[data-form]` или `.card`. `PhoneInput` ставит `aria-invalid` сам на
+  неполный номер. Все красные блоки ошибок форм переведены на `FormError`;
+- **подписи** — `PhoneInput` обёрнут в `<label className="block">`, у поиска клиента в `ClientPicker` — `aria-label` и
+  `aria-required`; несвязанных подписей полей не осталось;
+- **значки состояния** — `Icon` получил `stop`; «⚠» и «⛔» заменены на `alert` и `stop` (на телефоне эти символы рисуются
+  цветной картинкой, у каждого телефона своей). Остались символами: «✓» (обычный знак шрифта, рисуется одинаково) и
+  «⚠» в расчётной ведомости (печатный документ).
+
+Проверка — `check-form-feedback`. Не сделано: закреплённая шапка таблиц (списки разбиты по 10 строк, польза мала);
+формы, которые после сохранения молча закрываются или уводят на другую страницу, сообщения об успехе не получили —
+там подтверждением служит сам переход.
 
 **Меньше пунктов меню: парные страницы — виды одной вкладки** (12.11.2026, владелец: «CRM перегружена — уменьши шум…
 давай за всё берись»). Вкладка раздела может содержать `views` (`src/lib/sectionViews.ts`: `tabOfViews`, `viewsFor`):
@@ -4398,7 +4418,7 @@ src/
 `check-payment-stage`, `check-order-delete`, `check-action-refusals`, `check-sheet-cell`,
 `check-auth-role`, `check-cash-by-flower`, `check-payments`, `check-writeoff-bulk`,
 `check-integrity`, `check-order-stage`, `check-plan-overview`, `check-order-return`,
-`check-price-groups`, `check-client-analytics`, `check-stock-analytics`, `check-finance-analytics`, `check-leads`, `check-kaspi`, `check-payment-status`, `check-talks`, `check-calls`, `check-broadcasts`, `check-point`, `check-wa-automation`, `check-flower-sales`, `check-period-nav`, `check-bot-order`, `check-phone`, `check-bot-photos`, `check-office`, `check-batch-fix`, `check-bot-turn`, `check-wa-lines`, `check-auto-broadcast`, `check-staff-command`, `check-leads-bulk`, `check-payroll`, `check-payroll-work`, `check-greenhouse`, `check-intake`, `check-pickup`.
+`check-price-groups`, `check-client-analytics`, `check-stock-analytics`, `check-finance-analytics`, `check-leads`, `check-kaspi`, `check-payment-status`, `check-talks`, `check-calls`, `check-broadcasts`, `check-point`, `check-wa-automation`, `check-flower-sales`, `check-period-nav`, `check-bot-order`, `check-phone`, `check-bot-photos`, `check-office`, `check-batch-fix`, `check-bot-turn`, `check-wa-lines`, `check-auto-broadcast`, `check-staff-command`, `check-leads-bulk`, `check-payroll`, `check-payroll-work`, `check-greenhouse`, `check-intake`, `check-pickup`, `check-palette`, `check-form-feedback`.
 
 - `check-planning` — роли РОПа и агронома, изоляция производств, упсерт без дублей, выход высшей;
 - `check-balance` — блоки направлений и целочисленное распределение остатка;

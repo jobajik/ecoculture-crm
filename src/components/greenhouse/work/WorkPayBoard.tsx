@@ -9,6 +9,7 @@ import { ghHref } from "@/lib/greenhouse/farm";
 import { monthLabel, shiftMonth } from "@/lib/payroll/timesheet";
 import { AREA_DEPT_LABELS, WORK_AREAS, WORK_TYPES, computeAreaPay, type WorkArea, type WorkBudget, type WorkEntry } from "@/lib/payroll/work";
 import { THEAD_ROW, TH, TR } from "@/lib/tableStyle";
+import { FormDone } from "@/components/FormDone";
 
 type SlimEntry = Pick<WorkEntry, "area" | "employeeId" | "name" | "workType" | "qty" | "hours">;
 type SlimBudget = { area: WorkArea; workType: string; amount: number; note: string };
@@ -121,7 +122,7 @@ export default function WorkPayBoard({
           Бюджет <b className="text-ink-primary tabular-nums">{money(grandBudget)} ₸</b> · распределено <b className="text-ink-primary tabular-nums">{money(grand)} ₸</b>
         </div>
         <div className="ml-auto flex items-center gap-3">
-          {saved && <span role="status" className="text-sm text-status-good-ink">{saved}</span>}
+          <FormDone inline>{saved}</FormDone>
           {error && <span role="alert" className="text-sm text-status-critical-ink">{error}</span>}
           <button type="button" className="btn-secondary !py-1.5" onClick={() => window.print()}>
             Печать

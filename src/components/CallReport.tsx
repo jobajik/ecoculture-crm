@@ -12,6 +12,7 @@ import Section from "./Section";
 import Hint from "./Hint";
 import KpiTile from "./KpiTile";
 import Pager, { pageSlice } from "./Pager";
+import { FormDone } from "@/components/FormDone";
 
 const GROUP_BAR: Record<OutcomeGroup, string> = {
   interest: "bg-status-good",
@@ -275,7 +276,7 @@ function DistributeForm({ report, managers }: { report: Report; managers: { emai
           <button type="button" className="btn-primary disabled:opacity-50" disabled={busy || to.length === 0} onClick={run}>
             {busy ? "Раздаю…" : "Раздать поровну"}
           </button>
-          {note && <span role="status" className="text-status-good-ink">{note}</span>}
+          <FormDone inline>{note}</FormDone>
           {error && <span role="alert" className="text-status-critical">{error}</span>}
         </div>
       </div>

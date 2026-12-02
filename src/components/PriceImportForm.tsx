@@ -9,6 +9,9 @@ import type { PriceParseResult } from "@/lib/excel";
 import Pager, { pageSlice } from "./Pager";
 import Hint from "./Hint";
 import { unwrapValue } from "@/lib/actionResult";
+import { FormDone } from "@/components/FormDone";
+import Icon from "@/components/Icon";
+import { FormError } from "@/components/FormError";
 
 /**
  * Загрузка прайса файлом. Как у агронома с прогнозом: сначала показываем, что
@@ -118,21 +121,21 @@ export default function PriceImportForm({ kind = "" }: { kind?: string }) {
       {fileName && <p className="text-xs text-ink-muted">Файл: {fileName}</p>}
 
       {error && (
-        <div role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+        <FormError>
           {error}
-        </div>
+        </FormError>
       )}
 
       {done && (
-        <div role="status" className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">
+        <FormDone>
           Прайс обновлён: записано цен <b>{done.updated + done.created}</b>.
-        </div>
+        </FormDone>
       )}
 
       {result?.fatalError && (
-        <div role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+        <FormError>
           {result.fatalError}
-        </div>
+        </FormError>
       )}
 
       {result && !result.fatalError && (
@@ -190,7 +193,7 @@ export default function PriceImportForm({ kind = "" }: { kind?: string }) {
                           </td>
                           <td className="px-3 py-2 text-right tabular-nums">
                             {row.error ? (
-                              <span className="text-status-critical">⛔ {row.error}</span>
+                              <span className="text-status-critical-ink"><Icon name="stop" className="inline-block w-3.5 h-3.5 -mt-0.5" /> {row.error}</span>
                             ) : diff === null ? (
                               <span className="text-ink-muted">новая</span>
                             ) : (

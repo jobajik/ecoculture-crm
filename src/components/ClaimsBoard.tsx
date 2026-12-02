@@ -14,6 +14,7 @@ import StatTile from "./StatTile";
 import { money } from "./PaymentPanel";
 import { formatDay, formatMoment } from "@/lib/formatDate";
 import { unwrap } from "@/lib/actionResult";
+import { FormError } from "@/components/FormError";
 
 /** Что бухгалтеру нужно знать о рекламации, чтобы решить прямо здесь. */
 export interface ClaimView {
@@ -430,9 +431,9 @@ function OpenClaim({ claim, canDecide }: { claim: ClaimView; canDecide: boolean 
       )}
 
       {error && (
-        <div role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+        <FormError>
           {error}
-        </div>
+        </FormError>
       )}
     </div>
   );

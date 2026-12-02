@@ -34,6 +34,7 @@ export function PhoneInput({
         inputMode="tel"
         autoComplete="tel"
         className={className}
+        aria-invalid={showHint || rest["aria-invalid"] === true || rest["aria-invalid"] === "true" ? true : undefined}
         placeholder={placeholder}
         value={value}
         onFocus={(e) => {
@@ -48,7 +49,7 @@ export function PhoneInput({
         }}
         onChange={(e) => onChange(maskPhoneInput(e.target.value, value))}
       />
-      {showHint && <span className="block text-xs text-status-critical mt-1">Номер неполный: нужно +7 и 10 цифр</span>}
+      {showHint && <span role="alert" className="block text-xs text-status-critical-ink mt-1">Номер неполный: нужно +7 и 10 цифр</span>}
     </>
   );
 }

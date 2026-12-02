@@ -22,6 +22,7 @@ import {
   type TimesheetStatus,
 } from "@/lib/payroll/timesheet";
 import Icon from "@/components/Icon";
+import { FormDone } from "@/components/FormDone";
 
 /** Цвет отметки: код — свой оттенок, часы — зелёный, чем больше, тем гуще. */
 // 28.10.2026, владелец: «сделай обозначения менее массивными, но заметными» — сплошные тёмные плашки «У» и «П» на
@@ -405,7 +406,7 @@ export default function TimesheetGrid({
       </div>
 
       {error && <p role="alert" className="text-sm text-status-critical">{error}</p>}
-      {done && <p role="status" className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2">{done}</p>}
+      <FormDone>{done}</FormDone>
 
       {view === "grid" || !canEdit ? (
         <GridView

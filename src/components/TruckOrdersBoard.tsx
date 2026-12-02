@@ -7,6 +7,8 @@ import clsx from "clsx";
 import { acceptTruckAction, cancelTruckOrderAction } from "@/app/region/actions";
 import { unwrap, unwrapValue } from "@/lib/actionResult";
 import Pill, { type PillTone } from "./Pill";
+import { FormDone } from "@/components/FormDone";
+import { FormError } from "@/components/FormError";
 
 export interface TruckCard {
   orderId: string;
@@ -296,8 +298,8 @@ function Card({ store, card, canAccept, canCancel, canOpen }: { store: string; c
         </div>
       )}
 
-      {error && <div role="alert" className="mx-4 sm:mx-5 mb-3 text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</div>}
-      {done && <div role="status" className="mx-4 sm:mx-5 mb-3 text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">{done}</div>}
+      {error && <FormError className="mx-4 sm:mx-5 mb-3">{error}</FormError>}
+      <FormDone className="mx-4 sm:mx-5 mb-3">{done}</FormDone>
     </div>
   );
 }

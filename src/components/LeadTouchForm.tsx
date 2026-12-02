@@ -8,6 +8,7 @@ import { CLIENT_STAGES, LEAD_CHANNELS, LEAD_LOST_REASONS, LEAD_STAGES, isClosedS
 import { unwrap } from "@/lib/actionResult";
 import type { TouchPrefill } from "@/lib/talkAnalysis";
 import { TOUCH_PREFILL_EVENT } from "./LeadTalkPanel";
+import { FormDone } from "@/components/FormDone";
 
 function plusDays(today: string, n: number): string {
   const d = new Date(`${today}T00:00:00`);
@@ -160,7 +161,7 @@ export default function LeadTouchForm({
         )}
       </div>
       {error && <p role="alert" className="text-sm text-status-critical">{error}</p>}
-      {saved && <p role="status" className="text-sm text-status-good-ink">Касание записано.</p>}
+      {saved && <FormDone inline className="block">Касание записано.</FormDone>}
       <button className="btn-primary disabled:opacity-50" disabled={saving}>
         {saving ? "Сохраняю…" : "Записать касание"}
       </button>

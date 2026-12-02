@@ -7,6 +7,7 @@ import { FLOWER_TYPE_LABELS, formatGrade, getGradesFor, gradeColumnLabel, flower
 import type { FlowerType } from "@/lib/constants";
 import { unwrapValue } from "@/lib/actionResult";
 import { FormError } from "@/components/FormError";
+import { FormDone } from "@/components/FormDone";
 
 type FlowerTypeKey = FlowerType;
 
@@ -143,10 +144,10 @@ export default function BatchReceiveForm({
 
       {error && <FormError>{error}</FormError>}
       {success && (
-        <div role="status" className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">
+        <FormDone>
           Партия принята на склад
           <span className="block text-xs text-ink-muted font-mono mt-0.5">{success}</span>
-        </div>
+        </FormDone>
       )}
 
       <button type="submit" disabled={submitting} className="btn-primary w-full sm:w-auto sm:min-w-[200px]">

@@ -23,6 +23,7 @@ import { importWorkRowsAction, linkWorkNameAction, listWorkIdsAction } from "../
 import { IntakeRecordsPage } from "../_intake/views";
 import { greenhouseSession } from "@/lib/greenhouse/session";
 import { FARMS } from "@/lib/constants";
+import Icon from "@/components/Icon";
 
 export const dynamic = "force-dynamic";
 
@@ -246,7 +247,7 @@ export default async function GreenhouseRecordsPage({ searchParams }: { searchPa
                   </li>
                 ))}
               </ul>
-              {issues.length > 6 && <div className="text-xs text-ink-muted">Ещё {issues.length - 6} — в карточках дней ниже, помечены ⚠.</div>}
+              {issues.length > 6 && <div className="text-xs text-ink-muted">Ещё {issues.length - 6} — в карточках дней ниже, помечены значком <Icon name="alert" className="inline-block w-3.5 h-3.5 -mt-0.5" />.</div>}
             </section>
           )}
 

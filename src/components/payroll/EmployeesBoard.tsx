@@ -8,6 +8,7 @@ import { formatDay } from "@/lib/formatDate";
 import { FARM_LABELS } from "@/lib/constants";
 import EmployeeForm, { EMPTY_EMPLOYEE } from "./EmployeeForm";
 import StaffingImportForm from "./StaffingImportForm";
+import { FormDone } from "@/components/FormDone";
 
 export interface EmployeeRow {
   employee: Employee;
@@ -140,7 +141,7 @@ export default function EmployeesBoard({
         </div>
       </div>
 
-      {done && <p role="status" className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2">{done}</p>}
+      <FormDone>{done}</FormDone>
 
       {importing && <StaffingImportForm today={today} defaultFarm={farm} importStaffing={importStaffing} onClose={() => setImporting(false)} />}
 
