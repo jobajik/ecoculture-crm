@@ -21,7 +21,7 @@ export default function PointOrderMoneyClear({ orderIds, label, confirmText }: {
         <button type="button" className="text-xs text-ink-muted hover:text-status-critical" onClick={() => setAsking(true)}>
           {label}
         </button>
-        {error && <span className="text-xs text-status-critical">{error}</span>}
+        {error && <span role="alert" className="text-xs text-status-critical">{error}</span>}
       </span>
     );
   }

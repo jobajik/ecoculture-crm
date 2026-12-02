@@ -11,6 +11,7 @@ import { directionForCity } from "@/lib/direction";
 import { REGION_STORES, regionStoreForCity } from "@/lib/officeStore";
 import { unwrapValue } from "@/lib/actionResult";
 import { addDaysToKey } from "@/lib/dayKey";
+import { FormError } from "@/components/FormError";
 
 export default function OrderForm({
   varieties,
@@ -203,7 +204,8 @@ export default function OrderForm({
         </div>
         {managers && (
           <div>
-            <label className="label">Менеджер заявки</label>
+            <label className="block">
+            <span className="label">Менеджер заявки</span>
             <select
               className="input"
               value={assignTo}
@@ -218,6 +220,7 @@ export default function OrderForm({
                 </option>
               ))}
             </select>
+            </label>
             <p className="text-xs text-ink-muted mt-1">Продажа и бонус — ему; вести заявку дальше будет он.</p>
           </div>
         )}
@@ -230,13 +233,15 @@ export default function OrderForm({
           />
         </div>
         <div>
-          <label className="label">Дата доставки</label>
+          <label className="block">
+          <span className="label">Дата доставки</span>
           <input
             type="date"
             className="input"
             value={deliveryDate}
             onChange={(e) => setDeliveryDate(e.target.value)}
           />
+          </label>
           {today && (
             <div className="flex flex-wrap gap-1.5 mt-1.5">
               {shipDay && (
@@ -274,7 +279,8 @@ export default function OrderForm({
         </div>
         {showDirection && (
           <div>
-            <label className="label">Направление отгрузки</label>
+            <label className="block">
+            <span className="label">Направление отгрузки</span>
             <select
               className="input"
               value={direction}
@@ -290,6 +296,7 @@ export default function OrderForm({
                 </option>
               ))}
             </select>
+            </label>
             {client?.city && (
               <span className="block text-xs text-ink-muted mt-1">Город клиента — {client.city}</span>
             )}
@@ -310,7 +317,8 @@ export default function OrderForm({
         )}
         {!lockedStore && (officeStock || regionsWithStock.length > 0) && (
           <div>
-            <label className="label">Склад</label>
+            <label className="block">
+            <span className="label">Склад</span>
             <select
               className="input"
               value={store}
@@ -327,10 +335,12 @@ export default function OrderForm({
                 </option>
               ))}
             </select>
+            </label>
           </div>
         )}
         <div>
-          <label className="label">Вид оплаты</label>
+          <label className="block">
+          <span className="label">Вид оплаты</span>
           <select
             className="input"
             value={paymentMethod}
@@ -346,10 +356,13 @@ export default function OrderForm({
               </option>
             ))}
           </select>
+          </label>
         </div>
         <div className="sm:col-span-2">
-          <label className="label">Комментарий</label>
+          <label className="block">
+          <span className="label">Комментарий</span>
           <textarea className="input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
+          </label>
         </div>
       </div>
 
@@ -362,7 +375,7 @@ export default function OrderForm({
       />
 
       {error && (
-        <div className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</div>
+        <FormError>{error}</FormError>
       )}
 
       <div className="space-y-3">

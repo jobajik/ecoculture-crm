@@ -12,6 +12,7 @@ import {
   flowerPickLabel,
 } from "@/lib/constants";
 import { unwrapValue } from "@/lib/actionResult";
+import Icon from "@/components/Icon";
 
 interface DraftRow {
   flowerType: FlowerType;
@@ -245,7 +246,7 @@ export default function RegionOrderForm({
                 aria-label="Убрать позицию"
                 title="Убрать позицию"
               >
-                ×
+                <Icon name="close" className="inline-block w-3 h-3" />
               </button>
             </div>
           ))}
@@ -257,7 +258,7 @@ export default function RegionOrderForm({
       </div>
 
       {error && (
-        <div className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+        <div role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
           {error}
         </div>
       )}

@@ -88,7 +88,7 @@ export default function DailySalesDashboard({ initial }: { initial: DailySalesSn
         </span>
       )}
       {loading && <span className="text-ink-muted">обновляю…</span>}
-      {error && <span className="text-status-critical">{error}</span>}
+      {error && <span role="alert" className="text-status-critical">{error}</span>}
       <input
         type="date"
         className="input !w-auto !py-1.5"

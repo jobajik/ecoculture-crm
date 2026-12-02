@@ -476,7 +476,7 @@ export default function AiPlanBoard({
             </span>
           )}
         </div>
-        {error && <div className="text-[13px] text-status-critical">{error}</div>}
+        {error && <div role="alert" className="text-[13px] text-status-critical">{error}</div>}
         {done && <div className="text-[13px] text-accent">{done}</div>}
       </section>
     </div>

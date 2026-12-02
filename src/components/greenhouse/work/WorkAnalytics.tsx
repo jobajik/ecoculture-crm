@@ -96,12 +96,16 @@ export default function WorkAnalytics({
       <div className="card !p-3 sm:!p-4 space-y-3">
         <div className="flex flex-wrap items-end gap-2">
           <div>
-            <label className="label">С</label>
+            <label className="block">
+            <span className="label">С</span>
             <input type="date" className="input !w-auto !py-1.5" value={pFrom} max={today} onChange={(e) => setPFrom(e.target.value)} onBlur={() => pFrom && pFrom !== from && go({ from: pFrom })} />
+            </label>
           </div>
           <div>
-            <label className="label">По</label>
+            <label className="block">
+            <span className="label">По</span>
             <input type="date" className="input !w-auto !py-1.5" value={pTo} max={today} onChange={(e) => setPTo(e.target.value)} onBlur={() => pTo && pTo !== to && go({ to: pTo })} />
+            </label>
           </div>
           <div className="flex flex-wrap items-center gap-1.5 pb-1">
             {quick("7 дней", shiftDay(today, -6), today)}

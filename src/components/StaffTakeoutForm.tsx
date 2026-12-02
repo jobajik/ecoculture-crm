@@ -338,12 +338,12 @@ export default function StaffTakeoutForm({
       </label>
 
       {error && (
-        <div className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+        <div role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
           {error}
         </div>
       )}
       {done && (
-        <div className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">
+        <div role="status" className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">
           Записано: {done}
         </div>
       )}

@@ -6,6 +6,7 @@ import { createBatchAction } from "@/app/warehouse/actions";
 import { FLOWER_TYPE_LABELS, formatGrade, getGradesFor, gradeColumnLabel, flowerPickLabel } from "@/lib/constants";
 import type { FlowerType } from "@/lib/constants";
 import { unwrapValue } from "@/lib/actionResult";
+import { FormError } from "@/components/FormError";
 
 type FlowerTypeKey = FlowerType;
 
@@ -62,7 +63,8 @@ export default function BatchReceiveForm({
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-2 gap-4">
         <div>
-          <label className="label">Тип цветка</label>
+          <label className="block">
+          <span className="label">Тип цветка</span>
           <select
             className="input"
             value={flowerType}
@@ -79,9 +81,11 @@ export default function BatchReceiveForm({
               </option>
             ))}
           </select>
+          </label>
         </div>
         <div>
-          <label className="label">Сорт *</label>
+          <label className="block">
+          <span className="label">Сорт *</span>
           <select className="input" value={variety} onChange={(e) => setVariety(e.target.value)} required>
             {(varieties[flowerType] ?? []).map((v) => (
               <option key={v} value={v}>
@@ -89,9 +93,11 @@ export default function BatchReceiveForm({
               </option>
             ))}
           </select>
+          </label>
         </div>
         <div>
-          <label className="label">{gradeColumnLabel(flowerType)} *</label>
+          <label className="block">
+          <span className="label">{gradeColumnLabel(flowerType)} *</span>
           <select className="input" value={grade} onChange={(e) => setGrade(e.target.value)} required>
             {getGradesFor(flowerType).map((g) => (
               <option key={g} value={g}>
@@ -99,9 +105,11 @@ export default function BatchReceiveForm({
               </option>
             ))}
           </select>
+          </label>
         </div>
         <div>
-          <label className="label">Количество, шт *</label>
+          <label className="block">
+          <span className="label">Количество, шт *</span>
           <input
             type="number"
             min={1}
@@ -111,9 +119,11 @@ export default function BatchReceiveForm({
             onChange={(e) => setQuantityIn(e.target.value)}
             required
           />
+          </label>
         </div>
         <div>
-          <label className="label">Срезка *</label>
+          <label className="block">
+          <span className="label">Срезка *</span>
           <input
             type="date"
             className="input"
@@ -121,16 +131,19 @@ export default function BatchReceiveForm({
             onChange={(e) => setHarvestDate(e.target.value)}
             required
           />
+          </label>
         </div>
         <div>
-          <label className="label">Место хранения</label>
+          <label className="block">
+          <span className="label">Место хранения</span>
           <input className="input" placeholder="Холодильник 1" value={location} onChange={(e) => setLocation(e.target.value)} />
+          </label>
         </div>
       </div>
 
-      {error && <div className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</div>}
+      {error && <FormError>{error}</FormError>}
       {success && (
-        <div className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">
+        <div role="status" className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">
           Партия принята на склад
           <span className="block text-xs text-ink-muted font-mono mt-0.5">{success}</span>
         </div>

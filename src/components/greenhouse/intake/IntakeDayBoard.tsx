@@ -22,6 +22,7 @@ import {
 } from "@/lib/greenhouse/intake";
 import { shiftDay } from "@/lib/payroll/work";
 import type { IntakeSavePayload } from "@/app/greenhouse/intake-actions";
+import { confirmDialog } from "@/lib/confirm";
 
 /**
  * Приёмка Rose Farm за день (02.11.2026, владелец: «приёмка цветка по характеристикам… сделай удобную и понятную
@@ -190,8 +191,8 @@ export default function IntakeDayBoard({
     el?.focus();
   });
 
-  const go = (d: string) => {
-    if (dirty && !window.confirm("Есть несохранённая приёмка. Уйти без сохранения?")) return;
+  const go = async (d: string) => {
+    if (dirty && !(await confirmDialog({ title: "Уйти без сохранения?", text: "Есть несохранённая приёмка.", confirmLabel: "Уйти без сохранения", cancelLabel: "Остаться", danger: true }))) return;
     router.push(ghHref("/greenhouse/day", farm, { date: d, flower }));
   };
 
@@ -242,9 +243,13 @@ export default function IntakeDayBoard({
     addLines([{ variety: canon, block: "" }]);
     setAdding("");
   };
-  const removeLine = (l: Line) => {
+  const removeLine = async (l: Line) => {
     const filled = Object.values(l.cells).some((c) => n(c.qty) > 0);
-    if (filled && !window.confirm(`Убрать ${l.variety} из приёмки этого дня?`)) return;
+    if (
+      filled &&
+      !(await confirmDialog({ title: `Убрать ${l.variety} из приёмки этого дня?`, confirmLabel: "Убрать", danger: true }))
+    )
+      return;
     setLines((all) => all.filter((x) => x.uid !== l.uid));
   };
 
@@ -287,8 +292,16 @@ export default function IntakeDayBoard({
       setBusy(false);
     }
   }
-  const reset = () => {
-    if (!window.confirm("Отменить все несохранённые правки приёмки?")) return;
+  const reset = async () => {
+    if (
+      !(await confirmDialog({
+        title: "Отменить все несохранённые правки приёмки?",
+        confirmLabel: "Отменить правки",
+        cancelLabel: "Оставить",
+        danger: true,
+      }))
+    )
+      return;
     setLines(baseState.lines);
     setRejects(baseState.rejects);
     setMsg(null);
@@ -442,7 +455,7 @@ export default function IntakeDayBoard({
                       <td className="px-1 text-center">
                         {canEdit && (
                           <button type="button" className="text-ink-muted hover:text-status-critical-ink px-1" onClick={() => removeLine(l)} aria-label={`Убрать ${l.variety}`}>
-                            ✕
+                            <Icon name="close" className="inline-block w-3 h-3" />
                           </button>
                         )}
                       </td>
@@ -477,7 +490,7 @@ export default function IntakeDayBoard({
                     )}
                     {canEdit && (
                       <button type="button" className={clsx("text-ink-muted px-2", !showBlock && "ml-auto")} onClick={() => removeLine(l)} aria-label={`Убрать ${l.variety}`}>
-                        ✕
+                        <Icon name="close" className="inline-block w-3 h-3" />
                       </button>
                     )}
                   </div>
@@ -605,7 +618,7 @@ export default function IntakeDayBoard({
                 />
                 {canEdit && (
                   <button type="button" className="order-3 sm:order-none text-ink-muted hover:text-status-critical-ink px-1" onClick={() => setRejects((all) => all.filter((x) => x.uid !== r.uid))} aria-label="Убрать строку брака">
-                    ✕
+                    <Icon name="close" className="inline-block w-3 h-3" />
                   </button>
                 )}
               </div>

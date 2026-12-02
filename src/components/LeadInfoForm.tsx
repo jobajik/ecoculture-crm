@@ -263,7 +263,7 @@ export default function LeadInfoForm({
           </div>
         </form>
       )}
-      {error && <p className="text-sm text-status-critical">{error}</p>}
+      {error && <p role="alert" className="text-sm text-status-critical">{error}</p>}
     </section>
   );
 }

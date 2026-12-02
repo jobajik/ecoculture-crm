@@ -108,7 +108,7 @@ export default function StaffForm({
       </div>
 
       {done && (
-        <p className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2">{done}</p>
+        <p role="status" className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2">{done}</p>
       )}
 
       <div className="card !p-0 table-scroll table-cards">
@@ -165,7 +165,8 @@ export default function StaffForm({
 
           <div className="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-2 gap-3">
             <div>
-              <label className="label">Рабочая почта Google *</label>
+              <label className="block">
+              <span className="label">Рабочая почта Google *</span>
               <input
                 className="input"
                 value={draft.email}
@@ -173,6 +174,7 @@ export default function StaffForm({
                 placeholder="имя@ecoculture.kz"
                 onChange={(e) => setDraft({ ...draft, email: e.target.value })}
               />
+              </label>
               {/* Почта — ключ строки. Меняя её у существующего, мы завели бы
                   второго человека вместо переименования первого. */}
               <p className="text-xs text-ink-muted mt-1">
@@ -182,19 +184,22 @@ export default function StaffForm({
               </p>
             </div>
             <div>
-              <label className="label">Имя и фамилия *</label>
+              <label className="block">
+              <span className="label">Имя и фамилия *</span>
               <input
                 className="input"
                 value={draft.name}
                 placeholder="Разия Ахметова"
                 onChange={(e) => setDraft({ ...draft, name: e.target.value })}
               />
+              </label>
             </div>
           </div>
 
           <div className="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-2 gap-3">
             <div>
-              <label className="label">Роль *</label>
+              <label className="block">
+              <span className="label">Роль *</span>
               <select
                 className="input"
                 value={draft.role}
@@ -208,6 +213,7 @@ export default function StaffForm({
                   </option>
                 ))}
               </select>
+              </label>
               {isMe && (
                 <p className="text-xs text-ink-muted mt-1">
                   Свою роль изменить нельзя.
@@ -215,9 +221,10 @@ export default function StaffForm({
               )}
             </div>
             <div>
-              <label className="label">
+              <label className="block">
+              <span className="label">
                 Производство {needsFarm ? "*" : <span className="font-normal">— этой роли не нужно</span>}
-              </label>
+              </span>
               <select
                 className="input"
                 value={draft.farm}
@@ -231,6 +238,7 @@ export default function StaffForm({
                   </option>
                 ))}
               </select>
+              </label>
               {needsFarm && (
                 <p className="text-xs text-ink-muted mt-1">
                   Без производства человек не увидит ни одной партии.
@@ -262,7 +270,7 @@ export default function StaffForm({
           </label>
 
           {error && (
-            <p className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+            <p role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
               {error}
             </p>
           )}

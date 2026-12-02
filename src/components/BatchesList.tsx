@@ -222,7 +222,8 @@ function BatchRow({
           <td colSpan={7} className="px-4 py-3">
             <div className="flex flex-wrap items-end gap-3">
               <div>
-                <label className="label">Количество</label>
+                <label className="block">
+                <span className="label">Количество</span>
                 <input
                   type="number"
                   min={1}
@@ -232,21 +233,24 @@ function BatchRow({
                   value={quantity}
                   onChange={(e) => setQuantity(e.target.value)}
                 />
+                </label>
               </div>
               <div className="flex-1 min-w-[200px]">
-                <label className="label">Причина</label>
+                <label className="block">
+                <span className="label">Причина</span>
                 <input
                   className="input"
                   list="batch-writeoff-reasons"
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                 />
+                </label>
               </div>
               <button onClick={handleWriteoff} disabled={submitting} className="btn-primary">
                 {submitting ? "Списание…" : "Списать"}
               </button>
             </div>
-            {error && <div className="text-sm text-status-critical mt-2">{error}</div>}
+            {error && <div role="alert" className="text-sm text-status-critical mt-2">{error}</div>}
           </td>
         </tr>
       )}
@@ -310,7 +314,8 @@ function BatchFixForm({
     <div>
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-[180px]">
-          <label className="label">Сорт</label>
+          <label className="block">
+          <span className="label">Сорт</span>
           <select className="input" value={variety} onChange={(e) => setVariety(e.target.value)}>
             {varietyOptions.map((v) => (
               <option key={v} value={v}>
@@ -318,9 +323,11 @@ function BatchFixForm({
               </option>
             ))}
           </select>
+          </label>
         </div>
         <div>
-          <label className="label">{gradeColumnLabel(batch.flowerType)}</label>
+          <label className="block">
+          <span className="label">{gradeColumnLabel(batch.flowerType)}</span>
           <select className="input" value={grade} onChange={(e) => setGrade(e.target.value)}>
             {getGradesFor(batch.flowerType).map((g) => (
               <option key={g} value={g}>
@@ -328,9 +335,11 @@ function BatchFixForm({
               </option>
             ))}
           </select>
+          </label>
         </div>
         <div>
-          <label className="label">Количество</label>
+          <label className="block">
+          <span className="label">Количество</span>
           <input
             type="number"
             min={1}
@@ -339,19 +348,24 @@ function BatchFixForm({
             value={quantity}
             onChange={(e) => setQuantity(e.target.value)}
           />
+          </label>
         </div>
         <div>
-          <label className="label">Срезка</label>
+          <label className="block">
+          <span className="label">Срезка</span>
           <input type="date" className="input" value={harvestDate} onChange={(e) => setHarvestDate(e.target.value)} />
+          </label>
         </div>
         <div className="flex-1 min-w-[200px]">
-          <label className="label">Что не так</label>
+          <label className="block">
+          <span className="label">Что не так</span>
           <input
             className="input"
             placeholder="например: внесли дважды"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
           />
+          </label>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-3 mt-3">
@@ -374,7 +388,7 @@ function BatchFixForm({
           </button>
         )}
       </div>
-      {error && <div className="text-sm text-status-critical mt-2">{error}</div>}
+      {error && <div role="alert" className="text-sm text-status-critical mt-2">{error}</div>}
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { areaForPath } from "@/lib/areas";
 import { navLinksFor, isActive, activeSub } from "./navLinks";
 import SearchTrigger from "./SearchTrigger";
 import { useGhFarm } from "./useGhFarm";
+import Icon from "@/components/Icon";
 
 /**
  * Телефон и планшет: верхняя полоска с кнопкой ☰ и выезжающее слева меню (19.10.2026, владелец выбрал «выезжающее
@@ -89,7 +90,7 @@ export default function MobileNav() {
               aria-label="Закрыть"
               className="absolute right-2.5 top-3 w-9 h-9 rounded-lg grid place-items-center text-ink-secondary hover:bg-surface-plane text-xl leading-none"
             >
-              ×
+              <Icon name="close" className="inline-block w-3 h-3" />
             </button>
             <SidebarMenu onNavigate={() => setOpen(false)} />
           </div>

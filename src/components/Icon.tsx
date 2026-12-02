@@ -29,7 +29,9 @@ export type IconName =
   | "upload"
   | "check"
   | "message"
-  | "search";
+  | "search"
+  | "close"
+  | "edit";
 
 const PATHS: Record<IconName, string> = {
   order: "M7 3h7l5 5v13H7z M14 3v5h5 M10 12h6 M10 16h6",
@@ -57,6 +59,9 @@ const PATHS: Record<IconName, string> = {
   check: "M5 12l5 5 9-10",
   message: "M4 5h16v11H9l-5 4z M8 9h8 M8 12h5",
   search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M21 21l-5-5",
+  // Крестик и карандаш — вместо текстовых «✕» и «✎», которые в каждой системе рисуются по-своему (02.12.2026).
+  close: "M6 6l12 12 M18 6L6 18",
+  edit: "M4 20h4L19 9l-4-4L4 16z M14 6l4 4",
 };
 
 export default function Icon({ name, className = "w-4 h-4" }: { name: IconName; className?: string }) {

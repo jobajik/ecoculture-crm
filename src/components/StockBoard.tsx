@@ -199,7 +199,7 @@ export default function StockBoard({
         </h2>
         <div className="flex items-center gap-3 text-sm text-ink-muted">
           <span>{loading ? "Обновляю…" : `Обновлено ${relativeTime(snapshot.generatedAt, tick)}`}</span>
-          {error && <span className="text-status-critical">{error}</span>}
+          {error && <span role="alert" className="text-status-critical">{error}</span>}
           <button onClick={refresh} disabled={loading} className="btn-secondary !py-1 !px-2.5 text-xs">
             ↻
           </button>

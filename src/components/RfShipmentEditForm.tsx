@@ -7,6 +7,7 @@ import { cancelRfShipmentAction, updateRfShipmentAction } from "@/app/orders/act
 import { unwrap, unwrapValue } from "@/lib/actionResult";
 import { formatRub } from "@/lib/rubShipment";
 import type { RubFormBatch, RubFormClient } from "@/components/RubShipmentForm";
+import { FormError } from "@/components/FormError";
 
 export interface RfEditItem {
   itemId: string;
@@ -316,7 +317,7 @@ export default function RfShipmentEditForm({
         </label>
       </div>
 
-      {error && <div className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</div>}
+      {error && <FormError>{error}</FormError>}
 
       <div className="flex flex-wrap gap-3">
         <button type="submit" className="btn-primary" disabled={saving || cancelling}>

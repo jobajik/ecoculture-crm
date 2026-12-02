@@ -121,8 +121,8 @@ export default function WorkPayBoard({
           Бюджет <b className="text-ink-primary tabular-nums">{money(grandBudget)} ₸</b> · распределено <b className="text-ink-primary tabular-nums">{money(grand)} ₸</b>
         </div>
         <div className="ml-auto flex items-center gap-3">
-          {saved && <span className="text-sm text-status-good-ink">{saved}</span>}
-          {error && <span className="text-sm text-status-critical-ink">{error}</span>}
+          {saved && <span role="status" className="text-sm text-status-good-ink">{saved}</span>}
+          {error && <span role="alert" className="text-sm text-status-critical-ink">{error}</span>}
           <button type="button" className="btn-secondary !py-1.5" onClick={() => window.print()}>
             Печать
           </button>

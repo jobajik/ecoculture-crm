@@ -87,7 +87,7 @@ export default function WaOrderDrafts({ rows }: { rows: WaDraftRow[] }) {
           </li>
         ))}
       </ul>
-      {error && <p className="px-4 pb-3 text-sm text-status-critical">{error}</p>}
+      {error && <p role="alert" className="px-4 pb-3 text-sm text-status-critical">{error}</p>}
     </Section>
   );
 }

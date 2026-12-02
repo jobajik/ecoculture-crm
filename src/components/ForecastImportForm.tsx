@@ -119,13 +119,13 @@ export default function ForecastImportForm({
       {parsing && <p className="text-sm text-ink-secondary">Читаю файл…</p>}
 
       {error && (
-        <div className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+        <div role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
           {error}
         </div>
       )}
 
       {done && (
-        <div className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">
+        <div role="status" className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">
           Записано позиций: <b>{done.updated + done.created}</b>, по сортам{" "}
           {done.totalStems.toLocaleString("ru-RU")} шт.
           {done.cleared > 0 && ` Обнулено: ${done.cleared}.`}
@@ -133,7 +133,7 @@ export default function ForecastImportForm({
       )}
 
       {result?.fatalError && (
-        <div className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+        <div role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
           {result.fatalError}
         </div>
       )}

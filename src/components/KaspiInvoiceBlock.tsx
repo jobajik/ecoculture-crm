@@ -27,6 +27,8 @@ import {
 import { formatMoment } from "@/lib/formatDate";
 import { unwrap, unwrapValue } from "@/lib/actionResult";
 import type { KaspiInvoice } from "@/lib/types";
+import { confirmDialog } from "@/lib/confirm";
+import { FormError } from "@/components/FormError";
 
 const money = moneyExact;
 
@@ -215,11 +217,15 @@ export default function KaspiInvoiceBlock({
                 return `Статус: ${kaspiStatusLabel(r.status)}`;
               })
             }
-            onCancel={() => {
+            onCancel={async () => {
               if (
-                !window.confirm(
-                  `Отменить счёт на ${money(open.amount)} (${prettyKaspiPhone(open.phone)})? Клиент больше не сможет его оплатить.`
-                )
+                !(await confirmDialog({
+                  title: `Отменить счёт на ${money(open.amount)} (${prettyKaspiPhone(open.phone)})?`,
+                  text: "Клиент больше не сможет его оплатить.",
+                  confirmLabel: "Отменить счёт",
+                  cancelLabel: "Оставить счёт",
+                  danger: true,
+                }))
               )
                 return;
               run(`cancel-${open.invoiceId}`, async () => {
@@ -394,8 +400,8 @@ export default function KaspiInvoiceBlock({
 
       {data.invoices.length > 0 && <History invoices={data.invoices} farms={data.farms} />}
 
-      {error && <p className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</p>}
-      {note && <p className="text-sm text-status-good-ink">{note}</p>}
+      {error && <FormError>{error}</FormError>}
+      {note && <p role="status" className="text-sm text-status-good-ink">{note}</p>}
     </section>
   );
 }

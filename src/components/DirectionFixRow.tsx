@@ -83,7 +83,7 @@ export default function DirectionFixRow({
       >
         {saving ? "Ставлю…" : "Поставить"}
       </button>
-      {error && <span className="text-status-critical">{error}</span>}
+      {error && <span role="alert" className="text-status-critical">{error}</span>}
     </div>
   );
 }

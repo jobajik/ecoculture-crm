@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { sendNextAction, setBroadcastStatusAction } from "@/app/clients/broadcasts/actions";
 import { unwrap, unwrapValue } from "@/lib/actionResult";
+import { confirmDialog } from "@/lib/confirm";
+import { FormError } from "@/components/FormError";
 
 /**
  * Пульт рассылки. Отправка идёт, пока страница открыта: страница раз в
@@ -116,7 +118,16 @@ export default function BroadcastSender({
   }
 
   async function cancel() {
-    if (!window.confirm("Остановить рассылку совсем? Оставшимся сообщения не уйдут.")) return;
+    if (
+      !(await confirmDialog({
+        title: "Остановить рассылку совсем?",
+        text: "Оставшимся сообщения не уйдут.",
+        confirmLabel: "Остановить рассылку",
+        cancelLabel: "Не останавливать",
+        danger: true,
+      }))
+    )
+      return;
     runningRef.current = false;
     setRunning(false);
     setBusy(true);
@@ -157,7 +168,7 @@ export default function BroadcastSender({
         <p className="text-xs text-ink-muted">Не закрывайте эту вкладку, пока идёт отправка. Закроете — рассылка встанет на паузу до следующего открытия.</p>
       )}
       {info && <p className="text-sm text-status-warning-ink bg-status-warning/10 rounded-lg px-3 py-2">{info}</p>}
-      {error && <p className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</p>}
+      {error && <FormError>{error}</FormError>}
     </div>
   );
 }

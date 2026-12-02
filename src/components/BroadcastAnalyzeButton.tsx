@@ -29,7 +29,7 @@ export default function BroadcastAnalyzeButton({ broadcastId, label }: { broadca
       <button type="button" className="btn-secondary" onClick={run} disabled={busy}>
         {busy ? "Разбираю… до минуты" : label}
       </button>
-      {error && <span className="text-sm text-status-critical">{error}</span>}
+      {error && <span role="alert" className="text-sm text-status-critical">{error}</span>}
     </div>
   );
 }

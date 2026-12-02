@@ -79,7 +79,7 @@ export default async function BroadcastPage({ params, searchParams }: { params: 
         <div className="text-ink-secondary truncate">{v.managerEmail ? names.get(v.managerEmail.toLowerCase()) ?? v.managerEmail : "—"}</div>
         <div className={STATE_TONE[v.state]}>
           {RECIPIENT_STATE_LABELS[v.state]}
-          {v.error && <div className="text-xs text-status-critical">{v.error}</div>}
+          {v.error && <div role="alert" className="text-xs text-status-critical">{v.error}</div>}
           {v.sentAt && <div className="text-xs text-ink-muted">{formatMoment(v.sentAt)}</div>}
         </div>
         <div className="min-w-0">

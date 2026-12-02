@@ -118,19 +118,19 @@ export default function PriceImportForm({ kind = "" }: { kind?: string }) {
       {fileName && <p className="text-xs text-ink-muted">Файл: {fileName}</p>}
 
       {error && (
-        <div className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+        <div role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
           {error}
         </div>
       )}
 
       {done && (
-        <div className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">
+        <div role="status" className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">
           Прайс обновлён: записано цен <b>{done.updated + done.created}</b>.
         </div>
       )}
 
       {result?.fatalError && (
-        <div className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+        <div role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
           {result.fatalError}
         </div>
       )}

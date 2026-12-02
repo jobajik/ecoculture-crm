@@ -224,7 +224,7 @@ export default function ClientPicker({
           {field("Заметка", "note", "Что берёт, когда звонить")}
         </div>
         {error && (
-          <div className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
+          <div role="alert" className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">
             {error}
           </div>
         )}

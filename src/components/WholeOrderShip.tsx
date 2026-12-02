@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { shipWholeOrderAction } from "@/app/warehouse/actions";
 import { unwrapValue } from "@/lib/actionResult";
 import { formatDay } from "@/lib/formatDate";
+import { FormError } from "@/components/FormError";
 
 export interface WholeShipPreviewLine {
   label: string;
@@ -100,7 +101,7 @@ export default function WholeOrderShip({
           </ul>
         </div>
       )}
-      {error && <div className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</div>}
+      {error && <FormError>{error}</FormError>}
       <button type="button" className="btn-primary w-full sm:w-auto" disabled={busy} onClick={ship}>
         {busy ? "Отгружаю…" : `Отгрузить всё · ${nf(total)} шт.`}
       </button>

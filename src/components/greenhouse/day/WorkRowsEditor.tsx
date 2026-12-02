@@ -5,6 +5,7 @@ import clsx from "clsx";
 import { formatDay } from "@/lib/formatDate";
 import { PARTS, WORK_TYPES, cleanWorkRow, workType, type WorkArea, type WorkRowDraft } from "@/lib/payroll/work";
 import type { WorkPerson } from "@/lib/payroll/workData";
+import Icon from "@/components/Icon";
 
 /**
  * Выработка участка за день — сетка «сотрудник · блок · вид работ · штуки · часы» внутри «Внести день». Управляемая:
@@ -179,8 +180,8 @@ export default function WorkRowsEditor({
                     </optgroup>
                   </select>
                   {canEdit && (
-                    <button type="button" className="sm:hidden h-9 w-9 shrink-0 rounded-lg text-ink-muted hover:bg-[#fde8e8] hover:text-status-critical-ink" title="Убрать строку" onClick={() => remove(r.uid)}>
-                      ✕
+                    <button type="button" className="sm:hidden h-9 w-9 shrink-0 rounded-lg text-ink-muted hover:bg-[#fde8e8] hover:text-status-critical-ink" title="Убрать строку" aria-label="Убрать строку" onClick={() => remove(r.uid)}>
+                      <Icon name="close" className="inline-block w-3 h-3" />
                     </button>
                   )}
                 </div>
@@ -234,8 +235,8 @@ export default function WorkRowsEditor({
                 </label>
                 <div className="hidden sm:flex justify-end">
                   {canEdit && (
-                    <button type="button" className="h-8 w-8 rounded-lg text-ink-muted hover:bg-[#fde8e8] hover:text-status-critical-ink" title="Убрать строку" onClick={() => remove(r.uid)}>
-                      ✕
+                    <button type="button" className="h-8 w-8 rounded-lg text-ink-muted hover:bg-[#fde8e8] hover:text-status-critical-ink" title="Убрать строку" aria-label="Убрать строку" onClick={() => remove(r.uid)}>
+                      <Icon name="close" className="inline-block w-3 h-3" />
                     </button>
                   )}
                 </div>

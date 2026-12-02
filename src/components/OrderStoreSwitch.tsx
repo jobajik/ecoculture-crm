@@ -55,7 +55,7 @@ export default function OrderStoreSwitch({
           </button>
         ))}
       </div>
-      {error && <div className="col-span-2 text-xs text-status-critical mt-1">{error}</div>}
+      {error && <div role="alert" className="col-span-2 text-xs text-status-critical mt-1">{error}</div>}
     </div>
   );
 }

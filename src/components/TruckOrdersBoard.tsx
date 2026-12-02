@@ -296,8 +296,8 @@ function Card({ store, card, canAccept, canCancel, canOpen }: { store: string; c
         </div>
       )}
 
-      {error && <div className="mx-4 sm:mx-5 mb-3 text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</div>}
-      {done && <div className="mx-4 sm:mx-5 mb-3 text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">{done}</div>}
+      {error && <div role="alert" className="mx-4 sm:mx-5 mb-3 text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</div>}
+      {done && <div role="status" className="mx-4 sm:mx-5 mb-3 text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">{done}</div>}
     </div>
   );
 }

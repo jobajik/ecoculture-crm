@@ -198,7 +198,7 @@ export default function ReadyChecks({
         )}
       </div>
 
-      {error && <div className="text-sm text-status-critical mt-3">{error}</div>}
+      {error && <div role="alert" className="text-sm text-status-critical mt-3">{error}</div>}
     </div>
   );
 }

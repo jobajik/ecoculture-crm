@@ -135,7 +135,7 @@ export default function OrderKaspiPhone({
         </div>
       )}
 
-      {error && <div className="mt-2 text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</div>}
+      {error && <div role="alert" className="mt-2 text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</div>}
       {done.length > 0 && (
         <ul className="mt-2 text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2 space-y-0.5">
           {done.map((l) => (

@@ -66,7 +66,7 @@ export default function AskGreenhouse({ farm, ask }: { farm: string; ask: Ask })
           ))}
         </div>
       )}
-      {error && <div className="text-sm text-status-critical-ink">{error}</div>}
+      {error && <div role="alert" className="text-sm text-status-critical-ink">{error}</div>}
       {answer && (
         <div className="rounded-xl bg-surface-sunk px-3.5 py-3 space-y-1.5">
           <div className="text-xs text-ink-muted">{answer.q}</div>

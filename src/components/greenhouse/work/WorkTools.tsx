@@ -68,7 +68,7 @@ export default function WorkTools({
             <span className="font-medium">Имена из старого учёта без карточки сотрудника.</span>{" "}
             <span className="text-ink-secondary">Привяжите к карточке — все строки с этим именем станут его, и в оплате труда он будет считаться одним человеком.</span>
           </div>
-          {error && <div className="text-sm text-status-critical-ink">{error}</div>}
+          {error && <div role="alert" className="text-sm text-status-critical-ink">{error}</div>}
           <div className="divide-y divide-line-hairline/60">
             {unmatched.map((u) => {
               const current = links.find((l) => l.name.trim().toLowerCase() === u.name.trim().toLowerCase())?.employeeId ?? "";

@@ -12,6 +12,7 @@ import {
   flowerPickLabel,
 } from "@/lib/constants";
 import { priceFromMap } from "@/lib/priceList";
+import Icon from "@/components/Icon";
 
 /**
  * Позиции заявки — один компонент на обе формы: клиентскую и магазинную.
@@ -207,7 +208,8 @@ export default function OrderItemsEditor({
               )}
             >
               <div className="col-span-2 sm:col-span-2">
-                <label className="label">Тип</label>
+                <label className="block">
+                <span className="label">Тип</span>
                 <select
                   className="input"
                   value={it.flowerType}
@@ -219,9 +221,11 @@ export default function OrderItemsEditor({
                     </option>
                   ))}
                 </select>
+                </label>
               </div>
               <div className="col-span-2 sm:col-span-2">
-                <label className="label">Сорт *</label>
+                <label className="block">
+                <span className="label">Сорт *</span>
                 <select
                   className="input"
                   value={it.variety}
@@ -235,9 +239,11 @@ export default function OrderItemsEditor({
                     </option>
                   ))}
                 </select>
+                </label>
               </div>
               <div className="col-span-2 sm:col-span-2">
-                <label className="label">{GRADE_LABELS[it.flowerType]} *</label>
+                <label className="block">
+                <span className="label">{GRADE_LABELS[it.flowerType]} *</span>
                 <select
                   className="input"
                   value={it.grade}
@@ -252,6 +258,7 @@ export default function OrderItemsEditor({
                     </option>
                   ))}
                 </select>
+                </label>
               </div>
               <div>
                 {/* Остаток склада — подсказка В ПОДПИСИ, а не строкой под
@@ -295,7 +302,8 @@ export default function OrderItemsEditor({
               >
                 {showPrice && (
                 <div className="flex-1">
-                  <label className="label">
+                  <label className="block">
+                  <span className="label">
                     Цена, ₸ *
                     {priceFromMap(prices, it.flowerType, it.variety, it.grade) > 0 && (
                       <span className="font-normal text-ink-muted">
@@ -306,7 +314,7 @@ export default function OrderItemsEditor({
                         )}
                       </span>
                     )}
-                  </label>
+                  </span>
                   <input
                     type="number"
                     min={0}
@@ -315,6 +323,7 @@ export default function OrderItemsEditor({
                     value={it.unitPrice}
                     onChange={(e) => updateItem(idx, { unitPrice: e.target.value })}
                   />
+                  </label>
                 </div>
                 )}
                 <button
@@ -339,7 +348,7 @@ export default function OrderItemsEditor({
                     title="Удалить позицию"
                     aria-label="Удалить позицию"
                   >
-                    ✕
+                    <Icon name="close" className="inline-block w-3 h-3" />
                   </button>
                 )}
               </div>

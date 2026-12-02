@@ -315,7 +315,7 @@ export default function CallDesk({
               </div>
             )}
 
-            {error && <p className="text-sm text-status-critical">{error}</p>}
+            {error && <p role="alert" className="text-sm text-status-critical">{error}</p>}
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-secondary">
               {queue.length > 1 && (

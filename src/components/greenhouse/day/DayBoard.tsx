@@ -15,6 +15,7 @@ import type { DayWorkRow } from "@/lib/greenhouse/dayData";
 import type { DayPayload } from "@/app/greenhouse/actions";
 import LogRowsEditor, { isEmptyLog, logProblem, logUid, type LogRow } from "./LogRowsEditor";
 import WorkRowsEditor, { isEmptyWork, workProblems, workUid, type WorkRow } from "./WorkRowsEditor";
+import { confirmDialog } from "@/lib/confirm";
 
 /**
  * «Внести день» (29.10.2026, владелец: «не нравятся эти вкладки — переделать и визуально, и по логике ведения»;
@@ -124,8 +125,8 @@ export default function DayBoard({
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
-  const go = (d: string) => {
-    if (dirty && !window.confirm("Есть несохранённые записи. Уйти без сохранения?")) return;
+  const go = async (d: string) => {
+    if (dirty && !(await confirmDialog({ title: "Уйти без сохранения?", text: "Есть несохранённые записи.", confirmLabel: "Уйти без сохранения", cancelLabel: "Остаться", danger: true }))) return;
     router.push(ghHref("/greenhouse/day", farm, { date: d, section, block }));
   };
 
@@ -236,8 +237,16 @@ export default function DayBoard({
     }
   }
 
-  const reset = () => {
-    if (!window.confirm("Отменить все несохранённые правки этого дня?")) return;
+  const reset = async () => {
+    if (
+      !(await confirmDialog({
+        title: "Отменить все несохранённые правки этого дня?",
+        confirmLabel: "Отменить правки",
+        cancelLabel: "Оставить",
+        danger: true,
+      }))
+    )
+      return;
     const rows = fromBase(base);
     setLogRows(rows.logs);
     setWorkRows(rows.work);

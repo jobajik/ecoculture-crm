@@ -140,7 +140,7 @@ export default function EmployeesBoard({
         </div>
       </div>
 
-      {done && <p className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2">{done}</p>}
+      {done && <p role="status" className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2">{done}</p>}
 
       {importing && <StaffingImportForm today={today} defaultFarm={farm} importStaffing={importStaffing} onClose={() => setImporting(false)} />}
 

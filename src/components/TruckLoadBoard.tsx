@@ -9,6 +9,8 @@ import { unwrapValue } from "@/lib/actionResult";
 import { REST_OPTIONS, type RestCode } from "@/lib/truckLoad";
 import { storeInto } from "@/lib/officeStore";
 import Pill from "./Pill";
+import { FormError } from "@/components/FormError";
+import Icon from "@/components/Icon";
 
 export interface LoadRow {
   itemId: string;
@@ -451,7 +453,7 @@ function Card({
                     setExtras((prev) => prev.filter((x) => x.id !== e.id));
                   }}
                 >
-                  ×
+                  <Icon name="close" className="inline-block w-3 h-3" />
                 </button>
                 {over && p && (
                   <div className="col-span-2 sm:col-span-4 text-xs text-status-critical">
@@ -493,7 +495,7 @@ function Card({
           {later > 0 && <span className="text-status-warning-ink">догружу позже: {nf(later)} шт.</span>}
         </div>
 
-        {error && <div className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</div>}
+        {error && <FormError>{error}</FormError>}
 
         {confirm ? (
           <div className="flex flex-wrap items-center gap-2 bg-accent-soft/50 rounded-lg px-3 py-2.5">

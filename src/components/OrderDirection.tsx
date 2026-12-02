@@ -89,7 +89,7 @@ export default function OrderDirection({
             ))}
           </select>
           {hint && <span className="block text-xs text-ink-muted">{hint}</span>}
-          {error && <div className="text-sm text-status-critical">{error}</div>}
+          {error && <div role="alert" className="text-sm text-status-critical">{error}</div>}
           <div className="flex flex-wrap gap-2">
             <button
               type="button"

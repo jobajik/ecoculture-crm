@@ -29,7 +29,7 @@ export default function HandoffRelease({ phone }: { phone: string }) {
       >
         {pending ? "…" : "ответили — вернуть боту"}
       </button>
-      {error && <span className="ml-2 text-xs text-status-critical">{error}</span>}
+      {error && <span role="alert" className="ml-2 text-xs text-status-critical">{error}</span>}
     </span>
   );
 }

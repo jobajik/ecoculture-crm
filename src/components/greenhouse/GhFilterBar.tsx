@@ -6,6 +6,7 @@ import clsx from "clsx";
 import type { ReactNode } from "react";
 import { ghHref } from "@/lib/greenhouse/farm";
 import { REPORT_PERIODS, type ReportPeriod } from "@/lib/greenhouse/reportPeriod";
+import Icon from "@/components/Icon";
 
 /**
  * Отбор «Записей» и «Аналитики» теплицы (30.10.2026): одна строка — период (неделя, месяц, … со стрелками), блок и
@@ -87,7 +88,7 @@ export default function GhFilterBar({
               {from.split("-").reverse().join(".")} — {to.split("-").reverse().join(".")}
             </span>
             <Link href={cycleNote.clearHref} className="text-ink-muted hover:text-ink-primary" aria-label="Снять отбор по циклу">
-              ✕
+              <Icon name="close" className="inline-block w-3 h-3" />
             </Link>
           </span>
         ) : period === "custom" ? (
