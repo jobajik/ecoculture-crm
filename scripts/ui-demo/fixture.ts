@@ -408,6 +408,40 @@ tab("Settings", [
     }),
   },
 ]);
+// --- Теплицы (вторая таблица): срезка Есентая и приёмка Rose Farm за 60 дней — для «Цифр за период → Теплицы». Стоит
+// в самом конце: случайные числа отсюда не сдвигают остальные данные копии.
+{
+  const who = { CreatedBy: "agro@demo.kz", CreatedAt: at(0), UpdatedBy: "", UpdatedAt: "" };
+  const blocks = ["3", "5", "7"];
+  tab("GhCycles", blocks.map((b, i) => ({ Farm: "esentai", Cycle: 11, Block: b, CuttingsAt: day(-120 + i * 5), PlantedAt: day(-100 + i * 5), PlannedHarvestAt: day(-30 + i * 5), Note: "", UpdatedBy: "agro@demo.kz", UpdatedAt: at(-90) })));
+  const gh: Record<string, unknown>[] = [];
+  const waste: Record<string, unknown>[] = [];
+  const intake: Record<string, unknown>[] = [];
+  const chrGrades: [string, number][] = [["Высшая", 0.18], ["Первая", 0.3], ["Вторая", 0.27], ["Третья", 0.15], ["Четвёртая", 0.06], ["Брак", 0.04]];
+  for (let off = -59; off <= 0; off++) {
+    if ((off + 700) % 7 === 0) continue;
+    for (const b of blocks) {
+      if (rnd() < 0.35) continue;
+      const v = chrV[blocks.indexOf(b) % chrV.length];
+      const total = int(8, 20) * 100;
+      for (const [g, share] of chrGrades) {
+        const q = Math.round(total * share);
+        gh.push({ HarvestID: "H" + id(7), Farm: "esentai", Date: day(off), Cycle: 11, Block: b, Variety: v, Grade: g, Qty: q, WeightKg: Math.round(q * int(55, 80)) / 1000, Note: "", ...who });
+      }
+      if (rnd() < 0.3) waste.push({ WasteID: "W" + id(7), Farm: "esentai", Date: day(off), Cycle: 11, Block: b, Variety: v, Qty: int(2, b === "7" ? 30 : 9) * 10, Kind: pick(["tech", "mite", "thrips"]), Note: "", ...who });
+    }
+    for (const v of roseV.slice(0, 4)) {
+      for (const [g, share] of [["50", 0.3], ["60", 0.4], ["70", 0.18], ["80", 0.08], ["50 (2 сорт)", 0.04]] as [string, number][])
+        intake.push({ IntakeID: "N" + id(7), Farm: "rose_farm", Date: day(off), Flower: "rose", Block: "", Variety: v, Kind: "accept", Grade: g, Reason: "", Qty: Math.round(int(6, 14) * 100 * share), StemG: "", HeadCm: "", Buds: "", Note: "", ...who });
+      if (rnd() < 0.5) intake.push({ IntakeID: "N" + id(7), Farm: "rose_farm", Date: day(off), Flower: "rose", Block: "", Variety: v, Kind: "reject", Grade: "", Reason: pick(["bud", "crooked", "mildew", "short"]), Qty: int(2, 9) * 10, StemG: "", HeadCm: "", Buds: "", Note: "", ...who });
+      if (rnd() < 0.3) intake.push({ IntakeID: "N" + id(7), Farm: "rose_farm", Date: day(off), Flower: "rose", Block: "", Variety: v, Kind: "measure", Grade: "", Reason: "", Qty: "", StemG: int(38, 52), HeadCm: int(48, 60) / 10, Buds: "", Note: "", ...who });
+    }
+    if (off % 2 === 0) intake.push({ IntakeID: "N" + id(7), Farm: "rose_farm", Date: day(off), Flower: "eustoma", Block: "", Variety: eusV[0], Kind: "accept", Grade: "Стандарт", Reason: "", Qty: int(2, 6) * 50, StemG: "", HeadCm: "", Buds: "", Note: "", ...who });
+  }
+  tab("GhHarvest", gh);
+  tab("GhWaste", waste);
+  tab("GhIntake", intake);
+}
 for (const t of Object.keys(SHEET_HEADERS)) if (!out[t]) out[t] = [(SHEET_HEADERS as Record<string, string[]>)[t]];
 
 writeFileSync(process.argv[2], JSON.stringify(out));

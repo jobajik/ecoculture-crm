@@ -176,15 +176,56 @@ interface Inflow {
   farm: string;
 }
 
+/**
+ * Отрезки произвольного периода для таблицы «выставлено и поступило»: до 5 недель — по семь дней от начала, дольше —
+ * по календарным месяцам. Подпись — «01.12–07.12» или «декабрь».
+ */
+export function rangeChunks(from: string, to: string): { label: string; from: string; to: string }[] {
+  const out: { label: string; from: string; to: string }[] = [];
+  const dm = (d: string) => `${d.slice(8, 10)}.${d.slice(5, 7)}`;
+  const add = (d: string, n: number) => {
+    const t = new Date(`${d}T00:00:00Z`);
+    t.setUTCDate(t.getUTCDate() + n);
+    return t.toISOString().slice(0, 10);
+  };
+  if (!from || !to || from > to) return out;
+  if (daysBetween(from, to) < 35) {
+    for (let a = from; a <= to; a = add(a, 7)) {
+      const b = add(a, 6) > to ? to : add(a, 6);
+      out.push({ label: a === b ? dm(a) : `${dm(a)}–${dm(b)}`, from: a, to: b });
+    }
+    return out;
+  }
+  const MONTHS = ["январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"];
+  for (let m = from.slice(0, 7); m <= to.slice(0, 7); m = periodShift(m, 1)) {
+    const first = `${m}-01`;
+    const last = add(`${periodShift(m, 1)}-01`, -1);
+    out.push({ label: MONTHS[Number(m.slice(5, 7)) - 1], from: first < from ? from : first, to: last > to ? to : last });
+  }
+  return out;
+}
+
 export function buildFinanceAnalytics(input: {
   orders: OrderWithItems[];
   payments: Payment[];
   nameByEmail: Map<string, string>;
   period: string;
   today: string;
+  /**
+   * Произвольный период вместо месяца («Цифры за период → Деньги», 02.12.2026): дни включительно и такой же отрезок
+   * перед ним для сравнения. Без него считается календарный месяц `period` против предыдущего, как раньше.
+   */
+  range?: { from: string; to: string; prevFrom: string; prevTo: string };
 }): FinanceAnalytics {
-  const { orders, payments, nameByEmail, period, today } = input;
+  const { orders, payments, nameByEmail, period, today, range } = input;
   const prevPeriod = periodShift(period, -1);
+  /** В какой отрезок попадает день: текущий, прошлый или никакой. */
+  const slotOf = (d: string): "cur" | "prev" | "" => {
+    if (!d) return "";
+    if (range) return d >= range.from && d <= range.to ? "cur" : d >= range.prevFrom && d <= range.prevTo ? "prev" : "";
+    const m = monthOf(d);
+    return m === period ? "cur" : m === prevPeriod ? "prev" : "";
+  };
   const who = (email: string) => nameByEmail.get((email || "").toLowerCase()) ?? (email || "без менеджера");
 
   const live = orders.filter((o) => o.status !== ORDER_STATUSES.CANCELLED);
@@ -238,10 +279,10 @@ export function buildFinanceAnalytics(input: {
   }
   const payLag = (o: OrderWithItems) => daysBetween(o.deliveryDate || day(o.createdAt), closedOn.get(o.orderId)!);
 
-  function month(p: string, filter: (o: OrderWithItems) => boolean = () => true): FinanceMonth {
-    const billedOrders = sales.filter((o) => monthOf(day(o.createdAt)) === p && filter(o));
-    const flows = inflows.filter((f) => monthOf(f.day) === p && filter(moneyOrders.get(f.orderId)!));
-    const closed = sales.filter((o) => closedOn.has(o.orderId) && monthOf(closedOn.get(o.orderId)!) === p && filter(o));
+  function month(p: "cur" | "prev", filter: (o: OrderWithItems) => boolean = () => true): FinanceMonth {
+    const billedOrders = sales.filter((o) => slotOf(day(o.createdAt)) === p && filter(o));
+    const flows = inflows.filter((f) => slotOf(f.day) === p && filter(moneyOrders.get(f.orderId)!));
+    const closed = sales.filter((o) => closedOn.has(o.orderId) && slotOf(closedOn.get(o.orderId)!) === p && filter(o));
     const lags = closed.map(payLag);
     return {
       billed: billedOrders.reduce((s, o) => s + amountOf(o), 0),
@@ -299,27 +340,27 @@ export function buildFinanceAnalytics(input: {
       return map.get(k.key)!;
     };
     for (const o of sales) {
-      const m = monthOf(day(o.createdAt));
+      const m = slotOf(day(o.createdAt));
       const r = acc(o);
-      if (m === period) {
+      if (m === "cur") {
         r.orders += 1;
         r.billed += amountOf(o);
         r.collected += Math.min(Math.max(0, o.paidAmount), amountOf(o));
-      } else if (m === prevPeriod) r.prevBilled += amountOf(o);
+      } else if (m === "prev") r.prevBilled += amountOf(o);
       const debt = debtOf(o);
       if (debt > 0) {
         r.debt += debt;
         if (isOverdue(o)) r.overdue += debt;
       }
       const closed = closedOn.get(o.orderId);
-      if (closed && monthOf(closed) === period) r.lags.push(payLag(o));
+      if (closed && slotOf(closed) === "cur") r.lags.push(payLag(o));
     }
     for (const f of inflows) {
       const o = moneyOrders.get(f.orderId)!;
       if (hasNoClientInvoice(o)) continue;
-      const m = monthOf(f.day);
-      if (m === period) acc(o).cashIn += f.amount;
-      else if (m === prevPeriod) acc(o).prevCashIn += f.amount;
+      const m = slotOf(f.day);
+      if (m === "cur") acc(o).cashIn += f.amount;
+      else if (m === "prev") acc(o).prevCashIn += f.amount;
     }
     return finish(map);
   }
@@ -336,17 +377,17 @@ export function buildFinanceAnalytics(input: {
     const invoice = invoiceByFarm(o.items);
     const paid = paidByFarm(o, invoice);
     const amt = amountOf(o);
-    const m = monthOf(day(o.createdAt));
+    const m = slotOf(day(o.createdAt));
     const debt = debtOf(o);
     for (const part of invoice) {
       const r = companyMap.get(part.farm) ?? blank(part.farm, farmLabel(part.farm));
       companyMap.set(part.farm, r);
       const got = Math.min(Math.max(0, paid.find((x) => x.farm === part.farm)?.amount ?? 0), part.amount);
-      if (m === period) {
+      if (m === "cur") {
         r.orders += 1;
         r.billed += part.amount;
         r.collected += got;
-      } else if (m === prevPeriod) r.prevBilled += part.amount;
+      } else if (m === "prev") r.prevBilled += part.amount;
       if (debt > 0 && amt > 0) {
         const share = Math.max(0, part.amount - got);
         r.debt += share;
@@ -355,13 +396,13 @@ export function buildFinanceAnalytics(input: {
     }
   }
   for (const f of inflows) {
-    const m = monthOf(f.day);
-    if (m !== period && m !== prevPeriod) continue;
+    const m = slotOf(f.day);
+    if (!m) continue;
     for (const [farm, amt] of inflowByFarm(f)) {
       if (!farm) continue;
       const r = companyMap.get(farm) ?? blank(farm, farmLabel(farm));
       companyMap.set(farm, r);
-      if (m === period) r.cashIn += amt;
+      if (m === "cur") r.cashIn += amt;
       else r.prevCashIn += amt;
     }
   }
@@ -370,12 +411,12 @@ export function buildFinanceAnalytics(input: {
   // По способу — только поступления: у счёта способа нет, есть у денег.
   const methodMap = new Map<string, Acc>();
   for (const f of inflows) {
-    const m = monthOf(f.day);
-    if (m !== period && m !== prevPeriod) continue;
+    const m = slotOf(f.day);
+    if (!m) continue;
     const key = f.method || NO_METHOD;
     const r = methodMap.get(key) ?? blank(key, key);
     methodMap.set(key, r);
-    if (m === period) {
+    if (m === "cur") {
       r.cashIn += f.amount;
       r.orders += 1;
     } else r.prevCashIn += f.amount;
@@ -383,7 +424,7 @@ export function buildFinanceAnalytics(input: {
   const byMethod = finish(methodMap).sort((a, b) => b.cashIn - a.cashIn);
 
   // --- Недели ------------------------------------------------------------------
-  const weeks: FinanceWeek[] = weeksOfMonth(period).map((w) => {
+  const weeks: FinanceWeek[] = (range ? rangeChunks(range.from, range.to) : weeksOfMonth(period)).map((w) => {
     const inW = (d: string) => d >= w.from && d <= w.to;
     return {
       label: w.label,
@@ -419,12 +460,12 @@ export function buildFinanceAnalytics(input: {
     debtorMap.set(key, row);
   }
 
-  const inPeriod = sales.filter((o) => monthOf(day(o.createdAt)) === period);
+  const inPeriod = sales.filter((o) => slotOf(day(o.createdAt)) === "cur");
   return {
     period,
     prevPeriod,
-    current: month(period),
-    previous: month(prevPeriod),
+    current: month("cur"),
+    previous: month("prev"),
     debt: {
       total: debtors.reduce((s, o) => s + debtOf(o), 0),
       overdue: debtors.filter(isOverdue).reduce((s, o) => s + debtOf(o), 0),
@@ -449,4 +490,42 @@ export function buildFinanceAnalytics(input: {
     overpaid: sales.reduce((s, o) => s + Math.max(0, o.paidAmount - amountOf(o)), 0),
     invoiceMarked: inPeriod.filter((o) => o.invoiceSentAt).length,
   };
+}
+
+/**
+ * «Главное за период» по деньгам («Цифры за период → Деньги», 02.12.2026): только то, что видно из цифр и на что можно
+ * повлиять. Сначала то, что требует решения. Долг — сейчас и по всей базе, остальное — за выбранный отрезок.
+ */
+export function moneyInsights(a: FinanceAnalytics): { level: "good" | "warn" | "bad" | "info"; text: string }[] {
+  const out: { level: "good" | "warn" | "bad" | "info"; text: string }[] = [];
+  const m = (n: number) => `${Math.round(n).toLocaleString("ru-RU")} ₸`;
+  const pc = (x: number, y: number) => (y > 0 ? Math.round((x / y) * 100) : 0);
+  const c = a.current;
+  const p = a.previous;
+  if (a.debt.total > 0) {
+    const share = pc(a.debt.overdue, a.debt.total);
+    if (share >= 30) out.push({ level: share >= 50 ? "bad" : "warn", text: `Просрочено ${m(a.debt.overdue)} — это ${share} % всего долга (${m(a.debt.total)}).` });
+    const top = a.debtors[0] && [...a.debtors].sort((x, y) => y.debt - x.debt)[0];
+    if (top && pc(top.debt, a.debt.total) >= 30) out.push({ level: "warn", text: `${top.name} держит ${pc(top.debt, a.debt.total)} % всего долга: ${m(top.debt)}.` });
+  }
+  if (a.debt.brokenPromises > 0) out.push({ level: "bad", text: `Обещали заплатить и не заплатили: заявок ${a.debt.brokenPromises} на ${m(a.debt.brokenAmount)}.` });
+  if (a.debt.shippedUnpaid > 0) out.push({ level: "warn", text: `Цветок уже у клиентов, а денег нет: ${m(a.debt.shippedUnpaid)}.` });
+  if (p.cashIn > 0 && c.cashIn > 0) {
+    const d = Math.round(((c.cashIn - p.cashIn) / p.cashIn) * 100);
+    if (d <= -15) out.push({ level: "warn", text: `Поступило на ${-d} % меньше, чем за такой же срок перед этим: ${m(c.cashIn)} против ${m(p.cashIn)}.` });
+    else if (d >= 15) out.push({ level: "good", text: `Поступило на ${d} % больше, чем за такой же срок перед этим: ${m(c.cashIn)} против ${m(p.cashIn)}.` });
+  }
+  if (c.billed > 0) {
+    const got = pc(c.collected, c.billed);
+    out.push({ level: got >= 85 ? "good" : "info", text: `По счетам периода собрано ${got} %: ${m(c.collected)} из ${m(c.billed)}.` });
+  }
+  // Менеджер, у которого по счетам периода собрано заметно хуже общего (и счетов не на копейки).
+  if (c.billed > 0) {
+    const all = pc(c.collected, c.billed);
+    const weak = a.byManager.filter((r) => r.billed >= c.billed * 0.1 && r.collectedPercent !== null && r.collectedPercent < all - 20).sort((x, y) => (x.collectedPercent ?? 0) - (y.collectedPercent ?? 0))[0];
+    if (weak) out.push({ level: "warn", text: `${weak.label}: по счетам периода собрано ${Math.round(weak.collectedPercent ?? 0)} % при ${all} % в целом.` });
+  }
+  if (c.daysToPay !== null && c.closedOrders >= 5) out.push({ level: "info", text: `Обычный срок оплаты: ${Math.round(c.daysToPay)} дн. после доставки${c.prepaidOrders > 0 ? `; до доставки оплачено ${pc(c.prepaidOrders, c.closedOrders)} % заявок` : ""}.` });
+  if (a.overpaid > 0) out.push({ level: "info", text: `Переплата по всей базе: ${m(a.overpaid)}.` });
+  return out;
 }

@@ -3,7 +3,7 @@
  * базе с известными числами.
  * Запуск: npx tsx scripts/check-finance-analytics.ts
  */
-import { buildFinanceAnalytics } from "../src/lib/financeAnalytics";
+import { buildFinanceAnalytics, moneyInsights, rangeChunks } from "../src/lib/financeAnalytics";
 import type { OrderWithItems, Payment } from "../src/lib/types";
 
 let failed = 0;
@@ -138,6 +138,24 @@ check("отметка «счёт отправлен»", a.invoiceMarked, 1);
 
 const empty = buildFinanceAnalytics({ orders: [], payments: [], nameByEmail: names, period: "2026-09", today: "2026-09-24" });
 check("пустая база: без деления на ноль", [empty.current.billed, empty.current.daysToPay, empty.debt.total, empty.byManager.length], [0, null, 0, 0]);
+
+// --- Произвольный период («Цифры за период → Деньги», 02.12.2026) ----------------------------------------------
+console.log("\n— Произвольный период —");
+const wholeMonth = buildFinanceAnalytics({ orders, payments, nameByEmail: names, period: "2026-09", today: "2026-09-24", range: { from: "2026-09-01", to: "2026-09-30", prevFrom: "2026-08-02", prevTo: "2026-08-31" } });
+check("период = месяц: те же цифры, что у месячного расчёта", [wholeMonth.current.billed, wholeMonth.current.cashIn, wholeMonth.current.collected, wholeMonth.current.orders], [a.current.billed, a.current.cashIn, a.current.collected, a.current.orders]);
+check("прошлый отрезок — 30 дней перед периодом (августовская заявка в нём)", wholeMonth.previous.billed, 30000);
+check("долг от периода не зависит", [wholeMonth.debt.total, wholeMonth.debt.overdue], [a.debt.total, a.debt.overdue]);
+const firstWeek = buildFinanceAnalytics({ orders, payments, nameByEmail: names, period: "2026-09", today: "2026-09-24", range: { from: "2026-09-01", to: "2026-09-07", prevFrom: "2026-08-25", prevTo: "2026-08-31" } });
+check("неделя 1–7 сентября: выставлена одна заявка, поступило по двум", [firstWeek.current.billed, firstWeek.current.orders, firstWeek.current.cashIn], [20000, 1, 50000]);
+check("разрез по менеджерам считает только период", firstWeek.byManager.find((r) => r.key === "m1@x")?.billed, 20000);
+check("отрезки недели — один", firstWeek.weeks.map((w) => w.label), ["01.09–07.09"]);
+check("отрезки: до пяти недель — по семь дней", rangeChunks("2026-09-01", "2026-09-17").map((w) => w.label), ["01.09–07.09", "08.09–14.09", "15.09–17.09"]);
+check("отрезки: дольше — по месяцам, края обрезаны", rangeChunks("2026-09-15", "2026-11-10").map((w) => [w.label, w.from, w.to]), [["сентябрь", "2026-09-15", "2026-09-30"], ["октябрь", "2026-10-01", "2026-10-31"], ["ноябрь", "2026-11-01", "2026-11-10"]]);
+check("отрезки: перевёрнутый период — пусто", rangeChunks("2026-09-10", "2026-09-01"), []);
+const ins = moneyInsights(a).map((x) => x.text);
+check("главное: сорванное обещание названо", ins.some((t) => t.startsWith("Обещали заплатить и не заплатили")), true);
+check("главное: собираемость периода названа", ins.some((t) => t.startsWith("По счетам периода собрано")), true);
+check("главное: пустая база — без строк и без падения", moneyInsights(empty), []);
 
 console.log(failed === 0 ? "\nВсе проверки прошли." : `\nПровалено: ${failed}`);
 process.exit(failed === 0 ? 0 : 1);
