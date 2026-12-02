@@ -648,6 +648,26 @@ UI UX Pro Max и попросил «предложить варианты улу
 - проверочная копия (`scripts/ui-demo/patch.py`) с этого дня помнит и одиночные записи (`appendRow`, `updateRow`):
   без этого отметку в настройках на копии было не проверить.
 
+**«Клиенты → Люди»: один список людей и одна сводка на обеих карточках** (02.12.2026, вторая часть того же
+переосмысления; владелец: «Делай.»). «База», список клиентов и «Постоянники» отвечали на один вопрос «кто у меня есть»
+тремя вкладками. Теперь вкладка «Люди» (`/clients/people`; менеджер, РОП, админ, Земфира), проверка — `check-people`:
+
+- **список** — те же люди и те же семь групп, что считает `classifyBase` (новых правил «кто есть кто» нет): поиск одним
+  полем (`matchesPerson` в `src/lib/peopleSearch.ts`: имя, город, менеджер — все слова; запрос из цифр — по номеру, с
+  любым началом), плитки групп, причины группы, у владельца и РОПа чипы менеджеров, «По состоянию» свёрнуто. Строка
+  ведёт в карточку клиента, если она есть, иначе в карточку лида (у Земфиры всегда в лид). Отбор живёт в адресе
+  (`q, m, cls, p, why`);
+- **«Раздача»** (`/clients/base`, вид вкладки «Люди», только владелец и РОП): «Переносы на подтверждение», «Раздать»,
+  «Чьи люди». Остальных и любые старые ссылки с отбором (`?p=`, `?m=`) страница переадресует в «Люди» с теми же
+  параметрами;
+- **сводка `PersonBrief`** (`src/lib/personBrief.ts`, `src/components/PersonBrief.tsx`) стоит сверху И на карточке
+  клиента, И на карточке лида: группа и причина, состояние, кто ведёт, что делать, что написал и ждёт ответа, привычка
+  постоянника, совет ИИ, ссылка на вторую карточку этого же человека. Карточек по-прежнему ДВЕ (клиент и лид): слить их
+  в одну страницу значило бы переписать заявки, оплаты и касания разом; сводка даёт один ответ «кто это и что делать» в
+  обоих местах. Сводка не обязана загрузиться: сбой чтения даёт `null`, карточка открывается без неё;
+- **виды вкладки «Люди»**: Люди, Раздача (владелец, РОП), Постоянники, Карточки (прежний список `/clients`), Аналитика.
+  Вкладка горит и на карточке клиента (`activeSub` учитывает `match` вкладки). Пунктов меню у владельца 48, у РОПа 32.
+
 **Меньше пунктов меню: парные страницы — виды одной вкладки** (12.11.2026, владелец: «CRM перегружена — уменьши шум…
 давай за всё берись»). Вкладка раздела может содержать `views` (`src/lib/sectionViews.ts`: `tabOfViews`, `viewsFor`):
 в меню — один пункт, под шапкой страницы — переключатель (`SectionViews`, его рисует сам `PageHeader` по `tabs`).
@@ -4442,7 +4462,7 @@ src/
 `check-payment-stage`, `check-order-delete`, `check-action-refusals`, `check-sheet-cell`,
 `check-auth-role`, `check-cash-by-flower`, `check-payments`, `check-writeoff-bulk`,
 `check-integrity`, `check-order-stage`, `check-plan-overview`, `check-order-return`,
-`check-price-groups`, `check-client-analytics`, `check-stock-analytics`, `check-finance-analytics`, `check-leads`, `check-kaspi`, `check-payment-status`, `check-talks`, `check-calls`, `check-broadcasts`, `check-point`, `check-wa-automation`, `check-flower-sales`, `check-period-nav`, `check-bot-order`, `check-phone`, `check-bot-photos`, `check-office`, `check-batch-fix`, `check-bot-turn`, `check-wa-lines`, `check-auto-broadcast`, `check-staff-command`, `check-leads-bulk`, `check-payroll`, `check-payroll-work`, `check-greenhouse`, `check-intake`, `check-pickup`, `check-palette`, `check-form-feedback`, `check-today-queue`.
+`check-price-groups`, `check-client-analytics`, `check-stock-analytics`, `check-finance-analytics`, `check-leads`, `check-kaspi`, `check-payment-status`, `check-talks`, `check-calls`, `check-broadcasts`, `check-point`, `check-wa-automation`, `check-flower-sales`, `check-period-nav`, `check-bot-order`, `check-phone`, `check-bot-photos`, `check-office`, `check-batch-fix`, `check-bot-turn`, `check-wa-lines`, `check-auto-broadcast`, `check-staff-command`, `check-leads-bulk`, `check-payroll`, `check-payroll-work`, `check-greenhouse`, `check-intake`, `check-pickup`, `check-palette`, `check-form-feedback`, `check-today-queue`, `check-people`.
 
 - `check-planning` — роли РОПа и агронома, изоляция производств, упсерт без дублей, выход высшей;
 - `check-balance` — блоки направлений и целочисленное распределение остатка;

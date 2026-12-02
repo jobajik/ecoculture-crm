@@ -159,7 +159,7 @@ export async function assignPoolTalkers(options: { send?: boolean } = {}): Promi
     const e = p.entry;
     // Человек и так пишет на номер этого менеджера — сообщать «вам передан» незачем, он его уже видит.
     if (base.lineOwner.get(e.lastInLine) === p.to) continue;
-    const chat = waPhone(e.phone) ? `${SITE()}/clients/chats?line=${encodeURIComponent(e.lastInLine)}&phone=${waPhone(e.phone)}` : `${SITE()}/clients/base`;
+    const chat = waPhone(e.phone) ? `${SITE()}/clients/chats?line=${encodeURIComponent(e.lastInLine)}&phone=${waPhone(e.phone)}` : `${SITE()}/clients/today`;
     const text = [
       `*Вам передан человек из общей базы:* ${e.name || "без имени"}${e.city ? `, ${e.city}` : ""}.`,
       `Он написал на ${base.lineName(e.lastInLine) === "основной" ? "основной номер" : `номер: ${base.lineName(e.lastInLine)}`}${e.lastInText ? `: «${e.lastInText.slice(0, 160)}»` : ""}.`,

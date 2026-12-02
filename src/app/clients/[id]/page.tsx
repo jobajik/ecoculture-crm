@@ -30,6 +30,8 @@ import { canCreateClientOrder, canRepeatFrom, newClientOrderHref } from "@/lib/r
 import { dueDateOf } from "@/lib/debtReminder";
 import KpiTile from "@/components/KpiTile";
 import { cityScopeOf, clientInScope } from "@/lib/cityScope";
+import { loadPersonBrief } from "@/lib/personBrief";
+import PersonBrief from "@/components/PersonBrief";
 
 export const dynamic = "force-dynamic";
 
@@ -69,6 +71,10 @@ export default async function ClientDetailPage({
   if (!shop && isRetailRole(role) && client.managerEmail !== (session?.user?.email ?? "").toLowerCase()) {
     notFound();
   }
+
+  // «Кто это и что делать» (02.12.2026): группа, причина, привычка, совет ИИ — те же факты, что в «Людях». Читает базу
+  // одним пакетом, и заявки, клиенты и переписка ниже берутся уже из памяти. Нашему магазину и рознице сводка не нужна.
+  const brief = shop || isRetailRole(role) ? null : await loadPersonBrief({ clientId: client.clientId });
 
   // Все вкладки карточки — одним чтением (грабли 1.17): заявки, клиенты, платежи, счета Kaspi, переписка.
   await prefetchTables([
@@ -235,6 +241,14 @@ export default async function ClientDetailPage({
           </>
         }
       />
+
+      {brief && !editing && (
+        <PersonBrief
+          brief={brief}
+          showOwner={role === ROLES.ADMIN || role === ROLES.SALES_HEAD}
+          other={brief.leadId ? { href: `/clients/leads/${brief.leadId}`, label: "Касания и разбор переписки" } : undefined}
+        />
+      )}
 
       {row && !editing && !shop && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-5">
