@@ -6,6 +6,7 @@ import { addDaysToKey } from "./dayKey";
 import type { NudgeOffer } from "./botNudge";
 import type { PushLine } from "./salesPush";
 import type { Lead, LeadAnalysis, WaMessage } from "./types";
+import type { BasePriority } from "./basePriority";
 
 // ---------------------------------------------------------------------------
 // Автопилот рассылок (17.10.2026). Владелец: «Почему ты не делаешь рассылки автоматом сам? Почему надо
@@ -278,13 +279,40 @@ export interface ExclusionContext {
   optedOut: Set<string>;
   facts: Map<string, ChatFacts>;
   sent: Map<string, SentFacts>;
+  /**
+   * Группа человека в базе («Клиенты → Люди», `basePriority.ts`) по номеру. «Мёртвым» автопилот не пишет вовсе, а
+   * внутри правила первыми идут «Вернуть» и «Горячие». Группы нет (базу не удалось посчитать, номер в неё не вошёл) —
+   * запрета тоже нет: «не знаю» не значит «мёртвый» (грабли 1.14).
+   */
+  priority?: Map<string, { group: BasePriority; why: string }>;
+  /** Сюда складываются номера, пропущенные как «мёртвые», — чтобы план назвал число людей, а не число проверок. */
+  deadSkipped?: Set<string>;
 }
+
+/** Причина пропуска «человек в группе „Мёртвые“» начинается с этих слов — по ним план считает, скольким не написали. */
+export const DEAD_SKIP = "в «Мёртвых»";
+
+/**
+ * В каком порядке автопилот тратит дневной предел (02.12.2026, владелец: «мёртвым не пишем, „Вернуть“ и „Горячие“
+ * идут первыми»): покупал и перестал → разговор идёт → отвечал и затих → покупает → ещё не отвечал → холодный архив.
+ * Человек без группы стоит между «Разбудить» и архивом.
+ */
+const SEND_RANK: Record<BasePriority, number> = { back: 0, hot: 1, press: 2, buy: 3, wake: 4, archive: 6, dead: 9 };
+export const sendRank = (key: string, ctx: Pick<ExclusionContext, "priority">): number => {
+  const g = ctx.priority?.get(key)?.group;
+  return g ? SEND_RANK[g] : 5;
+};
 
 /** Общие запреты для всех правил. Пусто — можно. */
 export function commonExclusion(key: string, ctx: ExclusionContext, recentBroadcastDays = RECENT_BROADCAST_DAYS): string {
   if (!key) return "нет мобильного";
   if (ctx.staff.has(key)) return "сотрудник";
   if (ctx.optedOut.has(key)) return "отписался";
+  const p = ctx.priority?.get(key);
+  if (p?.group === "dead") {
+    ctx.deadSkipped?.add(key);
+    return `${DEAD_SKIP}: ${p.why}`;
+  }
   const f = ctx.facts.get(key);
   if (f && hoursSince(f.lastAt, ctx.now) < CHAT_QUIET_HOURS) return "переписка меньше суток назад";
   const s = ctx.sent.get(key);
@@ -326,7 +354,8 @@ export function pickLeadReminders(input: {
   const perLine = new Map<string, number>();
   const due = input.leads
     .filter((l) => !isClosedStage(cleanStage(l.stage)) && !l.clientId && l.nextTouchAt && l.nextTouchAt.slice(0, 10) <= today)
-    .sort((a, b) => a.nextTouchAt.localeCompare(b.nextTouchAt));
+    // Сначала «Вернуть» и «Горячие» (предел на номер — 30 в день), внутри группы — у кого касание просрочено дольше.
+    .sort((a, b) => sendRank(phoneKey(waPhone(a.phone)), ctx) - sendRank(phoneKey(waPhone(b.phone)), ctx) || a.nextTouchAt.localeCompare(b.nextTouchAt));
   for (const lead of due) {
     const phone = waPhone(lead.phone);
     const key = phoneKey(phone);
@@ -557,11 +586,19 @@ export const INTRO_OLD_ORDER_DAYS = 60;
  */
 export function pickPoolLeads<T extends Pick<Lead, "leadId" | "phone" | "managerEmail" | "stage" | "clientId" | "pastOrders" | "createdAt" | "handedOverAt">>(
   leads: T[],
-  hasChat: (phoneKey: string) => boolean
+  hasChat: (phoneKey: string) => boolean,
+  /** Порядок по группе базы (`sendRank`): свежие и «сезонные» обращения раньше холодного архива. Нет — как раньше. */
+  rank: (phoneKey: string) => number = () => 0
 ): T[] {
   return leads
     .filter((l) => !(l.managerEmail || "").trim() && !l.clientId && !l.handedOverAt && cleanStage(l.stage) === "new" && !!waPhone(l.phone) && !hasChat(phoneKey(waPhone(l.phone))))
-    .sort((a, b) => (b.pastOrders || 0) - (a.pastOrders || 0) || (a.createdAt || "").localeCompare(b.createdAt || "") || a.leadId.localeCompare(b.leadId));
+    .sort(
+      (a, b) =>
+        (b.pastOrders || 0) - (a.pastOrders || 0) ||
+        rank(phoneKey(waPhone(a.phone))) - rank(phoneKey(waPhone(b.phone))) ||
+        (a.createdAt || "").localeCompare(b.createdAt || "") ||
+        a.leadId.localeCompare(b.leadId)
+    );
 }
 
 /** Кому знакомство: карточка без заказов или с одним заказом, и тот давно. */
@@ -625,7 +662,7 @@ export interface PlanPart {
   sample: string;
 }
 
-export function planMessageText(input: { parts: PlanPart[]; activateAt: string; link: string; waiting: number }): string {
+export function planMessageText(input: { parts: PlanPart[]; activateAt: string; link: string; waiting: number; dead?: number }): string {
   const total = input.parts.reduce((s, p) => s + p.count, 0);
   const t = almatyParts(new Date(input.activateAt));
   const at = `${String(t.hour).padStart(2, "0")}:${String(t.minutes % 60).padStart(2, "0")}`;
@@ -638,6 +675,7 @@ export function planMessageText(input: { parts: PlanPart[]; activateAt: string; 
     lines.push("", "Это черновик: перед отправкой ИИ переписывает его каждому своими словами. Позиции и цены — те же, остатки цифрой не называет.");
   }
   if (input.waiting > 0) lines.push("", `Ещё ${input.waiting} лид(ов) ждут живого ответа — им автопилот не пишет.`);
+  if ((input.dead ?? 0) > 0) lines.push("", `Из группы «Мёртвые» пропущено: ${input.dead} — им автопилот не пишет.`);
   lines.push("", `Все тексты: ${input.link}`, "Не отправлять сегодня — ответьте *ОТМЕНА*.");
   return lines.join("\n");
 }

@@ -25,7 +25,7 @@ import { FormDone } from "@/components/FormDone";
 type Row = Pick<
   AudienceRow,
   "kind" | "refId" | "name" | "contactPerson" | "city" | "managerEmail" | "clientType" | "stage" | "campaign" | "segment" | "daysSinceOrder" | "flowers" | "waPhone" | "excluded"
->;
+> & { dead?: string };
 
 const ORDER_FILTERS = [
   { key: "", label: "любые" },
@@ -93,6 +93,7 @@ export default function BroadcastComposer({
   const [page, setPage] = useState(0);
   const [line, setLine] = useState("");
   const [onlyTalkers, setOnlyTalkers] = useState(true);
+  const [skipDead, setSkipDead] = useState(true);
   const talkers = useMemo(() => new Set(lines.find((l) => l.code === line)?.talkers ?? []), [lines, line]);
 
   const [title, setTitle] = useState("");
@@ -130,11 +131,14 @@ export default function BroadcastComposer({
   }, [rows, useClients, useLeads, city, manager, clientType, orders, bought, stage, campaign, segment, search, line, onlyTalkers, talkers]);
 
   const key = (r: Row) => `${r.kind}:${r.refId}`;
-  const sendable = filtered.filter((r) => !r.excluded);
+  // Почему человек не получит: общие причины, а при включённой галочке — ещё и группа «Мёртвые».
+  const why = (r: Row) => r.excluded || (skipDead && r.dead ? `в «Мёртвых»: ${r.dead}` : "");
+  const deadCount = filtered.filter((r) => !r.excluded && r.dead).length;
+  const sendable = filtered.filter((r) => !why(r));
   const chosen = sendable.filter((r) => !unchecked.has(key(r)));
   const excludedCount = filtered.length - sendable.length;
   // Сначала те, кому уйдёт, — исключённые (нет мобильного, повтор) ниже.
-  const ordered = useMemo(() => [...filtered].sort((a, b) => Number(!!a.excluded) - Number(!!b.excluded)), [filtered]);
+  const ordered = useMemo(() => [...filtered].sort((a, b) => Number(!!why(a)) - Number(!!why(b))), [filtered, skipDead]);
   useEffect(() => setPage(0), [filtered]);
   const shown = pageSlice(ordered, page);
   const managerName = new Map([...Object.entries(names), ...managers.map((m) => [m.email, m.name] as [string, string])]);
@@ -228,6 +232,7 @@ export default function BroadcastComposer({
             audience: line ? `${audience}${audience ? " · " : ""}с номера: ${lines.find((l) => l.code === line)?.label ?? line}` : audience,
             refs: chosen.map((c) => ({ kind: c.kind, refId: c.refId })),
             line,
+            skipDead,
           })
         );
         router.push(`/clients/broadcasts/${r.broadcastId}`);
@@ -359,7 +364,17 @@ export default function BroadcastComposer({
 
         <div className="text-sm px-4 sm:px-5 py-3 border-b border-line-hairline bg-surface-plane/60">
           <b className="text-lg font-display">{chosen.length}</b> получат сообщение
-          {excludedCount > 0 && <span className="text-ink-muted"> · не пойдёт {excludedCount} (нет мобильного, отписались, повтор номера)</span>}
+          {excludedCount > 0 && (
+            <span className="text-ink-muted">
+              {" "}· не пойдёт {excludedCount} (нет мобильного, отписались, повтор номера{skipDead && deadCount > 0 ? ", «мёртвые»" : ""})
+            </span>
+          )}
+          {deadCount > 0 && (
+            <label className="ml-3 inline-flex items-center gap-1.5 text-ink-muted">
+              <input type="checkbox" checked={skipDead} onChange={(e) => setSkipDead(e.target.checked)} />
+              не писать «мёртвым» ({deadCount})
+            </label>
+          )}
           {sendable.length > 0 && (
             <span className="ml-2 space-x-2">
               <button type="button" className="text-accent hover:underline" onClick={() => setUnchecked(new Set())}>
@@ -381,9 +396,9 @@ export default function BroadcastComposer({
             <table className="w-full text-sm">
               <tbody>
                 {shown.map((r) => (
-                  <tr key={key(r)} className={clsx("border-b border-line-hairline last:border-0", r.excluded && "text-ink-muted")}>
+                  <tr key={key(r)} className={clsx("border-b border-line-hairline last:border-0", why(r) && "text-ink-muted")}>
                     <td className="w-10 pl-4 pr-2 py-1.5">
-                      <input type="checkbox" disabled={!!r.excluded} checked={!r.excluded && !unchecked.has(key(r))} onChange={() => toggle(r)} />
+                      <input type="checkbox" disabled={!!why(r)} checked={!why(r) && !unchecked.has(key(r))} onChange={() => toggle(r)} />
                     </td>
                     <td className="px-2 py-1.5">
                       <div className="truncate max-w-[260px]">{r.name || "Без имени"}</div>
@@ -394,7 +409,7 @@ export default function BroadcastComposer({
                       </div>
                     </td>
                     <td className="pl-2 pr-4 py-1.5 text-right tabular-nums whitespace-nowrap">
-                      {r.excluded ? <span className="text-xs">{r.excluded}</span> : `+${r.waPhone}`}
+                      {why(r) ? <span className="text-xs">{why(r)}</span> : `+${r.waPhone}`}
                     </td>
                   </tr>
                 ))}

@@ -41,6 +41,7 @@ import type { AppUser } from "./types";
 import { HABIT_AUTO, habitRecipientsFor, habitTitle, loadHabitContext, lastOrderDay, computeHabits, type HabitRow } from "./clientHabitsRunner";
 import { MIN_SEND_GAP_DAYS, type HabitOffer } from "./clientHabits";
 import { updateRows, SHEET_TABS as TABS } from "./sheets";
+import { loadBase } from "./baseRunner";
 
 // Рассылка по просьбе менеджера — правила в `staffBroadcast.ts`.
 
@@ -176,7 +177,10 @@ export async function planStaffBroadcast(
   }
   const autoOf = new Map(broadcasts.map((b) => [b.broadcastId, b.auto]));
   const staffKeys = await ourPhoneKeys(map);
-  const exclusion: ExclusionContext = { now: new Date(), staff: staffKeys, optedOut, facts, sent: sentFacts(recipients, autoOf) };
+  // Группы базы: «мёртвым» рассылка по просьбе менеджера тоже не идёт (номера, названные списком, — идут: это решение человека).
+  const base = await loadBase().catch(() => null);
+  const priority = new Map((base?.entries ?? []).map((e) => [e.key, { group: e.priority, why: e.priorityWhy }]));
+  const exclusion: ExclusionContext = { now: new Date(), staff: staffKeys, optedOut, facts, sent: sentFacts(recipients, autoOf), priority };
   const listed = listedPhones.length > 0;
   let asked = broadcastCount(command.count);
   let take: Array<ContactCandidate | ListedCandidate>;

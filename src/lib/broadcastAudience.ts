@@ -5,6 +5,8 @@ import { optedOutKeys } from "./repo/broadcasts";
 import { prefetchTables, SHEET_TABS } from "./sheets";
 import { ORDER_STATUSES, baseFlowerType } from "./constants";
 import { isNotASale } from "./orderKind";
+import { loadBase } from "./baseRunner";
+import { phoneKey } from "./leads";
 import { prepareAudience, type AudienceCandidate, type AudienceRow } from "./broadcast";
 
 /**
@@ -13,7 +15,7 @@ import { prepareAudience, type AudienceCandidate, type AudienceRow } from "./bro
  * Читается сервером — и для экрана выбора, и заново при создании рассылки:
  * номера из браузера не принимаются (грабли 1.11).
  */
-export async function loadAudience(options: { withOrders?: boolean } = {}): Promise<AudienceRow[]> {
+export async function loadAudience(options: { withOrders?: boolean; withPriority?: boolean } = {}): Promise<AudienceRow[]> {
   await prefetchTables([
     SHEET_TABS.CLIENTS,
     SHEET_TABS.LEADS,
@@ -79,5 +81,14 @@ export async function loadAudience(options: { withOrders?: boolean } = {}): Prom
         flowers: [],
       })),
   ];
-  return prepareAudience(candidates, optedOut);
+  const rows = prepareAudience(candidates, optedOut);
+  if (!options.withPriority) return rows;
+  // Группы базы («Клиенты → Люди»): кто в «Мёртвых» и почему. База не посчиталась — отметок нет, рассылка идёт как раньше.
+  const base = await loadBase().catch(() => null);
+  if (!base) return rows;
+  const dead = new Map(base.entries.filter((e) => e.priority === "dead").map((e) => [e.key, e.priorityWhy]));
+  return rows.map((r) => {
+    const why = r.waPhone ? dead.get(phoneKey(r.waPhone)) : undefined;
+    return why ? { ...r, dead: why } : r;
+  });
 }
