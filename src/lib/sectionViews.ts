@@ -21,6 +21,8 @@ export interface SectionTab {
   match?: string[];
   /** Взгляды внутри вкладки — переключатель вверху страницы. Один вид — переключателя нет. */
   views?: SectionView[];
+  /** Вкладка горит только на своих адресах, а страницы глубже (`<адрес>/<что-то>`) ей не принадлежат. */
+  exact?: boolean;
 }
 
 const pathOf = (href: string) => href.split("?")[0];

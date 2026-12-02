@@ -107,7 +107,7 @@ export default async function BotPage() {
   return (
     <div>
       <PageHeader
-        area="leads"
+        area="clients"
         title="Бот WhatsApp"
         tabs={clientsTabsFor(undefined, role)}
         actions={

@@ -51,7 +51,7 @@ export default async function BroadcastsPage() {
   return (
     <div>
       <PageHeader
-        area="leads"
+        area="clients"
         title="Рассылки WhatsApp"
         tabs={clientsTabsFor(undefined, role)}
         actions={

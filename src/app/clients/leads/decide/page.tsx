@@ -1,3 +1,4 @@
+import { ArchiveNote } from "@/components/ArchiveNote";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
@@ -84,6 +85,7 @@ export default async function LeadDecisionsPage({ searchParams }: { searchParams
         subtitle={role === ROLES.LEADGEN ? "Лиды с рекламы: что ИИ советует сделать с каждым" : "Лиды с перепиской в WhatsApp: что ИИ советует сделать с каждым"}
         tabs={clientsTabsFor(undefined, role, city)}
       />
+      <ArchiveNote role={role} />
       {manage && managerOptions.length > 0 && (
         <div className="flex gap-2 overflow-x-auto scroll-x-hidden lg:flex-wrap -mx-1 px-1 mb-5">
           {[{ email: "", name: "Все менеджеры" }, ...managerOptions].map((o) => (

@@ -90,7 +90,7 @@ export default async function AutoBroadcastsPage() {
   return (
     <div>
       <PageHeader
-        area="leads"
+        area="clients"
         title="Автопилот рассылок"
         tabs={clientsTabsFor(undefined, role)}
         actions={
