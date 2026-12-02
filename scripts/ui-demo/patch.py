@@ -54,7 +54,28 @@ function demoClient(): sheets_v4.Sheets {
       values: {
         get: async ({ range }: { range: string }) => ({ data: { values: demoData![tabOf(range)] ?? [] } }),
         batchGet: async ({ ranges }: { ranges: string[] }) => ({ data: { valueRanges: ranges.map((r) => ({ values: demoData![tabOf(r)] ?? [] })) } }),
-        append: ok, update: ok, batchUpdate: ok, clear: ok,
+        // Одиночные записи (`appendRow`, `updateRow` — так пишутся настройки) копия тоже помнит (02.12.2026): без этого
+        // отметку «сделано сегодня» на копии было не проверить.
+        append: async ({ range, requestBody }: { range: string; requestBody: { values?: unknown[][] } }) => {
+          const rows = (demoData![tabOf(range)] ??= []);
+          for (const row of requestBody.values ?? []) rows.push(row.map((v) => (v === null || v === undefined ? "" : String(v))));
+          return { data: {} };
+        },
+        update: async ({ range, requestBody }: { range: string; requestBody: { values?: unknown[][] } }) => {
+          const m = /!([A-Z]+)(\d+)/.exec(range);
+          if (!m) return { data: {} };
+          const col = m[1].split("").reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1;
+          const rows = (demoData![tabOf(range)] ??= []);
+          (requestBody.values ?? []).forEach((row, i) => {
+            const target = (rows[Number(m[2]) - 1 + i] ??= []);
+            row.forEach((v, j) => {
+              while (target.length < col + j) target.push("");
+              target[col + j] = v === null || v === undefined ? "" : String(v);
+            });
+          });
+          return { data: {} };
+        },
+        batchUpdate: ok, clear: ok,
       },
     },
   } as unknown as sheets_v4.Sheets;

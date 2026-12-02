@@ -33,9 +33,13 @@ export function clientsTabsFor(period?: string, role?: string | null, city = fal
   ]).map((t) => (t.views ? t : { ...t, label: t.href === "/clients/chats" ? "Переписки" : "Разговоры" }));
   // «База» (26.11.2026): кто есть кто и что сделать сегодня — первая вкладка раздела у владельца, РОПа и менеджеров.
   const base: SectionTab[] = manage || role === "manager" || leadgen ? [{ href: "/clients/base", label: "База", match: ["/clients/base"] }] : [];
+  // «Сегодня» (02.12.2026): одна очередь дел на день — ответить, постоянники, вернуть, дожать — с перепиской рядом.
+  // Первая вкладка раздела у тех, кто ведёт клиентов; у Земфиры — после её лидов.
+  const today: SectionTab[] = manage || role === "manager" || leadgen ? [{ href: "/clients/today", label: "Сегодня", match: ["/clients/today"] }] : [];
   // Земфира: свои лиды, итог по ним и переписка — больше ей в разделе ничего не нужно.
-  if (leadgen) return [...leads, ...base, ...talk];
+  if (leadgen) return [...leads, ...today, ...base, ...talk];
   return [
+    ...today,
     ...base,
     ...tabOfViews("Клиенты", [
       { href: "/clients", label: "Список" },

@@ -87,11 +87,9 @@ async function loadSaved(): Promise<Map<string, { rowNumber: number; lastSentAt:
   return out;
 }
 
-export async function computeHabits(today = localDayKey()): Promise<HabitRow[]> {
-  await prefetchTables([SHEET_TABS.ORDERS, SHEET_TABS.ORDER_ITEMS, SHEET_TABS.CLIENTS, SHEET_TABS.USERS]);
-  const [orders, users, saved] = await Promise.all([listOrdersWithItems(), listUsers(), loadSaved()]);
-  const managers = new Set(users.filter((u) => u.active && u.role === ROLES.MANAGER).map((u) => u.email));
-  const src: HabitOrder[] = orders
+/** Заявки, по которым считается привычка: продажи действующих менеджеров, без отменённых и «не продаж». */
+export function habitOrdersFrom(orders: Awaited<ReturnType<typeof listOrdersWithItems>>, managers: Set<string>): HabitOrder[] {
+  return orders
     .filter((o) => o.status !== ORDER_STATUSES.CANCELLED && !isNotASale(o) && managers.has(o.managerEmail))
     .map((o) => ({
       orderId: o.orderId,
@@ -103,6 +101,13 @@ export async function computeHabits(today = localDayKey()): Promise<HabitRow[]> 
       items: o.items.map((i) => ({ flowerType: i.flowerType, variety: i.variety, grade: i.grade, quantity: i.quantity, unitPrice: i.unitPrice })),
       totalAmount: o.totalAmount,
     }));
+}
+
+export async function computeHabits(today = localDayKey()): Promise<HabitRow[]> {
+  await prefetchTables([SHEET_TABS.ORDERS, SHEET_TABS.ORDER_ITEMS, SHEET_TABS.CLIENTS, SHEET_TABS.USERS]);
+  const [orders, users, saved] = await Promise.all([listOrdersWithItems(), listUsers(), loadSaved()]);
+  const managers = new Set(users.filter((u) => u.active && u.role === ROLES.MANAGER).map((u) => u.email));
+  const src = habitOrdersFrom(orders, managers);
   return buildHabits(src, today).map((h) => {
     const s = saved.get(h.clientId);
     return { ...h, lastSentAt: s?.lastSentAt ?? "", active: s?.active ?? true, rowNumber: s?.rowNumber };
