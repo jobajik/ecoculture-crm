@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { loadPersonBrief } from "@/lib/personBrief";
+import PersonBrief from "@/components/PersonBrief";
 import { notFound, redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -76,6 +78,8 @@ export default async function LeadPage({ params }: { params: { id: string } }) {
   const lead = leads.find((l) => l.leadId === params.id);
   // Чужой лид не открывается и по прямой ссылке (грабли 1.11).
   if (!lead || !canSeeLead(role, email, lead, scope)) notFound();
+  // «Кто это и что делать» — та же сводка, что на карточке клиента и в «Людях» (02.12.2026).
+  const brief = await loadPersonBrief({ leadId: lead.leadId });
 
   const nameByEmail = withBotName(new Map(users.map((u) => [u.email.toLowerCase(), u.name || u.email])));
   const history = touches
@@ -136,6 +140,14 @@ export default async function LeadPage({ params }: { params: { id: string } }) {
           </Link>
         }
       />
+
+      {brief && (
+        <PersonBrief
+          brief={brief}
+          showOwner={canManageLeads(role)}
+          other={brief.clientId && role !== ROLES.LEADGEN ? { href: `/clients/${brief.clientId}`, label: "Карточка клиента: заявки и деньги" } : undefined}
+        />
+      )}
 
       {/* Путь по стадиям: где лид сейчас. Отказ — отдельно, не шаг пути. */}
       <ol className="flex gap-1 overflow-x-auto text-xs mb-5" aria-label="Стадии">

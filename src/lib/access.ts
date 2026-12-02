@@ -99,6 +99,8 @@ export const ROLE_ACCESS: { prefix: string; roles: string[] }[] = [
   // «База» (26.11.2026) — кто есть кто и что с ним делать: владелец и РОП видят всех, менеджер и Земфира — своих
   // (решает страница). Выше общего «/clients»: Земфире карточки клиентов закрыты, а её люди в базе — нет.
   { prefix: "/clients/base", roles: ["manager", "sales_head", "admin", "leadgen"] },
+  // «Люди» (02.12.2026): общий список людей по группам. Те же, кому открыта «База».
+  { prefix: "/clients/people", roles: ["manager", "sales_head", "admin", "leadgen"] },
   // «Сегодня» (02.12.2026): очередь дел на день с перепиской рядом. Те же, кому открыта «База».
   { prefix: "/clients/today", roles: ["manager", "sales_head", "admin", "leadgen"] },
   // Переписки WhatsApp по номерам (16.10.2026): какой номер кому виден — `chatAccess.ts`.

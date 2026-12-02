@@ -31,23 +31,28 @@ export function clientsTabsFor(period?: string, role?: string | null, city = fal
     // Разбор переписки WhatsApp с лидами: оценка менеджеров, возражения, кто ждёт ответа.
     !leadgen && { href: "/clients/leads/talks", label: "Разбор разговоров" },
   ]).map((t) => (t.views ? t : { ...t, label: t.href === "/clients/chats" ? "Переписки" : "Разговоры" }));
-  // «База» (26.11.2026): кто есть кто и что сделать сегодня — первая вкладка раздела у владельца, РОПа и менеджеров.
-  const base: SectionTab[] = manage || role === "manager" || leadgen ? [{ href: "/clients/base", label: "База", match: ["/clients/base"] }] : [];
   // «Сегодня» (02.12.2026): одна очередь дел на день — ответить, постоянники, вернуть, дожать — с перепиской рядом.
   // Первая вкладка раздела у тех, кто ведёт клиентов; у Земфиры — после её лидов.
-  const today: SectionTab[] = manage || role === "manager" || leadgen ? [{ href: "/clients/today", label: "Сегодня", match: ["/clients/today"] }] : [];
-  // Земфира: свои лиды, итог по ним и переписка — больше ей в разделе ничего не нужно.
-  if (leadgen) return [...leads, ...today, ...base, ...talk];
+  const works = manage || role === "manager" || leadgen;
+  const today: SectionTab[] = works ? [{ href: "/clients/today", label: "Сегодня", match: ["/clients/today"] }] : [];
+  // «Люди» (02.12.2026) — один список вместо «Базы», «Клиентов» и «Постоянников»: покупатели, лиды и те, кто только
+  // писал нам, по группам приоритета. Прежние страницы стали видами этой вкладки: «Раздача» (бывшая «База» — переносы
+  // и раздача, только владелец и РОП), «Постоянники», «Карточки» (список карточек клиентов с цифрами) и «Аналитика».
+  // У ролей без «Людей» (розница, бухгалтер) вкладка называется по-прежнему «Клиенты».
+  const people = tabOfViews(works ? "Люди" : "Клиенты", [
+    works && { href: "/clients/people", label: "Люди" },
+    manage && { href: "/clients/base", label: "Раздача" },
+    // Постоянники (09.11.2026): кто заказывает регулярно и как идут напоминания от имени менеджеров; менеджер — своих.
+    (manage || role === "manager") && { href: "/clients/habits", label: "Постоянники" },
+    !leadgen && { href: "/clients", label: works ? "Карточки" : "Список" },
+    // Менеджеру города аналитика всей базы закрыта (`cityScope.ts`): его клиенты — список, его цифры — раздел города.
+    !leadgen && !city && { href: period ? `/clients/analytics?period=${period}` : "/clients/analytics", label: "Аналитика" },
+  ]);
+  // Земфира: свои лиды, очередь на день, её люди и переписка — больше ей в разделе ничего не нужно.
+  if (leadgen) return [...leads, ...today, ...people, ...talk];
   return [
     ...today,
-    ...base,
-    ...tabOfViews("Клиенты", [
-      { href: "/clients", label: "Список" },
-      // Менеджеру города аналитика всей базы закрыта (`cityScope.ts`): его клиенты — список, его цифры — раздел города.
-      !city && { href: period ? `/clients/analytics?period=${period}` : "/clients/analytics", label: "Аналитика" },
-    ]),
-    // Постоянники (09.11.2026): кто заказывает регулярно и как идут напоминания от имени менеджеров; менеджер — своих.
-    ...(manage || role === "manager" ? [{ href: "/clients/habits", label: "Постоянники", match: ["/clients/habits"] }] : []),
+    ...people,
     ...talk,
     ...leads,
     // Рассылки WhatsApp запускают только админ и РОП — остальным вкладка ни к чему.

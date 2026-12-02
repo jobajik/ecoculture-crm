@@ -174,7 +174,7 @@ export default async function TodayPage({ searchParams }: { searchParams?: { m?:
             <Hint>
               Очередь дел на день по вашим людям: сначала кто написал и ждёт ответа, потом постоянники, которым по их привычке пора
               заказать, потом кто покупал и перестал, и разговоры, где последнее слово за нами. Ответили или нажали «Сделано» —
-              человек уходит из очереди до завтра. Вся база и группы — во вкладке «База».
+              человек уходит из очереди до завтра. Все люди и группы — во вкладке «Люди».
             </Hint>
           </span>
         }
@@ -207,8 +207,8 @@ export default async function TodayPage({ searchParams }: { searchParams?: { m?:
       {items.length === 0 ? (
         <div className="card text-sm text-ink-secondary">
           {total === 0 ? "На сегодня дел в очереди нет: никто не ждёт ответа, постоянникам ещё не пора, возвращать и дожимать некого." : "В этой группе на сегодня пусто."}{" "}
-          <Link href="/clients/base" className="text-accent hover:underline">
-            Открыть базу
+          <Link href="/clients/people" className="text-accent hover:underline">
+            Открыть всех людей
           </Link>
         </div>
       ) : (
@@ -241,8 +241,8 @@ export default async function TodayPage({ searchParams }: { searchParams?: { m?:
             {queue.stale > 0 && (!group || group === "reply") && (
               <div className="px-4 py-2.5 text-xs text-ink-muted border-t border-line-hairline">
                 Ещё {queue.stale} написали давно и остались без ответа.{" "}
-                <Link href={picked ? `/clients/base?m=${picked}&p=hot` : "/clients/base?p=hot"} className="text-accent hover:underline">
-                  Посмотреть в базе
+                <Link href={picked ? `/clients/people?m=${picked}&p=hot` : "/clients/people?p=hot"} className="text-accent hover:underline">
+                  Посмотреть в «Людях»
                 </Link>
               </div>
             )}
