@@ -9,8 +9,9 @@ dotenv.config();
  * хранят имя текстом и за карточкой сотрудника не следуют.
  *
  * Меняется только там, где имя — это имя НАШЕГО сотрудника: `WaLines.Label`, `Users.Name`, значения `Settings`, и в
- * заметках лидов — только во фразе «WhatsApp <имя в родительном>». Клиентов и лидов с таким же именем, переписку,
- * журналы и тексты рассылок скрипт не трогает (история и чужие имена) — он их считает и показывает, где они лежат.
+ * заметках лидов — только во фразе «WhatsApp <имя в родительном>», в названиях рассылок и в текстах рассылок, которые
+ * ЕЩЁ НЕ УШЛИ (черновик, идёт, пауза; получатели в очереди). Клиентов и лидов с таким же именем, переписку, журналы и
+ * уже отправленные тексты скрипт не трогает (история и чужие имена) — он их считает и показывает, где они лежат.
  * Падежи задаются в файле. Без --yes — показ; с --yes сначала копия таблицы.
  *
  *   npx tsx scripts/rename-staff-name.ts <json> [--yes]
@@ -55,13 +56,20 @@ async function main() {
         row.forEach((cell, c) => {
           const name = headers[c];
           if (!name || !cell || !cell.toLowerCase().includes(stem)) return;
+          const rec = (col: string) => row[headers.indexOf(col)] || "";
           const ours =
             (tab === SHEET_TABS.WA_LINES && name === "Label") ||
             (tab === SHEET_TABS.USERS && name === "Name") ||
-            (tab === SHEET_TABS.SETTINGS && name === "Value");
+            (tab === SHEET_TABS.SETTINGS && name === "Value") ||
+            // Название рассылки («Авто · … · номер Алексея») — подпись в списке, клиенту не уходит.
+            (tab === SHEET_TABS.BROADCASTS && name === "Title") ||
+            // Текст, который ЕЩЁ НЕ УШЁЛ: черновик или идущая рассылка и получатели в очереди. Иначе клиент получит
+            // «Это Алексей, Ecoculture» от человека, которого уже зовут иначе. Отправленное — история, не трогаем.
+            (tab === SHEET_TABS.BROADCASTS && name === "Text" && ["draft", "sending", "paused"].includes(rec("Status").trim().toLowerCase())) ||
+            (tab === SHEET_TABS.BROADCAST_RECIPIENTS && name === "Text" && ["queued", ""].includes(rec("Status").trim().toLowerCase()));
           let next = cell;
           if (ours) next = swap(cell);
-          else if (tab === SHEET_TABS.LEADS && name === "Notes" && genitive) next = cell.replace(new RegExp(`WhatsApp ${genitive[0]}(?![А-Яа-яЁё])`, "g"), `WhatsApp ${genitive[1]}`);
+          else if (tab === SHEET_TABS.LEADS && name === "Note" && genitive) next = cell.replace(new RegExp(`WhatsApp ${genitive[0]}(?![А-Яа-яЁё])`, "g"), `WhatsApp ${genitive[1]}`);
           if (next !== cell) changes[name] = next;
           else {
             const k = `${tab}.${name}`;
