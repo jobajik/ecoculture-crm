@@ -41,18 +41,18 @@ check("не ждёт — строки нет", briefFromEntry({ ...e, waiting: f
 console.log("\n— Вкладки и доступ —");
 const labels = (role: string, city = false) => clientsTabsFor(undefined, role, city).map((t) => t.label);
 const views = (role: string, city = false) => (clientsTabsFor(undefined, role, city).find((t) => t.label === "Люди")?.views ?? []).map((v) => v.label);
-check("владелец: пять вкладок, «Базы», «Клиентов» и «Постоянников» в меню нет", labels("admin"), ["Сегодня", "Люди", "Переписки", "Рассылки и цифры", "Архив"]);
+check("владелец: четыре вкладки, «Базы», «Клиентов» и «Постоянников» в меню нет", labels("admin"), ["Люди", "Переписки", "Рассылки и цифры", "Архив"]);
 check("владелец: виды «Людей»", views("admin"), ["Люди", "Раздача", "Карточки"]);
 check("менеджер: без «Раздачи»", views("manager"), ["Люди", "Карточки"]);
 const nums = (role: string, city = false) => (clientsTabsFor(undefined, role, city).find((t) => t.label === "Рассылки и цифры" || t.label === "Цифры")?.views ?? []).map((v) => v.label);
 check("владелец: «Рассылки и цифры»", nums("admin"), ["Рассылки", "Постоянники", "Аналитика", "С рекламы", "Разбор разговоров"]);
-check("менеджер: «Цифры» без рассылок", [labels("manager"), nums("manager")], [["Сегодня", "Люди", "Переписки", "Цифры", "Архив"], ["Постоянники", "Аналитика", "Разбор разговоров"]]);
+check("менеджер: «Цифры» без рассылок", [labels("manager"), nums("manager")], [["Люди", "Переписки", "Цифры", "Архив"], ["Постоянники", "Аналитика", "Разбор разговоров"]]);
 check("архив: доска, решения ИИ, обзвон", (clientsTabsFor(undefined, "manager").find((t) => t.label === "Архив")?.views ?? []).map((v) => v.label), ["Доска лидов", "Решения ИИ", "Обзвон"]);
 check("бухгалтер: как было", labels("accountant"), ["Клиенты", "Разговоры", "Лиды"]);
 check("менеджер города: без аналитики всей базы", nums("manager", true), ["Постоянники", "Разбор разговоров"]);
-check("Земфира: «Люди» одной вкладкой, без видов", [labels("leadgen"), views("leadgen")], [["Лиды", "Сегодня", "Люди", "Переписки"], []]);
+check("Земфира: «Люди» одной вкладкой, без видов", [labels("leadgen"), views("leadgen")], [["Лиды", "Люди", "Переписки"], []]);
 check("розница: вкладка по-прежнему «Клиенты»", labels("retail_almaty").includes("Клиенты") && !labels("retail_almaty").includes("Люди"), true);
-check("«Люди» открыты тем же, кому «Сегодня»", ["admin", "sales_head", "manager", "leadgen", "warehouse", "accountant", "marketer"].map((r) => canOpen(r, "/clients/people")), [true, true, true, true, false, false, false]);
+check("«Люди» открыты тем, кто ведёт клиентов", ["admin", "sales_head", "manager", "leadgen", "warehouse", "accountant", "marketer"].map((r) => canOpen(r, "/clients/people")), [true, true, true, true, false, false, false]);
 
 console.log(failed ? `\nНе прошло проверок: ${failed}` : "\nВсе проверки прошли");
 process.exit(failed ? 1 : 0);

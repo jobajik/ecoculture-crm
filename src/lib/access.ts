@@ -101,7 +101,7 @@ export const ROLE_ACCESS: { prefix: string; roles: string[] }[] = [
   { prefix: "/clients/base", roles: ["manager", "sales_head", "admin", "leadgen"] },
   // «Люди» (02.12.2026): общий список людей по группам. Те же, кому открыта «База».
   { prefix: "/clients/people", roles: ["manager", "sales_head", "admin", "leadgen"] },
-  // «Сегодня» (02.12.2026): очередь дел на день с перепиской рядом. Те же, кому открыта «База».
+  // «Сегодня» убрана 02.12.2026; адрес оставлен: он переадресует в «Людей».
   { prefix: "/clients/today", roles: ["manager", "sales_head", "admin", "leadgen"] },
   // Переписки WhatsApp по номерам (16.10.2026): какой номер кому виден — `chatAccess.ts`.
   { prefix: "/clients/chats", roles: ["manager", "sales_head", "admin", "leadgen", "marketer"] },
