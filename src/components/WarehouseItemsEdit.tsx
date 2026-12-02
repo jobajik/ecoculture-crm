@@ -132,7 +132,7 @@ export default function WarehouseItemsEdit({
     return (
       <div className="mb-6">
         {done && (
-          <p className="text-sm bg-status-good/10 text-status-good rounded-lg px-3 py-2 mb-2">
+          <p className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2 mb-2">
             {done}
           </p>
         )}
@@ -228,7 +228,7 @@ export default function WarehouseItemsEdit({
       )}
 
       {warning && (
-        <p className="text-sm bg-[#8a5a00]/10 text-[#8a5a00] rounded-lg px-3 py-2">{warning}</p>
+        <p className="text-sm bg-[#8a5a00]/10 text-status-warning-ink rounded-lg px-3 py-2">{warning}</p>
       )}
 
       {error && (

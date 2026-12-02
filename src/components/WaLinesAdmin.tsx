@@ -36,8 +36,8 @@ const ASSISTANT_MODE_LABELS = {
 };
 
 const STATE_TEXT: Record<string, { text: string; tone: string }> = {
-  authorized: { text: "подключён", tone: "bg-status-good/10 text-status-good" },
-  notAuthorized: { text: "нужен QR-код", tone: "bg-status-warning/15 text-[#8a5a00]" },
+  authorized: { text: "подключён", tone: "bg-status-good/10 text-status-good-ink" },
+  notAuthorized: { text: "нужен QR-код", tone: "bg-status-warning/15 text-status-warning-ink" },
   starting: { text: "запускается", tone: "bg-surface-sunk text-ink-secondary" },
   yellowCard: { text: "ограничен WhatsApp", tone: "bg-status-critical/10 text-status-critical" },
   blocked: { text: "заблокирован", tone: "bg-status-critical/10 text-status-critical" },
@@ -155,7 +155,7 @@ function LeadsRow({ leads }: { leads: LeadsLineRow }) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="font-semibold">{leads.ownerName || "Земфира"}</span>
         <span className="text-sm text-ink-secondary">номер для лидов с рекламы</span>
-        <span className="rounded px-1.5 py-0.5 text-[11px] bg-status-good/10 text-status-good">подключён</span>
+        <span className="rounded px-1.5 py-0.5 text-xs bg-status-good/10 text-status-good-ink">подключён</span>
         <span className="text-xs text-ink-muted">сообщений в CRM: {leads.messages}</span>
       </div>
       <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -213,8 +213,8 @@ function LineRow({ line: l }: { line: WaLineRow }) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="font-semibold">{l.managerName || l.label}</span>
         <span className="text-sm tabular-nums text-ink-secondary">{prettyPhone(l.phone)}</span>
-        <span className={clsx("rounded px-1.5 py-0.5 text-[11px]", st.tone)}>{st.text}</span>
-        {!l.active && <span className="rounded px-1.5 py-0.5 text-[11px] bg-surface-sunk text-ink-muted">выключен</span>}
+        <span className={clsx("rounded px-1.5 py-0.5 text-xs", st.tone)}>{st.text}</span>
+        {!l.active && <span className="rounded px-1.5 py-0.5 text-xs bg-surface-sunk text-ink-muted">выключен</span>}
         <span className="text-xs text-ink-muted">сообщений в CRM: {l.messages}</span>
         {l.stateAt && <span suppressHydrationWarning className="text-xs text-ink-muted">проверен {formatMoment(l.stateAt)}</span>}
       </div>

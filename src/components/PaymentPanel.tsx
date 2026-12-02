@@ -206,7 +206,7 @@ function PaymentSummary({
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <span className="text-lg font-semibold tabular-nums">
           {paid ? (
-            <span className="text-status-good">Оплачено {money(paidAmount)}</span>
+            <span className="text-status-good-ink">Оплачено {money(paidAmount)}</span>
           ) : left > 1 ? (
             <>
               {consignment ? "Не оплачено" : "К оплате"} {money(left)}
@@ -375,7 +375,7 @@ function RealizationRow({ orderId, realizations }: { orderId: string; realizatio
             {pending ? "Сохраняю…" : several ? "Сохранить номера" : "Сохранить номер"}
           </button>
         )}
-        {saved && !changed && <span className="text-sm text-status-good">сохранено</span>}
+        {saved && !changed && <span className="text-sm text-status-good-ink">сохранено</span>}
       </div>
       {error && <div className="text-sm text-status-critical">{error}</div>}
     </div>
@@ -796,7 +796,7 @@ function InvoiceMark({ orderId, invoiceSentAt, hide }: { orderId: string; invoic
           onClick={toggle}
           disabled={pending}
           title="Снять отметку"
-          className="text-status-good hover:line-through disabled:opacity-50"
+          className="text-status-good-ink hover:line-through disabled:opacity-50"
         >
           ✓ счёт отправлен {formatMoment(invoiceSentAt)}
         </button>
@@ -983,7 +983,7 @@ function SplitPayment({
               <div
                 className={clsx(
                   "text-xs",
-                  left <= 1 ? "text-status-good" : (values[f.farm] ?? 0) > 0 ? "text-[#8a5a00]" : "text-ink-muted"
+                  left <= 1 ? "text-status-good-ink" : (values[f.farm] ?? 0) > 0 ? "text-status-warning-ink" : "text-ink-muted"
                 )}
               >
                 {left <= 1 ? "оплачено" : `остаток ${money(left)}`}
@@ -1064,7 +1064,7 @@ export function PaymentState({
       <div
         className={clsx(
           "tabular-nums font-medium",
-          paid ? "text-status-good" : partial ? "text-[#8a5a00]" : "text-ink-muted"
+          paid ? "text-status-good-ink" : partial ? "text-status-warning-ink" : "text-ink-muted"
         )}
       >
         {paidAmount > 0 ? money(paidAmount) : "—"}
@@ -1074,13 +1074,13 @@ export function PaymentState({
           <div className="h-1 rounded-full bg-surface-plane overflow-hidden my-1">
             <div className="h-full rounded-full bg-[#8a5a00]" style={{ width: `${percent}%` }} />
           </div>
-          <div className="text-[11px] text-ink-muted whitespace-nowrap">
+          <div className="text-xs text-ink-muted whitespace-nowrap">
             {Math.round(percent)} % · ещё {money(totalAmount - paidAmount)}
           </div>
         </>
       )}
       {paid && overpaid > 0 && (
-        <div className="text-[11px] text-status-critical">переплата {money(overpaid)}</div>
+        <div className="text-xs text-status-critical">переплата {money(overpaid)}</div>
       )}
     </div>
   );

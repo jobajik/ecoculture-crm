@@ -53,8 +53,8 @@ export const SECTION_TONE: Record<SectionTone, { stripe: string; chip: string; t
     chip: "bg-section-forecast-soft text-section-forecast",
     title: "text-section-forecast",
   },
-  good: { stripe: "bg-status-good", chip: "bg-status-good/10 text-status-good", title: "text-status-good" },
-  warn: { stripe: "bg-status-warning", chip: "bg-status-warning/15 text-[#8a5a00]", title: "text-[#8a5a00]" },
+  good: { stripe: "bg-status-good", chip: "bg-status-good/10 text-status-good-ink", title: "text-status-good-ink" },
+  warn: { stripe: "bg-status-warning", chip: "bg-status-warning/15 text-status-warning-ink", title: "text-status-warning-ink" },
   bad: { stripe: "bg-status-critical", chip: "bg-status-critical/10 text-status-critical", title: "text-status-critical" },
   neutral: { stripe: "bg-line-strong", chip: "bg-surface-sunk text-ink-secondary", title: "text-ink-secondary" },
 };
@@ -110,7 +110,7 @@ export function Fact({
 }) {
   return (
     <div className="grid grid-cols-[104px_minmax(0,1fr)] gap-x-3 items-baseline min-w-0">
-      <div className={clsx("text-[13px] leading-5", tone === "warn" ? "text-[#8a5a00]" : "text-ink-muted")}>{label}</div>
+      <div className={clsx("text-[13px] leading-5", tone === "warn" ? "text-status-warning-ink" : "text-ink-muted")}>{label}</div>
       <div className="text-[14px] leading-5 break-words min-w-0">{children}</div>
     </div>
   );

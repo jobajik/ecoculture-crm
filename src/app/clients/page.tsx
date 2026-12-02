@@ -88,7 +88,7 @@ export default async function ClientsPage() {
       )}
 
       {stats.ordersWithoutClient > 0 && (
-        <div className="card !py-3 mb-5 text-sm text-[#8a5a00]">
+        <div className="card !py-3 mb-5 text-sm text-status-warning-ink">
           Без карточки клиента: {ordersWord(stats.ordersWithoutClient)} — в разрезах не считаются.
         </div>
       )}

@@ -182,7 +182,7 @@ export default async function LeadsPage({
                         </td>
                         <td className="px-2 py-2 text-right tabular-nums">{m.touches7}</td>
                         <td className="px-4 py-2 text-right tabular-nums whitespace-nowrap">
-                          <span className="text-status-good">{m.won30 || 0}</span>
+                          <span className="text-status-good-ink">{m.won30 || 0}</span>
                           <span className="text-ink-muted"> / {m.lost30 || 0}</span>
                         </td>
                       </tr>

@@ -82,7 +82,7 @@ export default function RetailDayBoard({
                 </td>
                 <td data-label="Что заказано" className="px-4 py-2.5 text-ink-secondary">
                   {row.empty ? (
-                    <span className="text-[#8a5a00]">заявки нет</span>
+                    <span className="text-status-warning-ink">заявки нет</span>
                   ) : (
                     row.orders.map((o) => (
                       <div key={o.orderId} className="max-w-[360px] truncate" title={o.positions}>

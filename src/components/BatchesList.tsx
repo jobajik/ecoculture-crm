@@ -185,11 +185,11 @@ function BatchRow({
             {FLOWER_TYPE_LABELS[batch.flowerType]} {batch.variety}
           </div>
           <div className="text-xs text-ink-muted">{formatGrade(batch.grade)}</div>
-          {duplicate && <div className="text-xs text-status-warning">похоже на повтор приёмки</div>}
+          {duplicate && <div className="text-xs text-status-warning-ink">похоже на повтор приёмки</div>}
         </td>
         {/* Код партии — служебный: он нужен, чтобы сверить строку с ярлыком на
             ведре, и не должен спорить глазами с сортом и сроком. */}
-        <td data-label="Код" className="px-4 py-3 text-[11px] text-ink-muted font-mono whitespace-nowrap">
+        <td data-label="Код" className="px-4 py-3 text-xs text-ink-muted font-mono whitespace-nowrap">
           {batch.batchId}
         </td>
         <td data-label="Срезка" className="px-4 py-3 text-ink-secondary">

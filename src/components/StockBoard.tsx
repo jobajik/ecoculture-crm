@@ -37,8 +37,8 @@ const STATUS_LABEL: Record<StorageStatus, string> = {
 };
 
 const STATUS_TEXT: Record<StorageStatus, string> = {
-  ok: "text-status-good",
-  warning: "text-[#8a5a00]",
+  ok: "text-status-good-ink",
+  warning: "text-status-warning-ink",
   critical: "text-status-critical",
   depleted: "text-ink-muted",
 };
@@ -289,13 +289,13 @@ export default function StockBoard({
             <div className="flex items-baseline justify-between gap-2 pb-2 mb-2 border-b border-line-hairline">
               <div className="min-w-0">
                 <h3 className="font-semibold">{FLOWER_TYPE_LABELS_PLURAL[col.type] ?? col.type}</h3>
-                <div className="text-[11px] text-ink-muted truncate">{farmLabel(col.farm)}</div>
+                <div className="text-xs text-ink-muted truncate">{farmLabel(col.farm)}</div>
               </div>
               <div className="text-right shrink-0">
                 <div className="font-display text-xl font-extrabold tabular-nums leading-none">
                   {col.total.toLocaleString("ru-RU")}
                 </div>
-                <div className="text-[11px] text-ink-muted">шт.</div>
+                <div className="text-xs text-ink-muted">шт.</div>
               </div>
             </div>
 
@@ -384,7 +384,7 @@ function AgeBucketCard({ bucket, total }: { bucket: AgeBucketRow; total: number 
       <div className="flex items-baseline justify-between gap-2">
         <h4 className="font-medium">{bucket.label}</h4>
         {!empty && bucket.status !== "ok" && (
-          <span className={clsx("text-[11px] font-medium", STATUS_TEXT[bucket.status])}>
+          <span className={clsx("text-xs font-medium", STATUS_TEXT[bucket.status])}>
             {STATUS_LABEL[bucket.status]}
           </span>
         )}
@@ -417,7 +417,7 @@ function AgeBucketCard({ bucket, total }: { bucket: AgeBucketRow; total: number 
               <AgeBucketFlowerRow key={flower.flowerType} flower={flower} />
             ))}
           </div>
-          <div className="text-[11px] text-ink-muted mt-2 pt-2 border-t border-line-hairline">
+          <div className="text-xs text-ink-muted mt-2 pt-2 border-t border-line-hairline">
             {gradeCount(bucket)} {positionWord(gradeCount(bucket))} · {bucket.batches}{" "}
             {batchWord(bucket.batches)}
           </div>
@@ -443,7 +443,7 @@ function AgeBucketFlowerRow({ flower }: { flower: AgeBucketFlowerBlock }) {
         className="w-full flex items-center gap-2 text-sm py-1 -mx-1 px-1 rounded hover:bg-surface-plane transition-colors"
         aria-expanded={open}
       >
-        <span className="text-[10px] text-ink-muted w-2 shrink-0" aria-hidden>
+        <span className="text-xs text-ink-muted w-2 shrink-0" aria-hidden>
           {open ? "▲" : "▼"}
         </span>
         <span
@@ -525,7 +525,7 @@ function FlowerColumnList({
             </span>
             <span
               className={clsx(
-                "text-[11px] tabular-nums shrink-0 w-12 text-right",
+                "text-xs tabular-nums shrink-0 w-12 text-right",
                 STATUS_TEXT[card.status]
               )}
               title={`Самая старая партия: ${card.oldestDays} дн.`}
@@ -544,7 +544,7 @@ function FlowerColumnList({
         className="mt-2"
       />
 
-      <div className="text-[11px] text-ink-muted mt-2 pt-2 border-t border-line-hairline">
+      <div className="text-xs text-ink-muted mt-2 pt-2 border-t border-line-hairline">
         {cards.length} {varietyWord(cards.length)} · {batches} {batchWord(batches)}
         {worst !== "ok" && (
           <>

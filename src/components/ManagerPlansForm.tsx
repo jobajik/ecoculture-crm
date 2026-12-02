@@ -275,7 +275,7 @@ export default function ManagerPlansForm({
                       )}
                     </div>
                     {total.legacy && (
-                      <div className="text-xs text-status-warning mt-0.5">
+                      <div className="text-xs text-status-warning-ink mt-0.5">
                         старый план, без разбивки по цветку
                       </div>
                     )}
@@ -311,13 +311,13 @@ export default function ManagerPlansForm({
                             </span>
                           </div>
                           <PlanProgress percent={p} pace={pace} size="sm" />
-                          <div className="text-[11px] text-ink-muted tabular-nums">{nf(done.stems)} шт</div>
+                          <div className="text-xs text-ink-muted tabular-nums">{nf(done.stems)} шт</div>
                         </div>
                       );
                     })()}
                   </td>
                   <td className="px-4 py-2 text-right tabular-nums hidden sm:table-cell">
-                    <div className={clsx("font-medium", total.legacy && "text-status-warning")}>
+                    <div className={clsx("font-medium", total.legacy && "text-status-warning-ink")}>
                       {nf(total.amount)} ₸
                     </div>
                     <div className="text-xs text-ink-muted">
@@ -363,7 +363,7 @@ export default function ManagerPlansForm({
                 <div>{nf(grandTotal.amount)} ₸</div>
                 <div className="text-xs font-normal text-ink-muted">{nf(grandTotal.stems)} шт</div>
                 {unsplit.length > 0 && (
-                  <div className="text-xs font-normal text-status-warning">
+                  <div className="text-xs font-normal text-status-warning-ink">
                     в том числе {nf(unsplit.reduce((s, r) => s + r.legacyAmount, 0))} ₸ старым числом
                   </div>
                 )}
@@ -387,7 +387,7 @@ export default function ManagerPlansForm({
         </div>
       )}
       {saved && (
-        <div className="text-sm text-status-good bg-status-good/10 rounded-lg px-3 py-2">{saved}</div>
+        <div className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">{saved}</div>
       )}
 
       <SaveBar

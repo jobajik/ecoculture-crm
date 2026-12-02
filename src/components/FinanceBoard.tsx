@@ -38,9 +38,9 @@ function dateLabel(key: string): string {
 
 const TONE_CLASS: Record<string, string> = {
   muted: "text-ink-muted bg-surface-plane",
-  warning: "text-[#8a5a00] bg-status-warning/10",
+  warning: "text-status-warning-ink bg-status-warning/10",
   partial: "text-accent bg-accent-soft",
-  good: "text-status-good bg-status-good/10",
+  good: "text-status-good-ink bg-status-good/10",
 };
 
 /**
@@ -311,7 +311,7 @@ export default function FinanceBoard({
                             <span className="flex items-center gap-1.5">
                               {/* Галочка менеджера — у имени клиента, а не отдельной колонкой. */}
                               <span
-                                className={clsx("text-xs shrink-0", r.managerConfirmed ? "text-status-good" : "text-ink-muted")}
+                                className={clsx("text-xs shrink-0", r.managerConfirmed ? "text-status-good-ink" : "text-ink-muted")}
                                 title={r.managerConfirmed ? "Менеджер подтвердил заявку" : "Менеджер ещё не подтвердил заявку"}
                               >
                                 {r.managerConfirmed ? "✓" : "○"}
@@ -320,12 +320,12 @@ export default function FinanceBoard({
                                 {r.clientName}
                               </Link>
                               {r.readyToCollect && (
-                                <span className="text-[11px] font-semibold text-status-good whitespace-nowrap">· можно собирать</span>
+                                <span className="text-[11px] font-semibold text-status-good-ink whitespace-nowrap">· можно собирать</span>
                               )}
                             </span>
                             <div className="text-xs text-ink-muted truncate max-w-[200px] sm:max-w-[300px] xl:max-w-[440px] pl-5" title={r.positions}>
                               <span className="text-ink-secondary">{r.managerName}</span>
-                              {r.consignment && <span className="text-[#8a5a00]"> · на реализации</span>}
+                              {r.consignment && <span className="text-status-warning-ink"> · на реализации</span>}
                               {r.paymentMethod && !r.paid && <span> · {r.paymentMethod}</span>}
                               {" · "}
                               {r.positions}
@@ -460,7 +460,7 @@ function MoneyCell({
       {amount > 0 ? (
         <>
           <div className={strong ? "font-semibold" : undefined}>{money(amount)}</div>
-          <div className="text-xs text-status-good">{money(cell?.paid ?? 0)}</div>
+          <div className="text-xs text-status-good-ink">{money(cell?.paid ?? 0)}</div>
         </>
       ) : (
         <span className="text-ink-muted">—</span>
@@ -494,9 +494,9 @@ function Tile({
 }) {
   const toneClass =
     tone === "good"
-      ? "text-status-good"
+      ? "text-status-good-ink"
       : tone === "warning"
-      ? "text-[#8a5a00]"
+      ? "text-status-warning-ink"
       : tone === "critical"
       ? "text-status-critical"
       : "text-ink-primary";

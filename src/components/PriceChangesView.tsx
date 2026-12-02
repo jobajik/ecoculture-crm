@@ -46,7 +46,7 @@ function DayRow({ day }: { day: PriceChangeDay }) {
         className="w-full flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 sm:px-5 py-3 text-left hover:bg-surface-plane/60"
       >
         <span className="flex items-center gap-2">
-          <span aria-hidden className="text-[10px] text-ink-muted">
+          <span aria-hidden className="text-xs text-ink-muted">
             {open ? "▼" : "▶"}
           </span>
           <span className="font-medium">
@@ -61,7 +61,7 @@ function DayRow({ day }: { day: PriceChangeDay }) {
           </span>
         </span>
         <span className="flex items-center gap-3 text-sm tabular-nums">
-          {day.up > 0 && <span className="text-status-good">↑ {day.up} подорожало</span>}
+          {day.up > 0 && <span className="text-status-good-ink">↑ {day.up} подорожало</span>}
           {day.down > 0 && <span className="text-status-critical">↓ {day.down} подешевело</span>}
           {day.added > 0 && <span className="text-ink-muted">+{day.added} новых</span>}
           {day.removed > 0 && <span className="text-ink-muted">−{day.removed} без цены</span>}
@@ -70,7 +70,7 @@ function DayRow({ day }: { day: PriceChangeDay }) {
               className={clsx(
                 "font-medium",
                 day.avgChangePercent > 0
-                  ? "text-status-good"
+                  ? "text-status-good-ink"
                   : day.avgChangePercent < 0
                   ? "text-status-critical"
                   : "text-ink-muted"
@@ -118,7 +118,7 @@ function DayRow({ day }: { day: PriceChangeDay }) {
                       <span
                         className={clsx(
                           c.changePercent > 0
-                            ? "text-status-good"
+                            ? "text-status-good-ink"
                             : c.changePercent < 0
                             ? "text-status-critical"
                             : "text-ink-muted"

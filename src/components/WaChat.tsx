@@ -62,7 +62,7 @@ export default function WaChat({
                   )}
                 >
                   <div className={clsx(m.type !== "text" && "italic text-ink-secondary")}>{messageText(m)}</div>
-                  <div className="text-[11px] text-ink-muted mt-0.5 text-right tabular-nums">{formatMoment(m.at)}</div>
+                  <div className="text-xs text-ink-muted mt-0.5 text-right tabular-nums">{formatMoment(m.at)}</div>
                 </div>
               </li>
             ))}

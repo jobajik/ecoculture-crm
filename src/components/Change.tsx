@@ -9,7 +9,7 @@ export default function Change({ now, before, invert }: { now: number; before: n
   const p = ((now - before) / before) * 100;
   if (Math.abs(p) < 0.5) return <span className="text-xs text-ink-muted">0 %</span>;
   return (
-    <span className={p > 0 !== !!invert ? "text-status-good" : "text-status-critical"}>
+    <span className={p > 0 !== !!invert ? "text-status-good-ink" : "text-status-critical"}>
       {p > 0 ? "+" : "−"}
       {Math.round(Math.abs(p))} %
     </span>

@@ -193,7 +193,7 @@ export default function StaffTakeoutForm({
             ))}
           </datalist>
           {similar && (
-            <span className="block text-xs text-[#8a5a00] mt-1">
+            <span className="block text-xs text-status-warning-ink mt-1">
               Раньше писали «{similar}».{" "}
               <button
                 type="button"
@@ -315,7 +315,7 @@ export default function StaffTakeoutForm({
           <div
             className={clsx(
               "text-lg font-semibold tabular-nums pt-1.5",
-              qty > 0 && price <= 0 ? "text-[#8a5a00]" : ""
+              qty > 0 && price <= 0 ? "text-status-warning-ink" : ""
             )}
           >
             {qty > 0 && price > 0
@@ -343,7 +343,7 @@ export default function StaffTakeoutForm({
         </div>
       )}
       {done && (
-        <div className="text-sm text-status-good bg-status-good/10 rounded-lg px-3 py-2">
+        <div className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">
           Записано: {done}
         </div>
       )}

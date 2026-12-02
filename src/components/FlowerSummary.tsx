@@ -104,7 +104,7 @@ export default function FlowerSummary({
                     )}
                   >
                     {f.coverDays === null ? "—" : `${Math.round(f.coverDays)} дн.`}
-                    <span className="block text-[11px] text-ink-muted">
+                    <span className="block text-xs text-ink-muted">
                       срок {f.shelfLifeDays} {dayWord(f.shelfLifeDays)}
                     </span>
                   </td>
@@ -154,8 +154,8 @@ export default function FlowerSummary({
 
 /** Те же цвета статуса, что и в остальной аналитике. */
 const TONE_TEXT: Record<Tone, string> = {
-  good: "text-status-good",
-  warning: "text-[#8a5a00]",
+  good: "text-status-good-ink",
+  warning: "text-status-warning-ink",
   critical: "text-status-critical",
   neutral: "text-ink-primary",
 };

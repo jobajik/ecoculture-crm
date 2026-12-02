@@ -156,7 +156,7 @@ export default function BroadcastSender({
       {running && (
         <p className="text-xs text-ink-muted">Не закрывайте эту вкладку, пока идёт отправка. Закроете — рассылка встанет на паузу до следующего открытия.</p>
       )}
-      {info && <p className="text-sm text-[#8a5a00] bg-status-warning/10 rounded-lg px-3 py-2">{info}</p>}
+      {info && <p className="text-sm text-status-warning-ink bg-status-warning/10 rounded-lg px-3 py-2">{info}</p>}
       {error && <p className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</p>}
     </div>
   );

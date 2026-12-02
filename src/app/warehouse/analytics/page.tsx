@@ -273,7 +273,7 @@ export default async function StockAnalyticsPage({
                 />
               </dl>
               {a.unexplained !== 0 && (
-                <p className="text-xs text-[#8a5a00]">
+                <p className="text-xs text-status-warning-ink">
                   В партиях сейчас {nf(a.stockNow)} — на {nf(Math.abs(a.unexplained))}{" "}
                   {a.unexplained < 0 ? "меньше" : "больше"}, чем по записям движений. Значит, часть стеблей ушла или
                   пришла без записи — стоит{" "}

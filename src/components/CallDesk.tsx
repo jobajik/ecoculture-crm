@@ -21,11 +21,11 @@ import { formatDay, formatMoment } from "@/lib/formatDate";
 import Icon from "./Icon";
 
 const GROUP_STYLE: Record<OutcomeGroup, string> = {
-  interest: "border-status-good/40 bg-status-good/10 text-status-good",
+  interest: "border-status-good/40 bg-status-good/10 text-status-good-ink",
   later: "border-section-leads/30 bg-section-leads-soft text-section-leads",
   refused: "border-status-critical/30 bg-status-critical/5 text-status-critical",
   notours: "border-line-strong bg-surface-sunk text-ink-secondary",
-  none: "border-status-warning/50 bg-status-warning/10 text-[#8a5a00]",
+  none: "border-status-warning/50 bg-status-warning/10 text-status-warning-ink",
 };
 
 function prettyPhone(phone: string): string {
@@ -157,7 +157,7 @@ export default function CallDesk({
 
       {last && (
         <div className="card !py-2.5 text-sm flex flex-wrap items-center gap-x-3 gap-y-1 border-status-good/30 bg-status-good/5">
-          <span className="text-status-good">✓</span>
+          <span className="text-status-good-ink">✓</span>
           <span>
             <b>{last.name}</b> — {last.text}
           </span>
@@ -202,7 +202,7 @@ export default function CallDesk({
                     </span>
                   )}
                   {current.attempts > 0 && (
-                    <span className="badge bg-status-warning/15 text-[#8a5a00]">
+                    <span className="badge bg-status-warning/15 text-status-warning-ink">
                       не дозвонился {current.attempts} из {MAX_NO_ANSWER}
                     </span>
                   )}

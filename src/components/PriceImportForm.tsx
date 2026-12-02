@@ -124,7 +124,7 @@ export default function PriceImportForm({ kind = "" }: { kind?: string }) {
       )}
 
       {done && (
-        <div className="text-sm text-status-good bg-status-good/10 rounded-lg px-3 py-2">
+        <div className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">
           Прайс обновлён: записано цен <b>{done.updated + done.created}</b>.
         </div>
       )}
@@ -138,7 +138,7 @@ export default function PriceImportForm({ kind = "" }: { kind?: string }) {
       {result && !result.fatalError && (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-4 text-sm">
-            <span className="text-status-good font-medium">Изменений: {result.validCount}</span>
+            <span className="text-status-good-ink font-medium">Изменений: {result.validCount}</span>
             {result.errorCount > 0 && (
               <span className="text-status-critical font-medium">
                 С ошибками: {result.errorCount}
@@ -197,7 +197,7 @@ export default function PriceImportForm({ kind = "" }: { kind?: string }) {
                               <span
                                 className={
                                   diff > 0
-                                    ? "text-status-good"
+                                    ? "text-status-good-ink"
                                     : diff < 0
                                     ? "text-status-critical"
                                     : "text-ink-muted"

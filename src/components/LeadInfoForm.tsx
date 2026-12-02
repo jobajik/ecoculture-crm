@@ -107,7 +107,7 @@ export default function LeadInfoForm({
             <dt className="text-ink-secondary">Тип · источник</dt>
             <dd>{[lead.clientType, lead.source].filter(Boolean).join(" · ") || "—"}</dd>
             <dt className="text-ink-secondary">Менеджер</dt>
-            <dd>{managerName || <span className="text-[#8a5a00]">ничей</span>}</dd>
+            <dd>{managerName || <span className="text-status-warning-ink">ничей</span>}</dd>
             {lead.note && (
               <>
                 <dt className="text-ink-secondary">Заметка</dt>

@@ -121,8 +121,8 @@ export default function WorkPayBoard({
           Бюджет <b className="text-ink-primary tabular-nums">{money(grandBudget)} ₸</b> · распределено <b className="text-ink-primary tabular-nums">{money(grand)} ₸</b>
         </div>
         <div className="ml-auto flex items-center gap-3">
-          {saved && <span className="text-sm text-status-good">{saved}</span>}
-          {error && <span className="text-sm text-[#a12b2b]">{error}</span>}
+          {saved && <span className="text-sm text-status-good-ink">{saved}</span>}
+          {error && <span className="text-sm text-status-critical-ink">{error}</span>}
           <button type="button" className="btn-secondary !py-1.5" onClick={() => window.print()}>
             Печать
           </button>
@@ -145,7 +145,7 @@ export default function WorkPayBoard({
                 {pay.rows.length} чел. · бюджет {money(pay.budgetTotal)} ₸ · распределено {money(pay.earnedTotal)} ₸
               </div>
               {pay.unspent.length > 0 && (
-                <div className="text-xs text-[#8a5a00]">
+                <div className="text-xs text-status-warning-ink">
                   Бюджет без выработки: {pay.unspent.map((u) => `${u.label} ${money(u.amount)} ₸`).join(", ")}
                 </div>
               )}
@@ -223,7 +223,7 @@ export default function WorkPayBoard({
                           </Link>
                         ) : (
                           <>
-                            {r.name} <span className="text-xs text-[#8a5a00] no-print">без карточки</span>
+                            {r.name} <span className="text-xs text-status-warning-ink no-print">без карточки</span>
                           </>
                         )}
                       </td>

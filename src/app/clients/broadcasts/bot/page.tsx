@@ -118,7 +118,7 @@ export default async function BotPage() {
       />
 
       {(!greenConfig() || !openAiConfigured()) && (
-        <div className="rounded-xl bg-status-warning/10 px-4 py-3 text-sm text-[#8a5a00] mb-5">
+        <div className="rounded-xl bg-status-warning/10 px-4 py-3 text-sm text-status-warning-ink mb-5">
           {!greenConfig() && "WhatsApp (Green API) не подключён — ключи вводятся в whatsapp-key.bat. "}
           {!openAiConfigured() && "ИИ (OpenAI) не подключён — без него бот только передаёт чаты менеджеру."}
         </div>

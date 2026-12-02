@@ -39,8 +39,8 @@ import Pager, { PAGE_SIZE, pageSlice } from "./Pager";
  */
 
 const TONE_TEXT: Record<Tone, string> = {
-  good: "text-status-good",
-  warning: "text-[#8a5a00]",
+  good: "text-status-good-ink",
+  warning: "text-status-warning-ink",
   critical: "text-status-critical",
   neutral: "text-ink-primary",
 };
@@ -459,13 +459,13 @@ function Change({ value, prev, betterUp }: { value: number; prev: number | null;
   if (prev === null || prev === 0) return null;
   const change = ((value - prev) / prev) * 100;
   if (Math.abs(change) < 0.5) {
-    return <span className="text-[11px] text-ink-muted">≈ как было</span>;
+    return <span className="text-xs text-ink-muted">≈ как было</span>;
   }
   const up = change > 0;
   const good = up === betterUp;
   return (
     <span
-      className={clsx("text-[11px] tabular-nums", good ? TONE_TEXT.good : TONE_TEXT.critical)}
+      className={clsx("text-xs tabular-nums", good ? TONE_TEXT.good : TONE_TEXT.critical)}
       title="К предыдущим 30 дням"
     >
       {up ? "▲" : "▼"} {dec(Math.abs(change), 0)} %
@@ -635,7 +635,7 @@ export default function AnalyticsReport({
                             <span className={clsx("inline-block w-2 h-2 rounded-full mr-1.5 align-middle", FARM_BAR[c.key])} />
                           )}
                           {c.label}
-                          <span className="block text-[11px] font-normal text-ink-muted">
+                          <span className="block text-xs font-normal text-ink-muted">
                             {flowersOf(c.key)
                               .map((t) => FLOWER_TYPE_LABELS_PLURAL[t] ?? t)
                               .join(", ")}
@@ -698,7 +698,7 @@ function SectionRows({
       <tr className="bg-surface-plane/70">
         <th
           colSpan={columns.length + 1}
-          className="text-left px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-secondary sticky left-0"
+          className="text-left px-4 py-1.5 text-xs font-semibold uppercase tracking-wide text-ink-secondary sticky left-0"
         >
           {section.title}
         </th>
@@ -717,7 +717,7 @@ function SectionRows({
             <td className="px-4 py-2.5 sticky left-0 bg-surface z-10">
               <span className="font-semibold">{row.label}</span>
               {row.hint && (
-                <span className="block text-[11px] text-ink-muted leading-snug">{row.hint}</span>
+                <span className="block text-xs text-ink-muted leading-snug">{row.hint}</span>
               )}
             </td>
 
@@ -932,8 +932,8 @@ function DetailView({
               <td className={TD}>
                 {!single && <span className="text-ink-muted">{flowerName(r.flowerType)} </span>}
                 <span className="font-semibold">{formatGrade(r.grade)}</span>
-                {r.top && <span className={clsx("ml-2 text-[11px]", TONE_TEXT.good)}>высшая</span>}
-                {!r.top && r.liquid && <span className="ml-2 text-[11px] text-ink-muted">ликвид</span>}
+                {r.top && <span className={clsx("ml-2 text-xs", TONE_TEXT.good)}>высшая</span>}
+                {!r.top && r.liquid && <span className="ml-2 text-xs text-ink-muted">ликвид</span>}
               </td>
               <td className={TDN}>{nf(r.stems.value)}</td>
               <td className={clsx(TDN, "text-ink-secondary")}>{dec(r.share, 0)} %</td>
@@ -1027,7 +1027,7 @@ function DetailView({
               <tr key={c.clientName} className={TROW}>
                 <td className={TD}>
                   <span className="font-semibold">{c.clientName}</span>
-                  <span className="block text-[11px] text-ink-muted">
+                  <span className="block text-xs text-ink-muted">
                     последняя заявка{" "}
                     {c.lastOrderDaysAgo === 0 ? "сегодня" : `${c.lastOrderDaysAgo} ${dayWord(c.lastOrderDaysAgo)} назад`}
                   </span>
@@ -1035,7 +1035,7 @@ function DetailView({
                 <td className={TDN}>{c.orders}</td>
                 <td className={TDN}>
                   {money(c.revenue)}
-                  <span className="block text-[11px] text-ink-muted">{dec(c.share, 0)} %</span>
+                  <span className="block text-xs text-ink-muted">{dec(c.share, 0)} %</span>
                 </td>
                 <td className={clsx(TDN, c.debt > 0 && TONE_TEXT.critical)}>{c.debt > 0 ? money(c.debt) : "—"}</td>
               </tr>
@@ -1067,7 +1067,7 @@ function DetailView({
                 <tr key={m.managerEmail} className={TROW}>
                   <td className={TD}>
                     <span className="font-semibold">{m.managerEmail.split("@")[0]}</span>
-                    <span className="block text-[11px] text-ink-muted">средний чек {money(m.avgCheck)}</span>
+                    <span className="block text-xs text-ink-muted">средний чек {money(m.avgCheck)}</span>
                   </td>
                   <td className={TDN}>{m.orders}</td>
                   <td className={clsx(TDN, "whitespace-nowrap")}>{money(m.revenue.value)}</td>

@@ -123,7 +123,7 @@ export default function ReturnItems({
     return (
       <div className="mb-6">
         {done && (
-          <div className="text-sm bg-status-good/10 text-status-good rounded-lg px-3 py-2 mb-2 space-y-0.5">
+          <div className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2 mb-2 space-y-0.5">
             <div>
               {done.outcome === "cancel" ? "Заявка отменена. " : "Сохранено. "}
               {done.describe.join("; ").replace(/\.$/, "")}.
@@ -253,7 +253,7 @@ export default function ReturnItems({
                 )}
               </select>
             ) : (
-              <p className="text-sm text-[#8a5a00]">Наших магазинов в базе нет — их заводит РОП в «Клиентах».</p>
+              <p className="text-sm text-status-warning-ink">Наших магазинов в базе нет — их заводит РОП в «Клиентах».</p>
             )}
             <p className="text-xs text-ink-muted mt-1">Нет нужной точки — её заводит РОП или администратор в «Клиентах».</p>
           </div>
@@ -282,7 +282,7 @@ export default function ReturnItems({
       {anything && typeof plan !== "string" && (
         <ul className="text-sm text-ink-secondary space-y-0.5">
           {plan.outcome === "cancel" ? (
-            <li className="text-[#8a5a00]">В заявке ничего не останется — она будет отменена.</li>
+            <li className="text-status-warning-ink">В заявке ничего не останется — она будет отменена.</li>
           ) : (
             showMoney && (
               <li>
@@ -302,13 +302,13 @@ export default function ReturnItems({
               <li>Появится заявка магазину — склад отгрузит её, тогда стебли спишутся со склада.</li>
             ))}
           {showMoney && plan.outcome === "partial" && order.paidAmount - plan.totalAfter > 1 && (
-            <li className="text-[#8a5a00]">
+            <li className="text-status-warning-ink">
               По заявке появится переплата {nf(order.paidAmount - plan.totalAfter)} ₸ — её вернёт бухгалтер.
             </li>
           )}
         </ul>
       )}
-      {anything && typeof plan === "string" && <p className="text-sm text-[#8a5a00]">{plan}</p>}
+      {anything && typeof plan === "string" && <p className="text-sm text-status-warning-ink">{plan}</p>}
 
       {error && (
         <p className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</p>

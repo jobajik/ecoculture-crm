@@ -97,7 +97,7 @@ export default function FarmSwitch({ orderId, groups }: { orderId: string; group
         );
       })}
       {error && <div className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</div>}
-      {done && <div className="text-sm text-status-good">{done}</div>}
+      {done && <div className="text-sm text-status-good-ink">{done}</div>}
     </div>
   );
 }

@@ -8,8 +8,8 @@ import type { ReactNode } from "react";
 export type PillTone = "good" | "wait" | "bad" | "muted";
 
 const TONE: Record<PillTone, string> = {
-  good: "bg-status-good/10 text-[#12733a]",
-  wait: "bg-status-warning/15 text-[#8a5a00]",
+  good: "bg-status-good/10 text-status-good-ink",
+  wait: "bg-status-warning/15 text-status-warning-ink",
   bad: "bg-status-critical/10 text-status-critical",
   muted: "bg-surface-sunk text-ink-secondary",
 };

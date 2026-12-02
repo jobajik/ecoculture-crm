@@ -368,11 +368,11 @@ export default function ShipmentPlanGrid({
               <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-ink-muted">₸</span>
             </span>
             {price !== listPrice ? (
-              <span className="text-xs text-[#8a5a00]">
+              <span className="text-xs text-status-warning-ink">
                 {listPrice > 0 ? `в прайсе ${fmt(listPrice)} — ` : ""}суммы пересчитаются
               </span>
             ) : (
-              listPrice === 0 && <span className="text-xs text-[#8a5a00]">нет в прайсе</span>
+              listPrice === 0 && <span className="text-xs text-status-warning-ink">нет в прайсе</span>
             )}
           </label>
           <div className="flex items-center gap-1">
@@ -504,7 +504,7 @@ export default function ShipmentPlanGrid({
                     <td key={week.code} className="px-3 py-1.5 text-right whitespace-nowrap">
                       {f.ordered > 0 && (
                         <>
-                          <span className={clsx(plan > 0 && f.ordered >= plan && "text-status-good font-medium")}>
+                          <span className={clsx(plan > 0 && f.ordered >= plan && "text-status-good-ink font-medium")}>
                             {fmt(f.ordered)}
                           </span>
                           <span className="text-ink-muted"> / {f.shipped > 0 ? fmt(f.shipped) : "0"}</span>
@@ -563,7 +563,7 @@ function Rest({ value, strong }: { value: number; strong?: boolean }) {
     <span
       className={clsx(
         strong ? "font-semibold" : "font-medium",
-        value < 0 ? "text-status-critical" : value > 0 ? "text-[#8a5a00]" : "text-status-good"
+        value < 0 ? "text-status-critical" : value > 0 ? "text-status-warning-ink" : "text-status-good-ink"
       )}
     >
       {value === 0 ? "0" : `${value > 0 ? "+" : "−"}${fmt(Math.abs(value))}`}
@@ -660,7 +660,7 @@ function ActionsMenu({
  * отгружено, после косой черты — сколько.
  */
 function FactLine({ plan, ordered, shipped }: { plan: number; ordered: number; shipped?: number }) {
-  const tone = plan <= 0 ? "text-[#8a5a00]" : ordered >= plan ? "text-status-good" : "text-ink-muted";
+  const tone = plan <= 0 ? "text-status-warning-ink" : ordered >= plan ? "text-status-good-ink" : "text-ink-muted";
   return (
     <div
       className={clsx("pb-1 pr-2 text-right text-[11px] leading-tight tabular-nums whitespace-nowrap", tone)}

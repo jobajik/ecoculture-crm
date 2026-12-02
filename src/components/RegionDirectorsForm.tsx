@@ -93,9 +93,9 @@ function CityRow({ row, managers }: { row: RegionDirectorRow; managers: { email:
     <div className="border border-line-hairline rounded-lg p-3 sm:p-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-3">
         <span className="font-medium">{row.city}</span>
-        {row.director && row.wa === "on" && <span className="badge bg-status-good/10 text-[#12733a]">WhatsApp подключён</span>}
+        {row.director && row.wa === "on" && <span className="badge bg-status-good/10 text-status-good-ink">WhatsApp подключён</span>}
         {row.director && row.wa === "off" && (
-          <Link href="/admin?tab=wa" className="badge bg-[#fff4d6] text-[#8a5a00] hover:underline">
+          <Link href="/admin?tab=wa" className="badge bg-[#fff4d6] text-status-warning-ink hover:underline">
             WhatsApp не подключён — подключить
           </Link>
         )}
@@ -210,7 +210,7 @@ function CityRow({ row, managers }: { row: RegionDirectorRow; managers: { email:
       )}
 
       {error && <div className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2 mt-3">{error}</div>}
-      {saved && <div className="text-sm text-[#12733a] bg-status-good/10 rounded-lg px-3 py-2 mt-3">{saved}</div>}
+      {saved && <div className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2 mt-3">{saved}</div>}
     </div>
   );
 }

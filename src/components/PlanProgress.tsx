@@ -28,7 +28,7 @@ const FILL: Record<string, string> = {
 
 export const TONE_TEXT: Record<string, string> = {
   good: "text-accent",
-  warn: "text-[#8a5a00]",
+  warn: "text-status-warning-ink",
   critical: "text-status-critical",
   none: "text-ink-muted",
 };

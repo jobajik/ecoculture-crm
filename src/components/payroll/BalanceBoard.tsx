@@ -174,7 +174,7 @@ export default function BalanceBoard({
           </button>
         </div>
         {checkNote && <p className="text-sm text-ink-secondary bg-surface-plane rounded-lg px-3 py-2">{checkNote}</p>}
-        {diff && diff.length === 0 && <p className="text-sm bg-status-good/10 text-status-good rounded-lg px-3 py-2">Сверено с isdayoff.ru: расхождений за {year} год нет.</p>}
+        {diff && diff.length === 0 && <p className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2">Сверено с isdayoff.ru: расхождений за {year} год нет.</p>}
         {diff && diff.length > 0 && (
           <div className="text-sm bg-[#fdf6e7] rounded-lg px-3 py-2 space-y-1">
             <div className="font-medium">Расхождения с isdayoff.ru (пятидневка) — {diff.length}:</div>
@@ -211,7 +211,7 @@ export default function BalanceBoard({
                   <tr key={c.month} className="border-b border-line-hairline last:border-0">
                     <td className="px-4 py-2 font-medium whitespace-nowrap">
                       {MONTHS[i]}
-                      {o && <span className="text-xs text-[#8a5a00] font-normal"> · задано вручную</span>}
+                      {o && <span className="text-xs text-status-warning-ink font-normal"> · задано вручную</span>}
                     </td>
                     {isEditing ? (
                       <>
@@ -238,16 +238,16 @@ export default function BalanceBoard({
                       </>
                     ) : (
                       <>
-                        <td className={clsx("px-3 py-2 text-right tabular-nums", o && o.days5 !== c.days5 && "text-[#8a5a00]")} title={o && o.days5 !== c.days5 ? `по календарю ${c.days5}` : undefined}>
+                        <td className={clsx("px-3 py-2 text-right tabular-nums", o && o.days5 !== c.days5 && "text-status-warning-ink")} title={o && o.days5 !== c.days5 ? `по календарю ${c.days5}` : undefined}>
                           {shown.days5}
                         </td>
-                        <td className={clsx("px-3 py-2 text-right tabular-nums", o && o.hours5 !== c.hours5 && "text-[#8a5a00]")} title={o && o.hours5 !== c.hours5 ? `по календарю ${c.hours5}` : undefined}>
+                        <td className={clsx("px-3 py-2 text-right tabular-nums", o && o.hours5 !== c.hours5 && "text-status-warning-ink")} title={o && o.hours5 !== c.hours5 ? `по календарю ${c.hours5}` : undefined}>
                           {shown.hours5}
                         </td>
-                        <td className={clsx("px-3 py-2 text-right tabular-nums", o && o.days6 !== c.days6 && "text-[#8a5a00]")} title={o && o.days6 !== c.days6 ? `по календарю ${c.days6}` : undefined}>
+                        <td className={clsx("px-3 py-2 text-right tabular-nums", o && o.days6 !== c.days6 && "text-status-warning-ink")} title={o && o.days6 !== c.days6 ? `по календарю ${c.days6}` : undefined}>
                           {shown.days6}
                         </td>
-                        <td className={clsx("px-3 py-2 text-right tabular-nums", o && o.hours6 !== c.hours6 && "text-[#8a5a00]")} title={o && o.hours6 !== c.hours6 ? `по календарю ${c.hours6}` : undefined}>
+                        <td className={clsx("px-3 py-2 text-right tabular-nums", o && o.hours6 !== c.hours6 && "text-status-warning-ink")} title={o && o.hours6 !== c.hours6 ? `по календарю ${c.hours6}` : undefined}>
                           {shown.hours6}
                         </td>
                         <td className="px-3 py-1.5 text-right whitespace-nowrap">
@@ -295,9 +295,9 @@ export default function BalanceBoard({
             ))}
           </ul>
           {!kurban && !law.some((h) => /курбан/i.test(h.name)) && (
-            <p className="text-xs text-[#8a5a00]">Дата Курбан-айта на {year} год программе не известна — добавьте её ниже как праздник, когда объявят.</p>
+            <p className="text-xs text-status-warning-ink">Дата Курбан-айта на {year} год программе не известна — добавьте её ниже как праздник, когда объявят.</p>
           )}
-          {kurban && !kurban.confirmed && <p className="text-xs text-[#8a5a00]">Курбан-айт на {year} год — дата предварительная; когда правительство объявит, проверьте.</p>}
+          {kurban && !kurban.confirmed && <p className="text-xs text-status-warning-ink">Курбан-айт на {year} год — дата предварительная; когда правительство объявит, проверьте.</p>}
           <details className="text-sm">
             <summary className="cursor-pointer text-ink-secondary">Переносы выходных: пятидневка {transfers5.length}, шестидневка {transfers6.length}</summary>
             <div className="mt-2 space-y-1 text-xs text-ink-secondary">

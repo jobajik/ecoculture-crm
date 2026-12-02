@@ -11,9 +11,9 @@ export default function StatTile({
 }) {
   const toneClass =
     tone === "good"
-      ? "text-status-good"
+      ? "text-status-good-ink"
       : tone === "warning"
-      ? "text-[#8a5a00]"
+      ? "text-status-warning-ink"
       : tone === "critical"
       ? "text-status-critical"
       : "text-ink-primary";

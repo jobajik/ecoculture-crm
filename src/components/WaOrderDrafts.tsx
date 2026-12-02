@@ -64,7 +64,7 @@ export default function WaOrderDrafts({ rows }: { rows: WaDraftRow[] }) {
               <div className="text-sm">
                 <span className="font-medium">{r.who}</span>
                 {r.unknown ? (
-                  <span className="ml-2 text-xs text-[#8a5a00]">нет в базе</span>
+                  <span className="ml-2 text-xs text-status-warning-ink">нет в базе</span>
                 ) : (
                   r.managerName && <span className="ml-2 text-xs text-ink-muted">{r.managerName}</span>
                 )}

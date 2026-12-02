@@ -107,7 +107,7 @@ export default function ErrorScreen({
           этого единственной подсказкой было «see the browser console», то есть
           для владельца — ничего. */}
       {!stale && (error?.message || error?.digest) && (
-        <p className="text-[11px] text-ink-muted font-mono mt-4 break-words">
+        <p className="text-xs text-ink-muted font-mono mt-4 break-words">
           {error.message ? error.message.slice(0, 300) : null}
           {error.digest ? <span className="block">код: {error.digest}</span> : null}
         </p>

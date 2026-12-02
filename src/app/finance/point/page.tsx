@@ -234,7 +234,7 @@ export default async function PointPage({ searchParams }: { searchParams?: { mon
                       <td className={`${td} sm:text-right tabular-nums font-medium`} data-label="Выручка">
                         {rev ? money(rev) : "—"}
                         {d.fromOrders > 0 && <div className="text-xs text-ink-muted">в т.ч. по заявкам {money(d.fromOrders)}</div>}
-                        {one > 0.5 && <div className="text-xs text-[#8a5a00]">одной суммой {money(one)}</div>}
+                        {one > 0.5 && <div className="text-xs text-status-warning-ink">одной суммой {money(one)}</div>}
                       </td>
                       <td className={`${td} sm:text-right tabular-nums`} data-label="Списано">
                         {d.writeoff ? money(d.writeoff) : "—"}
@@ -292,7 +292,7 @@ export default async function PointPage({ searchParams }: { searchParams?: { mon
                 </table>
               </div>
               {report.unsplit > 0 && (
-                <p className="px-4 py-2.5 text-xs text-[#8a5a00] border-t border-line-hairline">
+                <p className="px-4 py-2.5 text-xs text-status-warning-ink border-t border-line-hairline">
                   Ещё {money(report.unsplit)} за месяц внесено одной суммой. Откройте такой день во вкладке «По дням» и
                   разнесите по компаниям.
                 </p>
@@ -333,7 +333,7 @@ export default async function PointPage({ searchParams }: { searchParams?: { mon
                           <td className={`${td} sm:text-right tabular-nums`} data-label="Продано">
                             {f.sold + f.soldEstimated ? `−${n(f.sold + f.soldEstimated)}` : "—"}
                             {f.soldEstimated > 0 && (
-                              <div className="text-xs text-[#8a5a00] font-normal">
+                              <div className="text-xs text-status-warning-ink font-normal">
                                 {f.sold > 0 ? `внесено ${n(f.sold)} · ` : ""}≈ {n(f.soldEstimated)} по деньгам
                               </div>
                             )}

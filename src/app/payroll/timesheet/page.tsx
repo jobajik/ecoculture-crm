@@ -45,7 +45,7 @@ export default async function TimesheetListPage({ searchParams }: { searchParams
   });
 
   const tone = (s: string) =>
-    s === "approved" ? "bg-status-good/10 text-status-good" : s === "submitted" ? "bg-[#fff4d6] text-[#8a5a00]" : s === "returned" ? "bg-[#fde8e8] text-[#a12b2b]" : "bg-surface-sunk text-ink-secondary";
+    s === "approved" ? "bg-status-good/10 text-status-good-ink" : s === "submitted" ? "bg-[#fff4d6] text-status-warning-ink" : s === "returned" ? "bg-[#fde8e8] text-status-critical-ink" : "bg-surface-sunk text-ink-secondary";
 
   return (
     <div className="space-y-5">

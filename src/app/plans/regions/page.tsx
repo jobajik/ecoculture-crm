@@ -387,7 +387,7 @@ export default async function RegionSalesPage({
                 return (
                   <Fragment key={group.key}>
                     <tr>
-                      <td colSpan={6} className="px-4 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                      <td colSpan={6} className="px-4 pt-3 pb-1 text-xs font-semibold uppercase tracking-wide text-ink-muted">
                         {group.label}
                       </td>
                     </tr>
@@ -410,7 +410,7 @@ export default async function RegionSalesPage({
                           </td>
                           <td data-label="Выполнение" className="px-4 py-2.5">
                             {r.donePercent === null ? (
-                              r.orderedStems > 0 ? <span className="text-xs text-[#8a5a00]">без плана</span> : null
+                              r.orderedStems > 0 ? <span className="text-xs text-status-warning-ink">без плана</span> : null
                             ) : (
                               <div className="flex items-center gap-2">
                                 <div className="flex-1 min-w-[60px]">
@@ -428,7 +428,7 @@ export default async function RegionSalesPage({
                           <td data-label="Поступило" className="px-4 py-2.5 text-right tabular-nums">
                             {(inc?.income ?? 0) > 0 ? `${nf(inc!.income)} ₸` : null}
                             {(inc?.waitingIncome ?? 0) > 0 && (
-                              <span className="block text-[11px] text-[#8a5a00]">ждёт суммы: {inc!.waitingIncome}</span>
+                              <span className="block text-xs text-status-warning-ink">ждёт суммы: {inc!.waitingIncome}</span>
                             )}
                           </td>
                         </tr>

@@ -47,7 +47,7 @@ export default function WholeOrderShip({
   if (done) {
     return (
       <div className="card space-y-3 mb-6 border-status-good/30">
-        <div className="text-sm text-status-good bg-status-good/10 rounded-lg px-3 py-2">{done}</div>
+        <div className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">{done}</div>
         <Link href={backHref} className="btn-primary inline-flex w-full sm:w-auto justify-center">
           ← К очереди
         </Link>
@@ -88,7 +88,7 @@ export default function WholeOrderShip({
         ))}
       </ul>
       {shortages.length > 0 && (
-        <div className="text-sm text-[#8a5a00] bg-status-warning/10 rounded-lg px-3 py-2">
+        <div className="text-sm text-status-warning-ink bg-status-warning/10 rounded-lg px-3 py-2">
           <div className="font-medium mb-1">Не хватает на складе — отгрузится то, что есть:</div>
           <ul className="space-y-0.5">
             {shortages.map((s) => (

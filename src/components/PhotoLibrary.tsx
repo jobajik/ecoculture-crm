@@ -197,7 +197,7 @@ export default function PhotoLibrary({ photos, flowers, aiReady }: { photos: Pho
             </div>
             {busy && file && <div className="text-ink-muted">{busy}</div>}
             {error && <div className="text-status-critical">{error}</div>}
-            {note && <div className="text-status-good">{note}</div>}
+            {note && <div className="text-status-good-ink">{note}</div>}
             <div className="flex gap-2">
               <button type="button" className="btn-primary" disabled={!file || !flower || pending} onClick={save}>
                 {pending ? "Сохраняю…" : "Добавить в ротацию"}

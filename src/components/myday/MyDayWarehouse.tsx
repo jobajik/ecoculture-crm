@@ -225,7 +225,7 @@ export default async function MyDayWarehouse({ user }: { user: DayUser }) {
                     <b className="text-[#157a4b]">{num(tiles.stockStems - tiles.criticalStems - tiles.warningStems)}</b> <span className="text-ink-muted">в сроке</span>
                   </span>
                   <span>
-                    <b className="text-[#8a5a00]">{num(tiles.warningStems)}</b> <span className="text-ink-muted">скоро</span>
+                    <b className="text-status-warning-ink">{num(tiles.warningStems)}</b> <span className="text-ink-muted">скоро</span>
                   </span>
                   <span>
                     <b className="text-status-critical">{num(tiles.criticalStems)}</b> <span className="text-ink-muted">дольше срока</span>

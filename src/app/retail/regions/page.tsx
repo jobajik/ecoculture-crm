@@ -241,7 +241,7 @@ export default async function RetailRegionsPage({
                       <div className="flex items-baseline justify-between gap-3">
                         <Link href={`/orders/${o.orderId}`} className="font-medium hover:text-section-retail">
                           {formatDay(o.deliveryDate)}
-                          <span className="ml-2 text-[11px] text-ink-muted font-mono">№ {orderCode(o.orderId)}</span>
+                          <span className="ml-2 text-xs text-ink-muted font-mono">№ {orderCode(o.orderId)}</span>
                         </Link>
                         <span className="tabular-nums whitespace-nowrap">
                           {o.items.reduce((s, i) => s + i.quantity, 0).toLocaleString("ru-RU")} шт.

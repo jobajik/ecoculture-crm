@@ -140,7 +140,7 @@ export default function EmployeesBoard({
         </div>
       </div>
 
-      {done && <p className="text-sm bg-status-good/10 text-status-good rounded-lg px-3 py-2">{done}</p>}
+      {done && <p className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2">{done}</p>}
 
       {importing && <StaffingImportForm today={today} defaultFarm={farm} importStaffing={importStaffing} onClose={() => setImporting(false)} />}
 
@@ -182,7 +182,7 @@ export default function EmployeesBoard({
                 <span className={clsx("text-ink-muted transition-transform", isOpen && "rotate-90")}>▸</span>
                 <span className="font-display font-bold">{g.d.name}</span>
                 {g.d.farm && <span className="text-xs text-ink-muted">{FARM_LABELS[g.d.farm] ?? g.d.farm}</span>}
-                {noRateHere > 0 && <span className="text-xs text-[#8a5a00]">без ставки {noRateHere}</span>}
+                {noRateHere > 0 && <span className="text-xs text-status-warning-ink">без ставки {noRateHere}</span>}
                 <span className="ml-auto flex items-center gap-4 text-sm tabular-nums text-ink-secondary">
                   <span>{g.rows.filter((r) => r.working).length} чел.</span>
                   {seesMoney && fund > 0 && (
@@ -244,7 +244,7 @@ function renderTable(list: EmployeeRow[], seesMoney: boolean, showDept: boolean,
                 </td>
                 {seesMoney && (
                   <td data-label="Оклад (1С)" className="px-3 py-2.5 text-right tabular-nums">
-                    {r.salary1c !== null ? money(r.salary1c) : <span className="text-[#8a5a00]">нет ставки</span>}
+                    {r.salary1c !== null ? money(r.salary1c) : <span className="text-status-warning-ink">нет ставки</span>}
                   </td>
                 )}
                 {seesMoney && (
@@ -269,7 +269,7 @@ function Tile({ label, value, sub, tone = "default" }: { label: string; value: s
   return (
     <div className="card !p-4">
       <div className="text-xs text-ink-muted">{label}</div>
-      <div className={clsx("font-display text-2xl font-extrabold tracking-tight mt-0.5", tone === "warn" && "text-[#8a5a00]")}>{value}</div>
+      <div className={clsx("font-display text-2xl font-extrabold tracking-tight mt-0.5", tone === "warn" && "text-status-warning-ink")}>{value}</div>
       {sub && <div className="text-xs text-ink-secondary mt-0.5">{sub}</div>}
     </div>
   );

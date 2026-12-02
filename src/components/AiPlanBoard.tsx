@@ -171,13 +171,13 @@ export default function AiPlanBoard({
                   <td className={TDN}>{nf(f.stock)}</td>
                   <td className={TDN}>
                     {nf(f.forecastLeft)}
-                    {f.forecastSource !== "agronomist" && <div className="text-[11px] text-status-serious">{f.forecastSource === "average" ? "среднее, прогноза нет" : "нет данных"}</div>}
+                    {f.forecastSource !== "agronomist" && <div className="text-xs text-status-serious-ink">{f.forecastSource === "average" ? "среднее, прогноза нет" : "нет данных"}</div>}
                   </td>
                   <td className={TDN}>{Math.round(f.writeoffShare * 100)}%</td>
                   <td className={`${TDN} font-medium`}>{nf(f.sellable)}</td>
                   <td className={TDN}>{nf(f.demandLeft)}</td>
                   <td className={`${TDN} font-semibold`}>{nf(f.targetLeft)}</td>
-                  <td className={`${TDN} ${f.gap > 0 ? "text-status-serious" : ""}`}>{f.gap > 0 ? `+${nf(f.gap)}` : f.gap < 0 ? nf(f.gap) : "0"}</td>
+                  <td className={`${TDN} ${f.gap > 0 ? "text-status-serious-ink" : ""}`}>{f.gap > 0 ? `+${nf(f.gap)}` : f.gap < 0 ? nf(f.gap) : "0"}</td>
                 </tr>
               ))}
             </tbody>
@@ -208,7 +208,7 @@ export default function AiPlanBoard({
           <button type="button" className="btn-primary" disabled={busy !== "" || !aiReady} onClick={ask}>
             {busy === "ai" ? "ИИ думает, до минуты…" : advice ? "Спросить ещё раз" : "Спросить ИИ"}
           </button>
-          {!aiReady && <span className="text-[13px] text-status-serious">ИИ не подключён — раскладка программы работает и без него.</span>}
+          {!aiReady && <span className="text-[13px] text-status-serious-ink">ИИ не подключён — раскладка программы работает и без него.</span>}
           {advice && <span className="text-[13px] text-ink-muted">Цифры в таблицах ниже уже с советом ИИ.</span>}
         </div>
         {shownAdvice && <AdviceText advice={shownAdvice} />}
@@ -488,7 +488,7 @@ function Tile({ label, value, hint, tone }: { label: string; value: string; hint
     <div className="card p-3 sm:p-4 min-w-0">
       <div className="text-[12.5px] leading-4 text-ink-secondary">{label}</div>
       <div className="mt-1 text-[20px] sm:text-[22px] leading-7 font-semibold text-ink-primary tabular-nums truncate">{value}</div>
-      {hint && <div className={`mt-0.5 text-[12px] leading-4 ${tone === "warn" ? "text-status-serious" : "text-ink-muted"}`}>{hint}</div>}
+      {hint && <div className={`mt-0.5 text-[12px] leading-4 ${tone === "warn" ? "text-status-serious-ink" : "text-ink-muted"}`}>{hint}</div>}
     </div>
   );
 }

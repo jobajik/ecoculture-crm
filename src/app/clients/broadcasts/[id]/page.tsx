@@ -33,7 +33,7 @@ const STATE_TONE: Record<RecipientState, string> = {
   sent: "text-ink-secondary",
   delivered: "text-ink-primary",
   read: "text-series-1",
-  replied: "text-status-good font-medium",
+  replied: "text-status-good-ink font-medium",
 };
 
 export default async function BroadcastPage({ params, searchParams }: { params: { id: string }; searchParams?: { state?: string } }) {

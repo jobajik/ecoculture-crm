@@ -70,7 +70,7 @@ export default function PointWriteoffForm({ today, flowers }: { today: string; f
         <button type="button" className="btn-secondary" disabled={pending || quantity <= 0} onClick={save}>
           {pending ? "Сохраняю…" : "Списать"}
         </button>
-        {msg && <span className={msg.ok ? "text-sm text-status-good" : "text-sm text-status-critical"}>{msg.text}</span>}
+        {msg && <span className={msg.ok ? "text-sm text-status-good-ink" : "text-sm text-status-critical"}>{msg.text}</span>}
       </div>
     </div>
   );

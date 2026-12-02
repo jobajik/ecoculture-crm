@@ -164,7 +164,7 @@ export default function OrderEditForm({
             <div className="font-medium">{clientLabel}</div>
           )}
           {clientOptions && clientId !== initialClientId && (
-            <span className="block text-xs text-[#8a5a00] mt-1">Заявка и её долг перейдут к выбранному клиенту.</span>
+            <span className="block text-xs text-status-warning-ink mt-1">Заявка и её долг перейдут к выбранному клиенту.</span>
           )}
         </div>
         <div>
@@ -176,7 +176,7 @@ export default function OrderEditForm({
             onChange={(e) => setDeliveryDate(e.target.value)}
           />
           {!initialDeliveryDate && (
-            <span className="block text-xs text-[#8a5a00] mt-1">
+            <span className="block text-xs text-status-warning-ink mt-1">
               Без даты склад не увидит заявку.
             </span>
           )}
@@ -223,7 +223,7 @@ export default function OrderEditForm({
       ) : (
         <div className="card">
           <h2 className="font-medium mb-1">Позиции заявки</h2>
-          <p className="text-sm text-[#8a5a00] mb-3">{itemsLockReason}</p>
+          <p className="text-sm text-status-warning-ink mb-3">{itemsLockReason}</p>
           <div className="space-y-1 text-sm">
             {items.map((it, i) => (
               <div key={it.itemId ?? i} className="flex justify-between gap-3">

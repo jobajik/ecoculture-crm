@@ -7,8 +7,8 @@ import { stageLabel } from "@/lib/leads";
  * показывать главное — просроченные касания.
  */
 const TONE: Record<string, string> = {
-  trial: "bg-status-good/15 text-status-good",
-  regular: "bg-status-good/20 text-status-good font-medium",
+  trial: "bg-status-good/15 text-status-good-ink",
+  regular: "bg-status-good/20 text-status-good-ink font-medium",
   lost: "bg-surface-sunk text-ink-muted",
 };
 

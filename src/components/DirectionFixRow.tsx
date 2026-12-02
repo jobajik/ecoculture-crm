@@ -52,7 +52,7 @@ export default function DirectionFixRow({
 
   if (done) {
     return (
-      <div className="text-sm text-status-good">
+      <div className="text-sm text-status-good-ink">
         {clientName} — направление «{direction}» проставлено.
       </div>
     );

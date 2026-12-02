@@ -156,7 +156,7 @@ export default async function RegionsPage({ searchParams }: { searchParams?: { a
                 )}
               </Row>
               <Row label="На складе города">{nf(c.stock)} шт.</Row>
-              <Row label="В пути — ждёт приёмки">{c.transit > 0 ? <b className="font-semibold text-[#8a5a00]">{nf(c.transit)} шт.</b> : "нет"}</Row>
+              <Row label="В пути — ждёт приёмки">{c.transit > 0 ? <b className="font-semibold text-status-warning-ink">{nf(c.transit)} шт.</b> : "нет"}</Row>
               <Row label="Заказано на фуру">{c.waitingOrders > 0 ? `${nf(c.waitingStems)} шт. · заказов: ${c.waitingOrders}` : "заказов нет"}</Row>
               {c.shortage > 0 && (
                 <Row label="Недостача при приёмке">
@@ -240,7 +240,7 @@ export default async function RegionsPage({ searchParams }: { searchParams?: { a
                           return (
                             <td key={r.code} className="px-3 py-2 text-right tabular-nums whitespace-nowrap">
                               {here > 0 ? <span className="font-medium">{nf(here)}</span> : coming > 0 ? "" : <span className="text-ink-muted">—</span>}
-                              {coming > 0 && <span className="text-xs text-[#8a5a00]">{here > 0 ? " " : ""}+{nf(coming)} в пути</span>}
+                              {coming > 0 && <span className="text-xs text-status-warning-ink">{here > 0 ? " " : ""}+{nf(coming)} в пути</span>}
                             </td>
                           );
                         })}
@@ -255,7 +255,7 @@ export default async function RegionsPage({ searchParams }: { searchParams?: { a
                   {REGION_STORES.map((r) => (
                     <td key={r.code} className="px-3 py-2 text-right tabular-nums whitespace-nowrap">
                       {nf(totals.cities[r.code] ?? 0)}
-                      {(totals.transit[r.code] ?? 0) > 0 && <span className="text-xs font-normal text-[#8a5a00]"> +{nf(totals.transit[r.code])} в пути</span>}
+                      {(totals.transit[r.code] ?? 0) > 0 && <span className="text-xs font-normal text-status-warning-ink"> +{nf(totals.transit[r.code])} в пути</span>}
                     </td>
                   ))}
                   <td className="px-4 sm:px-5 py-2 text-right tabular-nums">{nf(Object.values(totals.cities).reduce((s, q) => s + q, 0))}</td>

@@ -37,9 +37,9 @@ const num = (raw: string) => {
 };
 
 const STATUS_TONE: Record<string, string> = {
-  approved: "bg-status-good/10 text-status-good",
-  submitted: "bg-[#fff4d6] text-[#8a5a00]",
-  returned: "bg-[#fde8e8] text-[#a12b2b]",
+  approved: "bg-status-good/10 text-status-good-ink",
+  submitted: "bg-[#fff4d6] text-status-warning-ink",
+  returned: "bg-[#fde8e8] text-status-critical-ink",
   "": "bg-surface-sunk text-ink-secondary",
 };
 
@@ -159,7 +159,7 @@ export default function PayslipBoard({
       {noteCount > 0 && (
         <div className="no-print text-sm">
           <button type="button" className="text-ink-secondary hover:text-ink-primary" onClick={() => setShowNotes((v) => !v)}>
-            <span className="text-[#8a5a00]">⚠</span>{" "}
+            <span className="text-status-warning-ink">⚠</span>{" "}
             {[
               notApproved.length ? `табель не принят: ${notApproved.length} из ${depts.length}` : "",
               warnings.length ? `не посчитано до конца: ${warnings.length} чел.` : "",
@@ -269,7 +269,7 @@ export default function PayslipBoard({
                         <div className="flex items-center gap-1.5 min-w-0 max-w-[42vw] sm:max-w-[18rem] lg:max-w-none">
                           <span className="font-medium truncate">{row.fullName}</span>
                           {row.warnings.length > 0 && (
-                            <span className="no-print text-[#8a5a00] text-xs shrink-0" title={row.warnings.join("; ")}>
+                            <span className="no-print text-status-warning-ink text-xs shrink-0" title={row.warnings.join("; ")}>
                               ⚠
                             </span>
                           )}

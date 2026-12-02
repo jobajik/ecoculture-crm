@@ -102,7 +102,7 @@ export default function ShelfLifeForm({
         </p>
       )}
       {done && (
-        <p className="text-sm bg-status-good/10 text-status-good rounded-lg px-3 py-2">{done}</p>
+        <p className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2">{done}</p>
       )}
 
       <button type="submit" className="btn-primary disabled:opacity-50" disabled={busy || !changed}>

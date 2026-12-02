@@ -168,7 +168,7 @@ export default async function GreenhousePage({ searchParams }: { searchParams?: 
             Посажено <b className="text-ink-primary">{num(c.planted)}</b> — срезки ещё не было.
           </div>
         )}
-        {prev && c.harvested > 0 && <div className="text-[11px] text-ink-muted -mt-2">Стрелки — к прошлому завершённому циклу ({prev.cycle}).</div>}
+        {prev && c.harvested > 0 && <div className="text-xs text-ink-muted -mt-2">Стрелки — к прошлому завершённому циклу ({prev.cycle}).</div>}
       </section>
 
       {c.harvested > 0 && (
@@ -215,7 +215,7 @@ export default async function GreenhousePage({ searchParams }: { searchParams?: 
 function MiniStat({ label, value, delta, unit = "п.", invert }: { label: string; value: string; delta: number | null; unit?: string; invert?: boolean }) {
   return (
     <div>
-      <div className="text-[11px] text-ink-muted">{label}</div>
+      <div className="text-xs text-ink-muted">{label}</div>
       <div className="font-display font-extrabold text-[22px] tabular-nums leading-tight">{value}</div>
       <Delta value={delta} unit={unit} invert={invert} />
     </div>
@@ -309,7 +309,7 @@ function VarietyTable({ rows }: { rows: ReturnType<typeof rankVarieties> }) {
           <span className="hidden sm:block text-right text-xs text-ink-muted">{r.yieldPct !== null ? `выход ${Math.round(r.yieldPct)} %` : r.note}</span>
         </li>
       ))}
-      <li className="pt-1 text-[11px] text-ink-muted flex flex-wrap gap-x-3">
+      <li className="pt-1 text-xs text-ink-muted flex flex-wrap gap-x-3">
         <span>
           <span className="inline-block w-2 h-2 rounded-sm bg-[#2f8a55] mr-1" />
           высшая и 1-я

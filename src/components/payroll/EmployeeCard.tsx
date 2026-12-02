@@ -65,7 +65,7 @@ export default function EmployeeCard({
 
   return (
     <div className="space-y-4">
-      {done && <p className="text-sm bg-status-good/10 text-status-good rounded-lg px-3 py-2">{done}</p>}
+      {done && <p className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2">{done}</p>}
 
       {editing ? (
         <EmployeeForm
@@ -122,7 +122,7 @@ export default function EmployeeCard({
                 )}
               </div>
             ) : (
-              <div className="text-sm text-[#8a5a00]">ставка не задана — зарплата не посчитается</div>
+              <div className="text-sm text-status-warning-ink">ставка не задана — зарплата не посчитается</div>
             )}
           </div>
 

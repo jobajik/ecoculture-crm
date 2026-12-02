@@ -500,7 +500,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
           {farm && <p className="text-xs text-ink-muted mt-1">показаны только позиции {farmLabel(farm)}</p>}
         </div>
         {canEdit && !order.deliveryDate && (
-          <div className="mt-4 rounded-xl bg-status-warning/10 px-3 py-2.5 text-sm text-[#8a5a00] flex items-center gap-2">
+          <div className="mt-4 rounded-xl bg-status-warning/10 px-3 py-2.5 text-sm text-status-warning-ink flex items-center gap-2">
             <Icon name="calendar" className="w-4 h-4 flex-none" />
             <span>
               Нет даты доставки — склад не увидит заявку.{" "}
@@ -530,13 +530,13 @@ export default async function OrderDetailPage({ params }: { params: { id: string
                   ? "bg-status-critical/10 text-status-critical"
                   : stage.tone === "ready"
                     ? "bg-accent-soft text-accent"
-                    : "bg-status-warning/15 text-[#8a5a00]"
+                    : "bg-status-warning/15 text-status-warning-ink"
               )}
             >
               <Icon name={stage.tone === "ready" ? "truck" : "arrow"} className="w-4 h-4" />
             </span>
             <div>
-            <div className="text-[11px] uppercase tracking-[0.12em] text-ink-muted">Следующий шаг · {stage.actor}</div>
+            <div className="text-xs uppercase tracking-[0.12em] text-ink-muted">Следующий шаг · {stage.actor}</div>
             <div className="font-medium text-[15px]">{stage.next}</div>
             {stage.lateDays > 0 && (
               <div className="text-status-critical mt-0.5">
@@ -633,7 +633,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
             {order.deliveryDate ? (
               <span className="font-medium">{formatDay(order.deliveryDate)}</span>
             ) : (
-              <span className="text-[#8a5a00]">не указана</span>
+              <span className="text-status-warning-ink">не указана</span>
             )}
           </Fact>
           {!region && (order.direction || canSetOrderDirection) && (
@@ -787,9 +787,9 @@ export default async function OrderDetailPage({ params }: { params: { id: string
                   <div
                     className={
                       left <= 1
-                        ? "text-xs text-status-good"
+                        ? "text-xs text-status-good-ink"
                         : f.paidAmount > 0
-                          ? "text-xs text-[#8a5a00]"
+                          ? "text-xs text-status-warning-ink"
                           : "text-xs text-ink-muted"
                     }
                   >
@@ -871,7 +871,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
                   <div key={f.farm} className="rounded-lg bg-surface-plane px-3 py-2">
                     <div className="text-xs text-ink-muted">{f.farmLabel}</div>
                     <div className="font-display font-bold tabular-nums">{Math.round(f.amount).toLocaleString("ru-RU")} ₸</div>
-                    <div className={left <= 1 ? "text-xs text-status-good" : "text-xs text-[#8a5a00]"}>
+                    <div className={left <= 1 ? "text-xs text-status-good-ink" : "text-xs text-status-warning-ink"}>
                       {left <= 1 ? "оплачено" : `остаток ${Math.round(left).toLocaleString("ru-RU")} ₸`}
                     </div>
                   </div>
@@ -990,7 +990,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
                 <td className="px-4 py-3">{formatMoment(s.createdAt)}</td>
                 <td className="px-4 py-3">{s.batchId}</td>
                 <td className="px-4 py-3">
-                  {s.quantity < 0 ? <span className="text-[#8a5a00]">возврат {-s.quantity}</span> : s.quantity}
+                  {s.quantity < 0 ? <span className="text-status-warning-ink">возврат {-s.quantity}</span> : s.quantity}
                 </td>
                 <td className="px-4 py-3 text-ink-secondary">{s.warehouseEmail ? personName(s.warehouseEmail, managerNames) : (s.notes ? "восстановлено" : "—")}</td>
               </tr>

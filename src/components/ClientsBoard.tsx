@@ -183,7 +183,7 @@ export default function ClientsBoard({
                     </td>
                     <td
                       data-label="Последний заказ"
-                      className={clsx("px-4 py-2.5 whitespace-nowrap", r.sleeping ? "text-[#8a5a00]" : "text-ink-secondary")}
+                      className={clsx("px-4 py-2.5 whitespace-nowrap", r.sleeping ? "text-status-warning-ink" : "text-ink-secondary")}
                     >
                       {whenLabel(r)}
                       {r.topPosition && <span className="block text-xs text-ink-muted">берёт {r.topPosition}</span>}

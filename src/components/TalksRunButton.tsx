@@ -36,7 +36,7 @@ export default function TalksRunButton({ pending }: { pending: number }) {
       <button type="button" className="btn-primary" onClick={run} disabled={busy || pending === 0}>
         {busy ? "Разбираю…" : pending > 0 ? `Разобрать новые · ${pending}` : "Новых переписок нет"}
       </button>
-      {msg && <span className={`text-sm ${msg.ok ? "text-status-good" : "text-status-critical"}`}>{msg.text}</span>}
+      {msg && <span className={`text-sm ${msg.ok ? "text-status-good-ink" : "text-status-critical"}`}>{msg.text}</span>}
     </div>
   );
 }

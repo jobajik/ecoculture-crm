@@ -13,9 +13,9 @@ import { unwrap } from "@/lib/actionResult";
 
 const STATE_STYLE: Record<string, { dot: string; text: string }> = {
   broken: { dot: "bg-status-critical", text: "text-status-critical" },
-  today: { dot: "bg-[#8a5a00]", text: "text-[#8a5a00]" },
+  today: { dot: "bg-[#8a5a00]", text: "text-status-warning-ink" },
   none: { dot: "bg-ink-muted", text: "text-ink-secondary" },
-  future: { dot: "bg-status-good", text: "text-status-good" },
+  future: { dot: "bg-status-good", text: "text-status-good-ink" },
 };
 
 function todayKey(): string {

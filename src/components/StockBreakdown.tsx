@@ -76,14 +76,14 @@ export default function StockBreakdown({ rows, hasPrev }: { rows: Record<View, S
                 <td data-label="Остаток сейчас" className="px-3 py-2.5 text-right tabular-nums whitespace-nowrap">
                   {r.stockNow ? nf(r.stockNow) : ""}
                   {r.expiredNow > 0 && (
-                    <span className="block text-[11px] text-status-critical">старше срока {nf(r.expiredNow)}</span>
+                    <span className="block text-xs text-status-critical">старше срока {nf(r.expiredNow)}</span>
                   )}
                 </td>
                 <td
                   data-label="Хватит, дн."
-                  className={clsx("px-4 py-2.5 text-right tabular-nums", r.coverDays !== null && r.coverDays > 10 && "text-[#8a5a00]")}
+                  className={clsx("px-4 py-2.5 text-right tabular-nums", r.coverDays !== null && r.coverDays > 10 && "text-status-warning-ink")}
                 >
-                  {r.coverDays !== null ? nf(r.coverDays) : r.stockNow > 0 ? <span className="text-xs text-[#8a5a00]">не отгружали</span> : ""}
+                  {r.coverDays !== null ? nf(r.coverDays) : r.stockNow > 0 ? <span className="text-xs text-status-warning-ink">не отгружали</span> : ""}
                 </td>
               </tr>
             ))}

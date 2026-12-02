@@ -149,7 +149,7 @@ export default function ForecastView({ summary }: { summary: ForecastSummary }) 
                   {summary.weeks.map((w) => (
                     <th key={w.code} className="px-3 py-2.5 font-medium text-right whitespace-nowrap text-ink-secondary">
                       Неделя {w.index}
-                      <span className="block text-[11px] font-normal text-ink-muted">{w.label}</span>
+                      <span className="block text-xs font-normal text-ink-muted">{w.label}</span>
                     </th>
                   ))}
                   <th className="px-4 py-2.5 font-medium text-right text-ink-secondary">За месяц</th>
@@ -167,7 +167,7 @@ export default function ForecastView({ summary }: { summary: ForecastSummary }) 
                   >
                     <td className="px-4 py-2.5 sticky left-0 bg-surface z-10">
                       <span className="font-semibold">{FLOWER_TYPE_LABELS_PLURAL[f.flowerType] ?? f.flowerType}</span>
-                      <span className="block text-[11px] text-ink-muted">{farmLabel(getFarmFor(f.flowerType))}</span>
+                      <span className="block text-xs text-ink-muted">{farmLabel(getFarmFor(f.flowerType))}</span>
                     </td>
                     {summary.weeks.map((w) => (
                       <td key={w.code} className="px-3 py-2.5 text-right tabular-nums">
@@ -250,8 +250,8 @@ function ForecastTable({
               <tr key={row.label} className="border-b border-line-hairline last:border-0 hover:bg-surface-plane/60">
                 <td className="px-4 py-2.5 sticky left-0 bg-surface z-10">
                   <span className="font-semibold">{row.label}</span>
-                  {row.top && <span className="ml-2 text-[11px] text-status-good">высшая</span>}
-                  {!row.top && row.liquid && <span className="ml-2 text-[11px] text-ink-muted">ликвид</span>}
+                  {row.top && <span className="ml-2 text-xs text-status-good-ink">высшая</span>}
+                  {!row.top && row.liquid && <span className="ml-2 text-xs text-ink-muted">ликвид</span>}
                 </td>
                 {weeks.map((w) => (
                   <td key={w.code} className="px-3 py-2.5 text-right tabular-nums">

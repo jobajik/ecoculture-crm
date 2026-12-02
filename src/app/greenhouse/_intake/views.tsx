@@ -146,7 +146,7 @@ export async function IntakeOverviewPage({ s }: { s: IntakeSession }) {
       <div className="card space-y-3">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h2 className="font-display font-extrabold text-[18px] first-letter:uppercase">{shown === today ? "Сегодня" : longDay(shown)}</h2>
-          {shown !== today && <span className="text-sm text-[#8a5a00]">сегодня приёмку ещё не вносили</span>}
+          {shown !== today && <span className="text-sm text-status-warning-ink">сегодня приёмку ещё не вносили</span>}
           {prevDayDate && <span className="text-xs text-ink-muted">▲▼ — к {ddmm(prevDayDate)}</span>}
           <Link href={ghHref("/greenhouse/records", s.farm, { period: "day", date: shown })} className="ml-auto text-sm text-ink-secondary hover:underline">
             Подробно →
@@ -202,7 +202,7 @@ function WeekTable({ now, prev, flowers }: { now: IntakeRow[]; prev: IntakeRow[]
             </span>
             <span className="text-right sm:text-left tabular-nums">
               <b>{n0(a.accepted)}</b>
-              {c !== null && Math.abs(c) <= 200 && <span className={clsx("ml-1.5 text-[11px]", c >= 0 ? "text-[#1f6b3a]" : "text-[#a12b2b]")}>{c >= 0 ? "▲" : "▼"} {Math.abs(c)} %</span>}
+              {c !== null && Math.abs(c) <= 200 && <span className={clsx("ml-1.5 text-xs", c >= 0 ? "text-[#1f6b3a]" : "text-status-critical-ink")}>{c >= 0 ? "▲" : "▼"} {Math.abs(c)} %</span>}
             </span>
             <GradeStrip grades={a.byGrade} height="h-2" className="col-span-2 sm:col-span-1" />
             <span className={clsx("tabular-nums text-xs sm:text-sm", rejectTone(a.rejectPct))}>брак {p1(a.rejectPct)}</span>
@@ -368,7 +368,7 @@ function FlowerDaySheet({ flower, rows, edit }: { flower: IntakeFlower; rows: In
           <div className="hidden sm:block overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-[11px] text-ink-muted border-b border-line-hairline">
+                <tr className="text-xs text-ink-muted border-b border-line-hairline">
                   <th className="text-left font-medium py-1.5 pr-2">Сорт</th>
                   {used.map((g) => (
                     <th key={g} className="text-right font-medium py-1.5 px-1.5" title={gradeLabel(flower, g)}>
@@ -432,7 +432,7 @@ function FlowerDaySheet({ flower, rows, edit }: { flower: IntakeFlower; rows: In
                   {used
                     .filter((g) => l.cells[g])
                     .map((g) => (
-                      <span key={g} className="text-[11px] rounded-md bg-surface-plane px-1.5 py-0.5 tabular-nums">
+                      <span key={g} className="text-xs rounded-md bg-surface-plane px-1.5 py-0.5 tabular-nums">
                         {gradeShort(g)}: <b>{n0(l.cells[g].qty)}</b>
                       </span>
                     ))}
@@ -440,7 +440,7 @@ function FlowerDaySheet({ flower, rows, edit }: { flower: IntakeFlower; rows: In
                     spec.measures
                       .filter((m) => l.measure![m.key])
                       .map((m) => (
-                        <span key={m.key} className="text-[11px] rounded-md border border-line-hairline px-1.5 py-0.5 tabular-nums text-ink-secondary">
+                        <span key={m.key} className="text-xs rounded-md border border-line-hairline px-1.5 py-0.5 tabular-nums text-ink-secondary">
                           {m.short} {l.measure![m.key].toLocaleString("ru-RU")} {m.unit}
                         </span>
                       ))}
@@ -600,7 +600,7 @@ export async function IntakeAnalyticsPage({ s, sp }: { s: IntakeSession; sp: Sp 
                 <h2 className="font-display font-extrabold text-[16px]">По блокам</h2>
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="text-[11px] text-ink-muted border-b border-line-hairline">
+                    <tr className="text-xs text-ink-muted border-b border-line-hairline">
                       <th className="text-left font-medium py-1.5">Блок</th>
                       <th className="text-right font-medium py-1.5">Принято</th>
                       <th className="text-right font-medium py-1.5">Брак</th>

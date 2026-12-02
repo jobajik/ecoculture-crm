@@ -323,7 +323,7 @@ export default function PicklistView({
                       key={c.orderId}
                       className={clsx(
                         "pb-0.5 text-center text-[11px] leading-none font-bold",
-                        c.readyToCollect ? "text-status-good" : "text-status-critical"
+                        c.readyToCollect ? "text-status-good-ink" : "text-status-critical"
                       )}
                       title={
                         c.readyToCollect

@@ -70,7 +70,7 @@ export default function CashByFlowerCard({
             )}
             <tr>
               <td className="pt-2 pb-1 font-medium">Всего в кассу</td>
-              <td className="pt-2 pb-1 text-right tabular-nums font-semibold text-status-good">
+              <td className="pt-2 pb-1 text-right tabular-nums font-semibold text-status-good-ink">
                 {money(cash.total)}
               </td>
             </tr>

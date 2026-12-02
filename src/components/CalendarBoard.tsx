@@ -180,11 +180,11 @@ function DayCell({
           {day.day}
         </span>
         {day.orderCount > 0 && (
-          <span className="text-[10px] text-ink-muted">{day.orderCount} зв.</span>
+          <span className="text-xs text-ink-muted">{day.orderCount} зв.</span>
         )}
       </span>
 
-      <span className="relative block mt-1 space-y-0.5 text-[11px] tabular-nums">
+      <span className="relative block mt-1 space-y-0.5 text-xs tabular-nums">
         {day.receivedStems > 0 && (
           <span className="block text-ink-secondary">
             <span className="text-ink-muted">срез</span> {nf(day.receivedStems)}
@@ -201,7 +201,7 @@ function DayCell({
           </span>
         )}
         {day.paidMoney > 0 && (
-          <span className="block text-status-good">
+          <span className="block text-status-good-ink">
             <span className="text-ink-muted">опл.</span> {money(day.paidMoney)} ₸
           </span>
         )}
@@ -296,11 +296,11 @@ function DayDetails({ day }: { day: CalendarDay }) {
                 o.managerName,
                 `${money(o.amount)} ₸`,
                 o.paidAmount >= o.amount - 1 && o.paidAmount > 0 ? (
-                  <span key="p" className="text-status-good">
+                  <span key="p" className="text-status-good-ink">
                     оплачено
                   </span>
                 ) : o.paidAmount > 0 ? (
-                  <span key="p" className="text-[#8a5a00]">
+                  <span key="p" className="text-status-warning-ink">
                     {money(o.paidAmount)} из {money(o.amount)}
                   </span>
                 ) : (
@@ -329,7 +329,7 @@ function DayDetails({ day }: { day: CalendarDay }) {
               />
               {day.receivedByGrade.length > 0 && (
                 <>
-                  <div className="px-4 sm:px-5 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-muted border-t border-line-hairline">
+                  <div className="px-4 sm:px-5 pt-3 pb-1 text-xs font-semibold uppercase tracking-wide text-ink-muted border-t border-line-hairline">
                     По ростовке и категории
                   </div>
                   <PagedTable
@@ -395,7 +395,7 @@ function Tile({
       <div
         className={clsx(
           "font-display text-lg font-extrabold tabular-nums leading-tight",
-          tone === "good" ? "text-status-good" : "text-ink-primary"
+          tone === "good" ? "text-status-good-ink" : "text-ink-primary"
         )}
       >
         {value}

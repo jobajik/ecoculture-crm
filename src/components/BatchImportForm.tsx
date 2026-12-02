@@ -100,7 +100,7 @@ export default function BatchImportForm() {
       )}
 
       {done && (
-        <div className="text-sm text-status-good bg-status-good/10 rounded-lg px-3 py-2">
+        <div className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">
           Загружено партий: <b>{done.created}</b>, всего {done.totalStems.toLocaleString("ru-RU")} шт.
         </div>
       )}
@@ -114,7 +114,7 @@ export default function BatchImportForm() {
       {result && !result.fatalError && (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-4 text-sm">
-            <span className="text-status-good font-medium">Готово к загрузке: {result.validCount}</span>
+            <span className="text-status-good-ink font-medium">Готово к загрузке: {result.validCount}</span>
             {result.errorCount > 0 && (
               <span className="text-status-critical font-medium">С ошибками: {result.errorCount}</span>
             )}

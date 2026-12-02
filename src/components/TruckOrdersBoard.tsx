@@ -191,7 +191,7 @@ function Card({ store, card, canAccept, canCancel, canOpen }: { store: string; c
                   )}
                 </td>
                 <td className={clsx("px-2 sm:px-3 py-2 text-right tabular-nums", accepting && "hidden sm:table-cell")}>{i.extra ? "—" : nf(i.quantity)}</td>
-                <td className={clsx("px-2 sm:px-3 py-2 text-right tabular-nums", i.shipped < i.quantity && i.shipped > 0 && "text-[#8a5a00]")}>{i.shipped > 0 ? nf(i.shipped) : "—"}</td>
+                <td className={clsx("px-2 sm:px-3 py-2 text-right tabular-nums", i.shipped < i.quantity && i.shipped > 0 && "text-status-warning-ink")}>{i.shipped > 0 ? nf(i.shipped) : "—"}</td>
                 <td className="px-4 sm:px-5 py-2 text-right tabular-nums">
                   {accepting && i.pending > 0 ? (
                     <span className="inline-flex items-center gap-2 justify-end">
@@ -205,7 +205,7 @@ function Card({ store, card, canAccept, canCancel, canOpen }: { store: string; c
                       <span className="hidden sm:inline text-xs text-ink-muted whitespace-nowrap">из {nf(i.pending)}</span>
                     </span>
                   ) : i.pending > 0 ? (
-                    <span className="text-[#8a5a00]">ждёт {nf(i.pending)}</span>
+                    <span className="text-status-warning-ink">ждёт {nf(i.pending)}</span>
                   ) : i.accepted !== null ? (
                     <span className={clsx(i.accepted < i.shipped && "text-status-critical font-medium")}>{nf(i.accepted)}</span>
                   ) : (
@@ -225,7 +225,7 @@ function Card({ store, card, canAccept, canCancel, canOpen }: { store: string; c
       </div>
 
       {missingTotal > 0 && !accepting && (
-        <div className="px-4 sm:px-5 py-2.5 text-sm border-t border-line-hairline text-[#8a5a00] bg-status-warning/10">
+        <div className="px-4 sm:px-5 py-2.5 text-sm border-t border-line-hairline text-status-warning-ink bg-status-warning/10">
           Склад не отгрузит {nf(missingTotal)} шт. — причины в позициях. Нужно по-прежнему — закажите на следующую фуру.
         </div>
       )}
@@ -297,7 +297,7 @@ function Card({ store, card, canAccept, canCancel, canOpen }: { store: string; c
       )}
 
       {error && <div className="mx-4 sm:mx-5 mb-3 text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</div>}
-      {done && <div className="mx-4 sm:mx-5 mb-3 text-sm text-[#12733a] bg-status-good/10 rounded-lg px-3 py-2">{done}</div>}
+      {done && <div className="mx-4 sm:mx-5 mb-3 text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">{done}</div>}
     </div>
   );
 }

@@ -30,12 +30,12 @@ export default function SentReminders({ rows }: { rows: SentReminderRow[] }) {
               <li key={r.id} className="px-4 py-2">
                 <div className="flex items-baseline gap-2">
                   <span className="min-w-0 flex-1 truncate">{r.text}</span>
-                  <span className={clsx("text-xs flex-none", r.ok ? "text-status-good" : "text-status-critical")}>
+                  <span className={clsx("text-xs flex-none", r.ok ? "text-status-good-ink" : "text-status-critical")}>
                     {r.ok ? "ушло" : "не ушло"}
                   </span>
                 </div>
                 <div className="text-xs text-ink-muted">{r.when}</div>
-                {r.error && <div className="text-xs text-[#8a5a00]">{r.error}</div>}
+                {r.error && <div className="text-xs text-status-warning-ink">{r.error}</div>}
               </li>
             ))}
           </ul>

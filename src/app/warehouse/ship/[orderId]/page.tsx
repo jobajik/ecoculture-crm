@@ -184,7 +184,7 @@ export default async function ShipOrderPage({ params }: { params: { orderId: str
                   <div className="font-display font-bold text-[17px] truncate" title={order.clientName}>
                     {order.clientName || "—"}
                   </div>
-                  <div className="text-[11px] text-ink-muted font-mono">№ {orderCode(order.orderId)}</div>
+                  <div className="text-xs text-ink-muted font-mono">№ {orderCode(order.orderId)}</div>
                 </div>
                 <OrderStageBadge stage={orderStage(order, localDayKey())} compact />
               </div>
@@ -208,7 +208,7 @@ export default async function ShipOrderPage({ params }: { params: { orderId: str
                 <p className="mt-3 text-sm text-ink-secondary bg-surface-plane rounded-lg px-3 py-2">{order.notes}</p>
               )}
               {!storeRefusal && isReadyToShip(order) && creditNote(order) && (
-                <p className="mt-3 text-sm text-[#8a5a00] bg-[#8a5a00]/10 rounded-lg px-3 py-2">
+                <p className="mt-3 text-sm text-status-warning-ink bg-[#8a5a00]/10 rounded-lg px-3 py-2">
                   Отгрузка в долг: у клиента «{order.clientPaymentTerms}».
                 </p>
               )}

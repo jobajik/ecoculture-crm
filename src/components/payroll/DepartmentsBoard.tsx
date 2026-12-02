@@ -85,7 +85,7 @@ export default function DepartmentsBoard({
         )}
       </div>
 
-      {done && <p className="text-sm bg-status-good/10 text-status-good rounded-lg px-3 py-2">{done}</p>}
+      {done && <p className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2">{done}</p>}
 
       {open && (
         <form onSubmit={submit} className="card space-y-3">
@@ -202,14 +202,14 @@ export default function DepartmentsBoard({
                   {!d.active && <span className="text-xs"> · снято</span>}
                 </td>
                 <td data-label="Компания" className="px-3 py-2.5 text-ink-secondary">
-                  {FARM_LABELS[d.farm] ?? <span className="text-[#8a5a00]">не указана</span>}
+                  {FARM_LABELS[d.farm] ?? <span className="text-status-warning-ink">не указана</span>}
                 </td>
                 <td data-label="Код" className="px-3 py-2.5 font-mono text-xs text-ink-secondary">{d.deptId}</td>
                 <td data-label="В штате" className="px-3 py-2.5 text-right tabular-nums">{headcount[d.deptId] ?? 0}</td>
                 <td data-label="Неделя" className="px-3 py-2.5">{d.workWeek === 6 ? "шестидневка" : "пятидневка"}</td>
                 <td data-label="Сверхурочные" className="px-3 py-2.5">{d.overtime ? `да · ×${d.overtimeRate}` : "нет"}</td>
                 <td data-label="Начальник" className="px-3 py-2.5 text-ink-secondary">
-                  {heads[d.deptId]?.length ? heads[d.deptId].join(", ") : <span className="text-[#8a5a00]">не назначен</span>}
+                  {heads[d.deptId]?.length ? heads[d.deptId].join(", ") : <span className="text-status-warning-ink">не назначен</span>}
                 </td>
                 <td className="px-3 py-2.5 text-right">
                   {canEdit && (

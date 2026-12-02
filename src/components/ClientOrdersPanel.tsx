@@ -321,7 +321,7 @@ export default function ClientOrdersPanel({
                 )}
               >
                 <div className="whitespace-pre-wrap break-words line-clamp-4">{m.text || "—"}</div>
-                <div className="text-[11px] text-ink-muted mt-1">
+                <div className="text-xs text-ink-muted mt-1">
                   {m.at.replace("T", " ").slice(0, 16).split(" ")[0].split("-").reverse().join(".")} {m.at.slice(11, 16)}
                   {m.out && m.who ? ` · ${m.who}` : ""}
                 </div>

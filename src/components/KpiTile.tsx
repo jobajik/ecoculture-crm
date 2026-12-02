@@ -34,7 +34,7 @@ export default function KpiTile({
         <div
           className={clsx(
             "text-xs leading-4 mt-2",
-            tone === "bad" ? "text-status-critical font-medium" : tone === "warn" ? "text-[#8a5a00] font-medium" : tone === "good" ? "text-status-good font-medium" : "text-ink-muted"
+            tone === "bad" ? "text-status-critical font-medium" : tone === "warn" ? "text-status-warning-ink font-medium" : tone === "good" ? "text-status-good-ink font-medium" : "text-ink-muted"
           )}
         >
           {hint}

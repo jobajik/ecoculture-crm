@@ -19,7 +19,7 @@ import ChatImportForm from "./ChatImportForm";
 export const TOUCH_PREFILL_EVENT = "lead-touch-prefill";
 
 const MARK: Record<string, { sign: string; cls: string }> = {
-  yes: { sign: "✓", cls: "bg-status-good/10 text-status-good" },
+  yes: { sign: "✓", cls: "bg-status-good/10 text-status-good-ink" },
   no: { sign: "✗", cls: "bg-status-critical/10 text-status-critical" },
   na: { sign: "—", cls: "bg-surface-sunk text-ink-muted" },
 };
@@ -89,7 +89,7 @@ export default function LeadTalkPanel({
     <Section tone="leads" icon="chart" title="Разбор переписки" aside={button} className="!mb-0">
       {busy && <p className="text-sm text-ink-secondary">Читаю переписку и расшифровываю голосовые — это 10–30 секунд.</p>}
       {error && <p className="text-sm text-status-critical">{error}</p>}
-      {note && !busy && <p className="text-sm text-status-good">{note}</p>}
+      {note && !busy && <p className="text-sm text-status-good-ink">{note}</p>}
 
       {!analysis ? (
         !busy && (

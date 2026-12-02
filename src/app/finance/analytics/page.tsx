@@ -300,7 +300,7 @@ function Stat({
     <div className="card !p-4 min-w-0">
       <div className="text-xs text-ink-muted mb-1.5">{title}</div>
       <div
-        className={`font-display text-[22px] sm:text-[24px] leading-none font-extrabold tabular-nums ${danger ? "text-status-critical" : warn ? "text-[#8a5a00]" : ""}`}
+        className={`font-display text-[22px] sm:text-[24px] leading-none font-extrabold tabular-nums ${danger ? "text-status-critical" : warn ? "text-status-warning-ink" : ""}`}
       >
         {value}
       </div>

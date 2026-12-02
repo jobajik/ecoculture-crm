@@ -56,7 +56,7 @@ export default function ShipmentForm({
     <div className="space-y-4">
       {remainingItems.length === 0 && (
         <div className="card space-y-3">
-          <div className="text-status-good">Всё отгружено.</div>
+          <div className="text-status-good-ink">Всё отгружено.</div>
           <Link href={backHref} className="btn-primary inline-flex w-full sm:w-auto justify-center">
             ← К очереди
           </Link>
@@ -255,7 +255,7 @@ function ItemShipRow({
                           с датой и остатком. */}
                       <span className="block text-xs text-ink-secondary truncate">
                         лежит {days} {dayWord(days)}
-                        <span className="hidden sm:inline text-[11px] text-ink-muted font-mono"> · {b.batchId}</span>
+                        <span className="hidden sm:inline text-xs text-ink-muted font-mono"> · {b.batchId}</span>
                       </span>
                     </span>
                     {active && (
@@ -277,7 +277,7 @@ function ItemShipRow({
                       <span className="block font-semibold tabular-nums">
                         {b.quantityRemaining.toLocaleString("ru-RU")}
                       </span>
-                      <span className="block text-[11px] text-ink-muted">в остатке</span>
+                      <span className="block text-xs text-ink-muted">в остатке</span>
                     </span>
                   </label>
                 );
@@ -307,7 +307,7 @@ function ItemShipRow({
       )}
 
       {error && <div className="text-sm text-status-critical mt-2">{error}</div>}
-      {success && <div className="text-sm text-status-good mt-2">{success}</div>}
+      {success && <div className="text-sm text-status-good-ink mt-2">{success}</div>}
     </div>
   );
 }

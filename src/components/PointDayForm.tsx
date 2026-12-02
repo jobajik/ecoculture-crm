@@ -150,7 +150,7 @@ export default function PointDayForm({
         <input className="input" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder="необязательно" />
       </label>
       {existing && existing.unsplit > 0 && (
-        <div className="text-sm text-[#8a5a00] bg-status-warning/10 rounded-lg px-3 py-2">
+        <div className="text-sm text-status-warning-ink bg-status-warning/10 rounded-lg px-3 py-2">
           За этот день раньше внесено одной суммой {money(existing.unsplit)} — разнесите её по компаниям: при сохранении она заменится.
         </div>
       )}
@@ -159,7 +159,7 @@ export default function PointDayForm({
           {pending ? "Сохраняю…" : existing ? `Исправить день · ${money(total)}` : `Внести · ${money(total)}`}
         </button>
         {existing && <span className="text-xs text-ink-muted">день уже внесён — сохранение заменит его (всё по нулям — удалит)</span>}
-        {msg && <span className={msg.ok ? "text-sm text-status-good" : "text-sm text-status-critical"}>{msg.text}</span>}
+        {msg && <span className={msg.ok ? "text-sm text-status-good-ink" : "text-sm text-status-critical"}>{msg.text}</span>}
       </div>
     </div>
   );

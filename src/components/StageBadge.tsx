@@ -13,9 +13,9 @@ import { STAGE_HINTS, STAGE_LABELS, STAGE_SHORT, STAGE_TONES, type PaymentStage 
  */
 const TONE_CLASS: Record<string, string> = {
   muted: "text-ink-muted bg-surface-plane",
-  warning: "text-[#8a5a00] bg-status-warning/10",
+  warning: "text-status-warning-ink bg-status-warning/10",
   partial: "text-accent bg-accent-soft",
-  good: "text-status-good bg-status-good/10",
+  good: "text-status-good-ink bg-status-good/10",
 };
 
 export default function StageBadge({ stage, full = false }: { stage: PaymentStage; full?: boolean }) {

@@ -330,7 +330,7 @@ export default function DayBoard({
                 >
                   <div className="flex items-baseline gap-1">
                     <span className="font-display font-extrabold text-[17px] leading-tight">{/^\d+$/.test(b.block) ? b.block : b.block === "—" ? "—" : b.block}</span>
-                    {n > 0 && <span className={clsx("text-[11px] tabular-nums rounded-md px-1.5", on ? "bg-white/20" : "bg-section-greenhouse-soft text-section-greenhouse")}>{n}</span>}
+                    {n > 0 && <span className={clsx("text-xs tabular-nums rounded-md px-1.5", on ? "bg-white/20" : "bg-section-greenhouse-soft text-section-greenhouse")}>{n}</span>}
                   </div>
                   <div className={clsx("text-[10.5px] whitespace-nowrap", on ? "text-white/80" : b.status === "harvest" ? "text-[#1f6b3a] font-medium" : "text-ink-muted")}>
                     {b.statusLabel || (b.cycle ? `ц. ${b.cycle}` : " ")}
@@ -419,7 +419,7 @@ export default function DayBoard({
         </div>
       )}
 
-      {msg && !dirty && <div className={clsx("text-sm", msg.ok ? "text-status-good" : "text-[#a12b2b]")}>{msg.text}</div>}
+      {msg && !dirty && <div className={clsx("text-sm", msg.ok ? "text-status-good-ink" : "text-status-critical-ink")}>{msg.text}</div>}
 
       {/* Сохранить день — одной кнопкой */}
       {(dirty || busy) && (
@@ -430,7 +430,7 @@ export default function DayBoard({
                 <span className="w-2 h-2 rounded-full bg-[#d9902b]" /> Не сохранено
               </div>
               <div className="text-xs text-ink-muted truncate">{dirtyNames.join(" · ")}</div>
-              {msg && !msg.ok && <div className="text-xs text-[#a12b2b] mt-0.5">{msg.text}</div>}
+              {msg && !msg.ok && <div className="text-xs text-status-critical-ink mt-0.5">{msg.text}</div>}
             </div>
             <button type="button" className="btn !py-2 text-ink-secondary" onClick={reset} disabled={busy}>
               Отменить

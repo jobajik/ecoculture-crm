@@ -236,7 +236,7 @@ export default function TruckOrderForm({
                   {(c.coming > 0 || c.need > 0) && (
                     <div className="text-xs mt-0.5 flex flex-wrap gap-x-3">
                       {c.coming > 0 && <span className="text-ink-muted">уже заказано или едет: {nf(c.coming)}</span>}
-                      {c.need > 0 && <span className="text-[#8a5a00]">под заявки не хватает: {nf(c.need)}</span>}
+                      {c.need > 0 && <span className="text-status-warning-ink">под заявки не хватает: {nf(c.need)}</span>}
                     </div>
                   )}
                 </div>
@@ -259,7 +259,7 @@ export default function TruckOrderForm({
                   </label>
                 )}
                 {more && (
-                  <div className={clsx("col-span-2 text-xs text-[#8a5a00]", retailCard ? "sm:col-span-5" : "sm:col-span-4")}>
+                  <div className={clsx("col-span-2 text-xs text-status-warning-ink", retailCard ? "sm:col-span-5" : "sm:col-span-4")}>
                     На производстве сейчас {c.main > 0 ? `${nf(c.main)} шт.` : "этой позиции нет"} — склад отгрузит, сколько будет к дню фуры, и ответит по остальному.
                   </div>
                 )}

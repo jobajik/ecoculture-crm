@@ -26,7 +26,7 @@ export function Delta({ value, unit = "п.", invert, neutral, className }: { val
   const good = invert ? value < 0 : value > 0;
   const zero = Math.abs(value) < 0.5;
   return (
-    <span className={clsx("text-xs font-semibold tabular-nums whitespace-nowrap", zero || neutral ? "text-ink-muted" : good ? "text-status-good" : "text-[#a12b2b]", className)}>
+    <span className={clsx("text-xs font-semibold tabular-nums whitespace-nowrap", zero || neutral ? "text-ink-muted" : good ? "text-status-good-ink" : "text-status-critical-ink", className)}>
       {zero ? "≈" : value > 0 ? "▲" : "▼"} {Math.abs(Math.round(value))} {unit}
     </span>
   );
@@ -49,7 +49,7 @@ export function QualityRows({ split, prev, total }: { split: QualitySplit[]; pre
             <div className="mt-1 h-2 rounded-full bg-surface-sunk overflow-hidden">
               <div className="h-full rounded-full" style={{ width: `${q.pct}%`, background: q.color }} />
             </div>
-            <div className="text-[11px] text-ink-muted mt-0.5">{num(q.qty)} шт.</div>
+            <div className="text-xs text-ink-muted mt-0.5">{num(q.qty)} шт.</div>
           </div>
         );
       })}
@@ -113,7 +113,7 @@ export function RankList({
     const link = href?.(r);
     const body = (
       <>
-        <span className="w-5 text-[11px] text-ink-muted tabular-nums text-right">{i !== null ? i + 1 : ""}</span>
+        <span className="w-5 text-xs text-ink-muted tabular-nums text-right">{i !== null ? i + 1 : ""}</span>
         <span className={clsx("w-36 sm:w-44 truncate text-sm", v === null && "text-ink-muted")}>{r.label}</span>
         <span className="flex-1 min-w-0">
           {v !== null ? (
@@ -152,7 +152,7 @@ export function RankList({
           <ul className="mt-2 pt-2 border-t border-line-hairline space-y-0.5">{rest.map((r) => row(r, null))}</ul>
         ))}
       {avg !== null && ranked.length > 2 && (
-        <div className="text-[11px] text-ink-muted mt-2">
+        <div className="text-xs text-ink-muted mt-2">
           Среднее — {Math.round(avg)}
           {unit === "%" ? " %" : " г"}.
         </div>

@@ -350,7 +350,7 @@ export default function IntakeDayBoard({
                 {dirtyFlowers.includes(f) && <span className="ml-auto w-2 h-2 rounded-full bg-[#d9902b] flex-none" title="Не сохранено" />}
               </div>
               <div className="font-display font-extrabold text-[19px] sm:text-[22px] tabular-nums mt-1.5 leading-none">{tt.acc ? n0(tt.acc) : "—"}</div>
-              <div className="text-[11px] sm:text-xs text-ink-muted mt-1 truncate">
+              <div className="text-xs sm:text-xs text-ink-muted mt-1 truncate">
                 {tt.acc || tt.rej ? `${tt.sorts} ${plural(tt.sorts, "сорт", "сорта", "сортов")}${tt.rej ? ` · брак ${n0(tt.rej)}` : ""}` : f === "chrysanthemum" ? "своя, Rose Farm" : "не внесено"}
               </div>
             </button>
@@ -388,7 +388,7 @@ export default function IntakeDayBoard({
             <div className="hidden sm:block overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-[11px] text-ink-muted border-b border-line-hairline">
+                  <tr className="text-xs text-ink-muted border-b border-line-hairline">
                     <th className="text-left font-medium px-3 py-2 min-w-[9rem]">Сорт</th>
                     {showBlock && <th className="text-left font-medium px-1 py-2 w-20">Блок</th>}
                     {cols.map((g) => (
@@ -441,7 +441,7 @@ export default function IntakeDayBoard({
                       ))}
                       <td className="px-1 text-center">
                         {canEdit && (
-                          <button type="button" className="text-ink-muted hover:text-[#a12b2b] px-1" onClick={() => removeLine(l)} aria-label={`Убрать ${l.variety}`}>
+                          <button type="button" className="text-ink-muted hover:text-status-critical-ink px-1" onClick={() => removeLine(l)} aria-label={`Убрать ${l.variety}`}>
                             ✕
                           </button>
                         )}
@@ -564,7 +564,7 @@ export default function IntakeDayBoard({
           <h2 className="font-display font-extrabold text-[17px]">Брак при приёмке</h2>
           {t.rej > 0 && (
             <span className="text-sm text-ink-secondary">
-              {n0(t.rej)} шт. · <b className={clsx(t.rej / (t.acc + t.rej) >= 0.05 ? "text-[#a12b2b]" : "text-ink-primary")}>{((t.rej * 100) / (t.acc + t.rej)).toLocaleString("ru-RU", { maximumFractionDigits: 1 })} %</b> от пришедшего
+              {n0(t.rej)} шт. · <b className={clsx(t.rej / (t.acc + t.rej) >= 0.05 ? "text-status-critical-ink" : "text-ink-primary")}>{((t.rej * 100) / (t.acc + t.rej)).toLocaleString("ru-RU", { maximumFractionDigits: 1 })} %</b> от пришедшего
             </span>
           )}
         </div>
@@ -604,7 +604,7 @@ export default function IntakeDayBoard({
                   onChange={(e) => setRejects((all) => all.map((x) => (x.uid === r.uid ? { ...x, note: e.target.value.slice(0, 200) } : x)))}
                 />
                 {canEdit && (
-                  <button type="button" className="order-3 sm:order-none text-ink-muted hover:text-[#a12b2b] px-1" onClick={() => setRejects((all) => all.filter((x) => x.uid !== r.uid))} aria-label="Убрать строку брака">
+                  <button type="button" className="order-3 sm:order-none text-ink-muted hover:text-status-critical-ink px-1" onClick={() => setRejects((all) => all.filter((x) => x.uid !== r.uid))} aria-label="Убрать строку брака">
                     ✕
                   </button>
                 )}
@@ -629,7 +629,7 @@ export default function IntakeDayBoard({
         </div>
       </div>
 
-      {msg && !dirty && <div className={clsx("text-sm", msg.ok ? "text-status-good" : "text-[#a12b2b]")}>{msg.text}</div>}
+      {msg && !dirty && <div className={clsx("text-sm", msg.ok ? "text-status-good-ink" : "text-status-critical-ink")}>{msg.text}</div>}
 
       {(dirty || busy) && (
         <div className="no-print fixed inset-x-0 lg:left-[248px] bottom-4 sm:bottom-5 z-30 flex justify-center px-3 pointer-events-none">
@@ -639,7 +639,7 @@ export default function IntakeDayBoard({
                 <span className="w-2 h-2 rounded-full bg-[#d9902b]" /> Не сохранено
               </div>
               <div className="text-xs text-ink-muted truncate">{dirtyFlowers.map((f) => INTAKE_FLOWER_LABELS[f]).join(" · ")}</div>
-              {msg && !msg.ok && <div className="text-xs text-[#a12b2b] mt-0.5">{msg.text}</div>}
+              {msg && !msg.ok && <div className="text-xs text-status-critical-ink mt-0.5">{msg.text}</div>}
             </div>
             <button type="button" className="btn !py-2 text-ink-secondary" onClick={reset} disabled={busy}>
               Отменить

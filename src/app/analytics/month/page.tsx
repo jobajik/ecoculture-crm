@@ -147,7 +147,7 @@ export default async function MonthAnalyticsPage({ searchParams }: { searchParam
 
       {r.insights.length > 0 && (
         <div className="card mb-5">
-          <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted mb-2">Главное за месяц</div>
+          <div className="text-xs font-semibold uppercase tracking-wide text-ink-muted mb-2">Главное за месяц</div>
           <ul className="space-y-1.5 text-sm">
             {r.insights.map((x, i) => (
               <li key={i} className="flex gap-2">
@@ -265,7 +265,7 @@ export default async function MonthAnalyticsPage({ searchParams }: { searchParam
                       <td className={TDN}>{a ? nf(a) : "—"}</td>
                       <td className={TDN}>
                         {g.clientsPrevAvg ? nf(g.clientsPrevAvg) : "—"}
-                        {d !== null && <span className={d >= 0 ? "text-status-good" : "text-status-critical"}> {d >= 0 ? "+" : ""}{d}%</span>}
+                        {d !== null && <span className={d >= 0 ? "text-status-good-ink" : "text-status-critical"}> {d >= 0 ? "+" : ""}{d}%</span>}
                       </td>
                       <td className={TDN}>{g.writeoff ? nf(g.writeoff) : "—"}</td>
                     </tr>

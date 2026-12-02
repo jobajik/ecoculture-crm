@@ -85,7 +85,7 @@ export default async function RegionTruckPage({ params, searchParams }: { params
       {r.home.all && <RegionNav store={r.store} tabs={r.tabs} current={`${base}/truck`} />}
 
       {searchParams?.sent === "1" && (
-        <div className="mb-5 text-sm text-[#12733a] bg-status-good/10 rounded-lg px-3 py-2">Заказ отправлен. Зав. складом видит его в «Фурах в регионы» и ответит по каждой позиции: грузит, нет на складе или замена — ответ появится здесь же.</div>
+        <div className="mb-5 text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">Заказ отправлен. Зав. складом видит его в «Фурах в регионы» и ответит по каждой позиции: грузит, нет на складе или замена — ответ появится здесь же.</div>
       )}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-5">

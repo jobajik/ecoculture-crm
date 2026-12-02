@@ -51,11 +51,11 @@ function stateText(forecast: number, planned: number): { text: string; tone: str
     case "noForecast":
       return { text: "нет прогноза", tone: "text-ink-muted" };
     case "noPlan":
-      return { text: `без плана ${nf(forecast)}`, tone: "text-[#8a5a00]" };
+      return { text: `без плана ${nf(forecast)}`, tone: "text-status-warning-ink" };
     case "match":
       return { text: "сходится", tone: "text-accent" };
     case "surplus":
-      return { text: `остаток +${nf(diff)}`, tone: "text-[#8a5a00]" };
+      return { text: `остаток +${nf(diff)}`, tone: "text-status-warning-ink" };
     case "short":
       return { text: `не хватит ${nf(-diff)}`, tone: "text-status-critical" };
   }

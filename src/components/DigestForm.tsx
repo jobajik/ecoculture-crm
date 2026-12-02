@@ -78,7 +78,7 @@ export default function DigestForm({ initial }: { initial: string }) {
         </button>
       </div>
       {pending && <p className="text-sm text-ink-muted">Секунду…</p>}
-      {msg?.text && <p className={`text-sm ${msg.ok ? "text-status-good" : "text-status-critical"}`}>{msg.text}</p>}
+      {msg?.text && <p className={`text-sm ${msg.ok ? "text-status-good-ink" : "text-status-critical"}`}>{msg.text}</p>}
       {preview && <pre className="whitespace-pre-wrap font-sans text-sm bg-surface-plane rounded-lg p-3">{preview}</pre>}
     </div>
   );

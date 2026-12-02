@@ -10,9 +10,9 @@ import { lateLabel, type OrderStage } from "@/lib/orderStage";
  * Компонент без состояния — его рисуют и серверные страницы, и клиентские.
  */
 const TONE: Record<OrderStage["tone"], string> = {
-  wait: "bg-status-warning/15 text-[#8a5a00]",
+  wait: "bg-status-warning/15 text-status-warning-ink",
   ready: "bg-accent-soft text-accent",
-  done: "bg-status-good/10 text-status-good",
+  done: "bg-status-good/10 text-status-good-ink",
   muted: "bg-ink-muted/10 text-ink-muted",
 };
 

@@ -182,11 +182,11 @@ export default async function LeadPage({ params }: { params: { id: string } }) {
                   <p>
                     Передан менеджеру {nameByEmail.get(lead.managerEmail) ?? lead.managerEmail} · {formatDay(lead.handedOverAt)}
                   </p>
-                  <p className={adsTouches === 0 || adsTouches >= ADS_MAX_TOUCHES ? "text-[#8a5a00]" : "text-ink-secondary"}>
+                  <p className={adsTouches === 0 || adsTouches >= ADS_MAX_TOUCHES ? "text-status-warning-ink" : "text-ink-secondary"}>
                     Касаний менеджера: {adsTouches} · норма {ADS_MIN_TOUCHES}–{ADS_MAX_TOUCHES}
                     {adsTouches >= ADS_MAX_TOUCHES && !isClosedStage(stage) && !lead.clientId ? " — пора решать: отказ или дальше" : ""}
                   </p>
-                  {lead.clientId && client && <p className="text-status-good">Стал клиентом: {client.name}</p>}
+                  {lead.clientId && client && <p className="text-status-good-ink">Стал клиентом: {client.name}</p>}
                 </>
               ) : (
                 <p className="text-ink-secondary">Ещё не передан менеджеру</p>

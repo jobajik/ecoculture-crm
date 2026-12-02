@@ -211,7 +211,7 @@ export default function StockMoveForm({ main, office }: { main: StockPosition[];
         )}
 
         {error && <div className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</div>}
-        {done && <div className="text-sm text-status-good bg-status-good/10 rounded-lg px-3 py-2">{done}</div>}
+        {done && <div className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">{done}</div>}
 
         <div className="flex flex-wrap items-center gap-3">
           {!planOk ? (

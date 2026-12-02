@@ -119,7 +119,7 @@ export default function OrderKaspiPhone({
             </label>
           )}
           {toMove.length > 0 && (
-            <p className="text-xs text-[#8a5a00] bg-status-warning/10 rounded-md px-2.5 py-2">
+            <p className="text-xs text-status-warning-ink bg-status-warning/10 rounded-md px-2.5 py-2">
               {toMove.length === 1 ? "Счёт" : "Счета"} {toMove.map((w) => `на ${w.amount.toLocaleString("ru-RU")} ₸ (${w.farmLabel}, ${w.phone})`).join(" и ")} {toMove.length === 1 ? "ждёт" : "ждут"} оплаты на
               прежнем номере: {toMove.length === 1 ? "он будет отменён и выставлен" : "они будут отменены и выставлены"} заново на новый.
             </p>
@@ -137,7 +137,7 @@ export default function OrderKaspiPhone({
 
       {error && <div className="mt-2 text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</div>}
       {done.length > 0 && (
-        <ul className="mt-2 text-sm text-[#12733a] bg-status-good/10 rounded-lg px-3 py-2 space-y-0.5">
+        <ul className="mt-2 text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2 space-y-0.5">
           {done.map((l) => (
             <li key={l}>{l}</li>
           ))}

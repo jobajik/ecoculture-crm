@@ -196,7 +196,7 @@ export default function LeadsBoard({
               <div
                 className={clsx(
                   "font-display text-[22px] sm:text-[24px] font-extrabold tabular-nums leading-none mt-1.5",
-                  hot && (t.tone === "critical" ? "text-status-critical" : "text-[#8a5a00]")
+                  hot && (t.tone === "critical" ? "text-status-critical" : "text-status-warning-ink")
                 )}
               >
                 {t.value}
@@ -341,7 +341,7 @@ export default function LeadsBoard({
                       className={clsx(
                         "px-4 py-1.5 text-xs font-semibold border-b border-line-hairline bg-surface-plane/60 flex items-center gap-2",
                         i > 0 && "border-t",
-                        group === "waiting" || group === "overdue" ? "text-status-critical" : group === "today" ? "text-[#8a5a00]" : "text-ink-secondary"
+                        group === "waiting" || group === "overdue" ? "text-status-critical" : group === "today" ? "text-status-warning-ink" : "text-ink-secondary"
                       )}
                     >
                       <span className="w-1.5 h-1.5 rounded-full bg-current" aria-hidden />
@@ -382,13 +382,13 @@ function LeadLine({ row: r, mark, today, last, checked, onToggle }: { row: LeadR
     <span
       className={clsx(
         "tabular-nums",
-        closed ? "text-ink-muted" : r.overdue ? "text-status-critical font-medium" : r.dueToday ? "text-[#8a5a00] font-medium" : "text-ink-secondary"
+        closed ? "text-ink-muted" : r.overdue ? "text-status-critical font-medium" : r.dueToday ? "text-status-warning-ink font-medium" : "text-ink-secondary"
       )}
     >
       {nextTouchLabel(r, today, formatDay)}
     </span>
   );
-  const manager = r.managerName || <span className="text-[#8a5a00]">ничей</span>;
+  const manager = r.managerName || <span className="text-status-warning-ink">ничей</span>;
   return (
     <div className={clsx("flex items-start gap-3 px-4 py-3", !last && "border-b border-line-hairline/70", checked && "bg-section-leads-soft/40")}>
       {!closed && <input type="checkbox" className="mt-1 w-4 h-4 flex-none accent-section-leads" checked={checked} onChange={onToggle} aria-label={`Выделить ${r.name}`} />}
@@ -398,7 +398,7 @@ function LeadLine({ row: r, mark, today, last, checked, onToggle }: { row: LeadR
             {r.name}
           </Link>
           {r.origin === "ads" && (
-            <span className="rounded bg-section-leads-soft px-1.5 py-0.5 text-[11px] text-section-leads">
+            <span className="rounded bg-section-leads-soft px-1.5 py-0.5 text-xs text-section-leads">
               с рекламы{r.handedOverAt ? ` · передан ${formatDay(r.handedOverAt)}` : ""}
             </span>
           )}
@@ -425,7 +425,7 @@ function LeadLine({ row: r, mark, today, last, checked, onToggle }: { row: LeadR
           {next}
           <span className="text-xs text-ink-muted">· {manager}</span>
           {wa && (
-            <a href={wa} target="_blank" rel="noreferrer" className="ml-auto text-status-good text-sm font-medium">
+            <a href={wa} target="_blank" rel="noreferrer" className="ml-auto text-status-good-ink text-sm font-medium">
               WhatsApp
             </a>
           )}
@@ -439,7 +439,7 @@ function LeadLine({ row: r, mark, today, last, checked, onToggle }: { row: LeadR
       {(wa || tel) && (
         <div className="flex-none hidden sm:flex flex-col gap-1">
           {wa && (
-            <a href={wa} target="_blank" rel="noreferrer" title="Написать в WhatsApp" className="w-8 h-8 grid place-items-center rounded-lg border border-line-hairline text-status-good hover:bg-surface-plane">
+            <a href={wa} target="_blank" rel="noreferrer" title="Написать в WhatsApp" className="w-8 h-8 grid place-items-center rounded-lg border border-line-hairline text-status-good-ink hover:bg-surface-plane">
               <Icon name="message" />
             </a>
           )}

@@ -136,7 +136,7 @@ export default function RetailOrderForm({
               <div
                 className={clsx(
                   "text-xs mt-2",
-                  s.daysSinceLast === 0 && s.orders > 0 ? "text-status-good" : "text-ink-secondary"
+                  s.daysSinceLast === 0 && s.orders > 0 ? "text-status-good-ink" : "text-ink-secondary"
                 )}
               >
                 {shopHint(s)}
