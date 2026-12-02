@@ -37,3 +37,7 @@ set-url.mjs
 
 # ochered zadaniy agent.bat - u kazhdogo kompyutera svoya
 _queue/
+
+# Python-кэш скилла ui-ux-pro-max (появляется при запуске его скриптов)
+__pycache__/
+*.pyc
