@@ -44,7 +44,7 @@ export default function Leaderboard({
     router.push(`/sales?${q.toString()}`);
   }
 
-  const tone = (v: number) => (v >= 100 ? "text-status-good" : "text-ink-secondary");
+  const tone = (v: number) => (v >= 100 ? "text-status-good-ink" : "text-ink-secondary");
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
@@ -153,7 +153,7 @@ export default function Leaderboard({
                           <div className="text-xs text-ink-muted tabular-nums">точка {money(row.pointAmount)}</div>
                         )}
                       </td>
-                      <td data-label="Бонус" className="px-4 py-3 text-right whitespace-nowrap font-semibold text-status-good tabular-nums">
+                      <td data-label="Бонус" className="px-4 py-3 text-right whitespace-nowrap font-semibold text-status-good-ink tabular-nums">
                         {money(row.bonus)}
                       </td>
                       <td data-label="Ждём оплату" className="px-4 py-3 text-right whitespace-nowrap tabular-nums text-ink-secondary">

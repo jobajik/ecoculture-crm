@@ -69,7 +69,7 @@ export default function ShipQueueBoard({
         <span className="block font-semibold truncate max-w-[240px]" title={r.client}>
           {r.client}
         </span>
-        <span className="block text-[11px] text-ink-muted font-mono">№ {r.code}</span>
+        <span className="block text-xs text-ink-muted font-mono">№ {r.code}</span>
       </>
     );
     return (
@@ -121,7 +121,7 @@ export default function ShipQueueBoard({
                 <span
                   className={clsx(
                     "shrink-0 rounded-md px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap",
-                    a.critical ? "bg-status-critical/10 text-status-critical" : "bg-status-warning/15 text-[#8a5a00]"
+                    a.critical ? "bg-status-critical/10 text-status-critical" : "bg-status-warning/15 text-status-warning-ink"
                   )}
                 >
                   {a.days} дн. {a.days >= a.maxDays ? `· срок ${a.maxDays}` : `из ${a.maxDays}`}
@@ -190,7 +190,7 @@ export default function ShipQueueBoard({
                     </td>
                     <td data-label={view === "waiting" ? "Чего ждём" : "Этап"} className="px-4 py-3">
                       <OrderStageBadge stage={{ ...r.stage, lateDays: 0 }} compact showActor={view === "waiting"} />
-                      {r.credit && <div className="text-xs text-[#8a5a00] mt-1 whitespace-nowrap">{r.credit}</div>}
+                      {r.credit && <div className="text-xs text-status-warning-ink mt-1 whitespace-nowrap">{r.credit}</div>}
                       {view === "waiting" && r.unpaidShip && (
                         <Link href={`/warehouse/ship/${r.orderId}`} className="block mt-1 text-xs text-accent hover:underline">
                           Уже уехал? Отгрузить без оплаты →

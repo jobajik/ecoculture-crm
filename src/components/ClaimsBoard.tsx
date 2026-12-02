@@ -359,7 +359,7 @@ function OpenClaim({ claim, canDecide }: { claim: ClaimView; canDecide: boolean 
                       <span
                         className={clsx(
                           "block text-xs font-normal",
-                          diff < 0 ? "text-status-critical" : "text-status-good"
+                          diff < 0 ? "text-status-critical" : "text-status-good-ink"
                         )}
                       >
                         {diff < 0 ? "−" : "+"}
@@ -373,7 +373,7 @@ function OpenClaim({ claim, canDecide }: { claim: ClaimView; canDecide: boolean 
           </div>
 
           {overpaid > 0 && (
-            <div className="text-sm text-[#8a5a00] bg-[#8a5a00]/10 rounded-lg px-3 py-2">
+            <div className="text-sm text-status-warning-ink bg-[#8a5a00]/10 rounded-lg px-3 py-2">
               Будет переплата {money(overpaid)} — вернуть клиенту или зачесть.
             </div>
           )}

@@ -267,7 +267,7 @@ export default function OrderItemsEditor({
                     <span
                       className={clsx(
                         "font-normal",
-                        wanted > onHand && onHand > 0 ? "text-[#8a5a00]" : "text-ink-muted"
+                        wanted > onHand && onHand > 0 ? "text-status-warning-ink" : "text-ink-muted"
                       )}
                     >
                       {" "}

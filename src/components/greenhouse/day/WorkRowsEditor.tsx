@@ -179,7 +179,7 @@ export default function WorkRowsEditor({
                     </optgroup>
                   </select>
                   {canEdit && (
-                    <button type="button" className="sm:hidden h-9 w-9 shrink-0 rounded-lg text-ink-muted hover:bg-[#fde8e8] hover:text-[#a12b2b]" title="Убрать строку" onClick={() => remove(r.uid)}>
+                    <button type="button" className="sm:hidden h-9 w-9 shrink-0 rounded-lg text-ink-muted hover:bg-[#fde8e8] hover:text-status-critical-ink" title="Убрать строку" onClick={() => remove(r.uid)}>
                       ✕
                     </button>
                   )}
@@ -234,13 +234,13 @@ export default function WorkRowsEditor({
                 </label>
                 <div className="hidden sm:flex justify-end">
                   {canEdit && (
-                    <button type="button" className="h-8 w-8 rounded-lg text-ink-muted hover:bg-[#fde8e8] hover:text-[#a12b2b]" title="Убрать строку" onClick={() => remove(r.uid)}>
+                    <button type="button" className="h-8 w-8 rounded-lg text-ink-muted hover:bg-[#fde8e8] hover:text-status-critical-ink" title="Убрать строку" onClick={() => remove(r.uid)}>
                       ✕
                     </button>
                   )}
                 </div>
               </div>
-              {problem && <div className="text-xs text-[#a12b2b] mt-1">{problem}</div>}
+              {problem && <div className="text-xs text-status-critical-ink mt-1">{problem}</div>}
             </div>
           );
         })}

@@ -100,7 +100,7 @@ export default function FlowerSalesBreakdown({
                 <tr key={row.key} className={clsx(TR, row.aside && "text-ink-secondary bg-surface-plane/60")}>
                   <td className="px-4 py-2.5 font-semibold whitespace-nowrap">
                     {row.label}
-                    {row.aside && <span className="ml-1 text-[11px] font-normal text-ink-muted">(не продажа)</span>}
+                    {row.aside && <span className="ml-1 text-xs font-normal text-ink-muted">(не продажа)</span>}
                   </td>
                   {matrix.grades.map((g) => (
                     <td key={g} className="px-3 py-2.5 text-right tabular-nums">
@@ -147,7 +147,7 @@ export default function FlowerSalesBreakdown({
                       {!oneFlower && r.flowerType && cfg.key !== "flower" && (
                         <span className="ml-1.5 text-xs font-normal text-ink-muted">{FLOWER_TYPE_LABELS[r.flowerType]?.toLowerCase()}</span>
                       )}
-                      {r.aside && <span className="block text-[11px] font-normal text-ink-muted">не продажа, в итог не входит</span>}
+                      {r.aside && <span className="block text-xs font-normal text-ink-muted">не продажа, в итог не входит</span>}
                     </td>
                     <td data-label="Штук" className="px-4 py-2.5 text-right tabular-nums font-semibold">{nf(r.stems)}</td>
                     <td data-label="Доля" className="px-4 py-2.5">

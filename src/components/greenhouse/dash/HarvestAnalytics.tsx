@@ -20,7 +20,7 @@ const fmt1 = (n: number | null | undefined) => (n === null || n === undefined ? 
 function Tile({ label, value, delta, sub, hint }: { label: string; value: ReactNode; delta?: ReactNode; sub?: ReactNode; hint?: string }) {
   return (
     <div className="card !p-3.5 min-w-0">
-      <div className="flex items-center gap-1 text-[11px] text-ink-muted">
+      <div className="flex items-center gap-1 text-xs text-ink-muted">
         <span className="truncate">{label}</span>
         {hint && <Hint>{hint}</Hint>}
       </div>
@@ -28,7 +28,7 @@ function Tile({ label, value, delta, sub, hint }: { label: string; value: ReactN
         <span className="font-display font-extrabold text-[22px] leading-tight tabular-nums">{value}</span>
         {delta}
       </div>
-      {sub && <div className="text-[11px] text-ink-secondary mt-0.5 truncate">{sub}</div>}
+      {sub && <div className="text-xs text-ink-secondary mt-0.5 truncate">{sub}</div>}
     </div>
   );
 }
@@ -77,7 +77,7 @@ export function CompareTable({ title, first, rows, sort, sortHref, rowHref, tota
         <span className="text-xs text-ink-muted">нажмите строку — экран сузится до неё; зелёная точка — лучший, жёлтая — отстаёт</span>
         <div className="sm:hidden flex flex-wrap gap-1.5 w-full mt-2">
           {SORTS.map((s) => (
-            <Link key={s.key} href={sortHref(s.key)} className={clsx("text-[11px] px-2 py-1 rounded-md border", sort === s.key ? "bg-accent-soft text-accent border-accent/25 font-medium" : "border-line-hairline")}>
+            <Link key={s.key} href={sortHref(s.key)} className={clsx("text-xs px-2 py-1 rounded-md border", sort === s.key ? "bg-accent-soft text-accent border-accent/25 font-medium" : "border-line-hairline")}>
               {s.label}
             </Link>
           ))}
@@ -92,7 +92,7 @@ export function CompareTable({ title, first, rows, sort, sortHref, rowHref, tota
                 {r.label}
               </Link>
               <span className="ml-auto tabular-nums font-semibold">{num(r.qty)}</span>
-              <span className="w-14 text-right">{r.change !== null ? <Delta value={r.change} unit="%" /> : <span className="text-[11px] text-ink-muted">{r.qty ? "раньше 0" : "—"}</span>}</span>
+              <span className="w-14 text-right">{r.change !== null ? <Delta value={r.change} unit="%" /> : <span className="text-xs text-ink-muted">{r.qty ? "раньше 0" : "—"}</span>}</span>
             </div>
             <div className="mt-1 h-1.5 rounded-full bg-surface-sunk overflow-hidden">
               <div className="h-full rounded-full bg-section-greenhouse/60" style={{ width: `${(r.qty * 100) / max}%` }} />
@@ -140,7 +140,7 @@ export function CompareTable({ title, first, rows, sort, sortHref, rowHref, tota
                     <span className="block h-full rounded-full bg-section-greenhouse/60" style={{ width: `${(r.qty * 100) / max}%` }} />
                   </span>
                   <span className="tabular-nums font-medium">{num(r.qty)}</span>
-                  <span className="text-[11px] text-ink-muted tabular-nums w-10 text-right">{total ? `${Math.round((r.qty * 100) / total)}%` : ""}</span>
+                  <span className="text-xs text-ink-muted tabular-nums w-10 text-right">{total ? `${Math.round((r.qty * 100) / total)}%` : ""}</span>
                 </div>
               </td>
               <td data-label="К прошлому" className="px-3 py-2 text-right">
@@ -221,7 +221,7 @@ export default function HarvestAnalytics({
         </div>
         <Insights lines={insights} />
         <GradeStackChart data={series as never} grades={groups} colors={QUALITY_COLORS} height={240} />
-        <div className="flex flex-wrap gap-x-3 text-[11px] text-ink-muted">
+        <div className="flex flex-wrap gap-x-3 text-xs text-ink-muted">
           {QUALITY_GROUPS.map((g) => (
             <span key={g.key}>
               <span className="inline-block w-2 h-2 rounded-sm mr-1" style={{ background: g.color }} />

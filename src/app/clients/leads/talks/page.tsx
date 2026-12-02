@@ -107,10 +107,10 @@ export default async function TalksPage() {
         <Section tone="warn" icon="alert" title="Подключение" className="!mb-5">
           <ul className="text-sm space-y-1">
             <li>
-              WhatsApp рабочего номера: {waReady ? <b className="text-status-good">подключён</b> : <b className="text-[#8a5a00]">не подключён</b>}
+              WhatsApp рабочего номера: {waReady ? <b className="text-status-good-ink">подключён</b> : <b className="text-status-warning-ink">не подключён</b>}
             </li>
             <li>
-              ИИ (OpenAI): {aiReady ? <b className="text-status-good">подключён</b> : <b className="text-[#8a5a00]">не подключён</b>}
+              ИИ (OpenAI): {aiReady ? <b className="text-status-good-ink">подключён</b> : <b className="text-status-warning-ink">не подключён</b>}
             </li>
           </ul>
           <p className="text-sm text-ink-secondary mt-2">

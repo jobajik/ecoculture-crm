@@ -17,9 +17,9 @@ export const dynamic = "force-dynamic";
 
 const money = (n: number) => `${Math.round(n).toLocaleString("ru-RU")} ₸`;
 const TONE: Record<string, string> = {
-  approved: "bg-status-good/10 text-status-good",
-  submitted: "bg-[#fff4d6] text-[#8a5a00]",
-  returned: "bg-[#fde8e8] text-[#a12b2b]",
+  approved: "bg-status-good/10 text-status-good-ink",
+  submitted: "bg-[#fff4d6] text-status-warning-ink",
+  returned: "bg-[#fde8e8] text-status-critical-ink",
   "": "bg-surface-sunk text-ink-secondary",
 };
 
@@ -119,7 +119,7 @@ export default async function PayrollPage({ searchParams }: { searchParams?: { m
                     <div className="font-medium">{d.department.name}</div>
                     <div className="text-xs text-ink-muted">
                       {d.rows.length} чел.
-                      {warn > 0 && <span className="text-[#8a5a00]"> · ⚠ {warn}</span>}
+                      {warn > 0 && <span className="text-status-warning-ink"> · ⚠ {warn}</span>}
                     </div>
                   </div>
                   <span className={clsx("rounded-md px-2.5 py-0.5 text-xs font-medium", TONE[d.timesheetStatus])}>табель: {TIMESHEET_STATUS_LABELS[d.timesheetStatus]}</span>
@@ -147,12 +147,12 @@ function Step({ n, title, href, value, lines, tone, action }: { n: number; title
   return (
     <Link href={href} className="card !p-4 hover:shadow-card-hover transition-shadow block">
       <div className="flex items-center gap-2 text-xs text-ink-muted">
-        <span className={clsx("h-5 w-5 rounded-full text-[11px] font-bold flex items-center justify-center", tone === "ok" ? "bg-status-good/10 text-status-good" : "bg-[#fff4d6] text-[#8a5a00]")}>{n}</span>
+        <span className={clsx("h-5 w-5 rounded-full text-xs font-bold flex items-center justify-center", tone === "ok" ? "bg-status-good/10 text-status-good-ink" : "bg-[#fff4d6] text-status-warning-ink")}>{n}</span>
         {title}
       </div>
       <div className="font-display text-2xl font-extrabold tracking-tight mt-1 tabular-nums">{value}</div>
       {lines.map((l, i) => (
-        <div key={i} className={clsx("text-xs mt-0.5", i === 0 && tone === "warn" ? "text-[#8a5a00]" : "text-ink-secondary")}>
+        <div key={i} className={clsx("text-xs mt-0.5", i === 0 && tone === "warn" ? "text-status-warning-ink" : "text-ink-secondary")}>
           {l}
         </div>
       ))}

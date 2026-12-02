@@ -191,16 +191,16 @@ export default function ChatsBoard({
               <Link key={c.key} href={href(c.phone)} className={clsx("block px-4 py-2.5 hover:bg-surface-plane", selected?.key === c.key && "bg-section-leads-soft")}>
                 <div className="flex items-center gap-2">
                   <span className="font-medium truncate min-w-0 flex-1">{c.name}</span>
-                  <span className="text-[11px] text-ink-muted flex-none">{formatMoment(c.lastAt)}</span>
+                  <span className="text-xs text-ink-muted flex-none">{formatMoment(c.lastAt)}</span>
                 </div>
                 <div className="flex items-center gap-1.5 mt-0.5">
-                  {c.waitingSince && <span suppressHydrationWarning className="flex-none rounded bg-status-critical/10 text-status-critical px-1 text-[11px]">ждёт {waitWords(c.waitingSince)}</span>}
-                  {c.notes.length > 0 && <span className="flex-none rounded bg-status-warning/15 text-[#8a5a00] px-1 text-[11px]">нужен менеджер</span>}
-                  {c.lastByAssistant && !c.waitingSince && <span className="flex-none rounded bg-section-leads-soft text-section-leads px-1 text-[11px]">ИИ</span>}
+                  {c.waitingSince && <span suppressHydrationWarning className="flex-none rounded bg-status-critical/10 text-status-critical px-1 text-xs">ждёт {waitWords(c.waitingSince)}</span>}
+                  {c.notes.length > 0 && <span className="flex-none rounded bg-status-warning/15 text-status-warning-ink px-1 text-xs">нужен менеджер</span>}
+                  {c.lastByAssistant && !c.waitingSince && <span className="flex-none rounded bg-section-leads-soft text-section-leads px-1 text-xs">ИИ</span>}
                   {c.decision && DECISION_MARK[c.decision.group] && (
                     <span
                       className={clsx(
-                        "flex-none rounded px-1 text-[11px]",
+                        "flex-none rounded px-1 text-xs",
                         c.decision.group === "sell" && "bg-status-good/10 text-[#157a4b] font-semibold",
                         c.decision.group === "lost" && "bg-status-critical/10 text-status-critical",
                         (c.decision.group === "follow_up" || c.decision.group === "done") && "bg-surface-sunk text-ink-secondary"
@@ -334,7 +334,7 @@ function Thread({
         {readOnly ? (
           <span className="ml-auto text-xs text-ink-muted">только просмотр</span>
         ) : (
-          <a href={wa} target="_blank" rel="noreferrer" className="ml-auto text-sm text-status-good font-medium">
+          <a href={wa} target="_blank" rel="noreferrer" className="ml-auto text-sm text-status-good-ink font-medium">
             WhatsApp ↗
           </a>
         )}
@@ -378,7 +378,7 @@ function Thread({
               )}
             >
               {bodyOf(m)}
-              <div className="text-[10px] text-ink-muted text-right mt-0.5">
+              <div className="text-xs text-ink-muted text-right mt-0.5">
                 {m.by === "ai" ? "ИИ · " : m.by === "crm" ? "из CRM · " : ""}
                 {formatMoment(m.at)}
               </div>
@@ -396,7 +396,7 @@ function Thread({
           onChange={(e) => setText(e.target.value)}
           placeholder={canSend ? "Сообщение клиенту" : "Черновик — скопируйте или откройте в WhatsApp"}
         />
-        {aiNote && <p className="text-xs text-[#8a5a00]">ИИ советует менеджеру: {aiNote}</p>}
+        {aiNote && <p className="text-xs text-status-warning-ink">ИИ советует менеджеру: {aiNote}</p>}
         <div className="flex flex-wrap items-center gap-2">
           {aiReady && (
             <button type="button" className="btn-secondary !py-1.5 text-sm" onClick={draft} disabled={!!busy}>
@@ -409,11 +409,11 @@ function Thread({
             </button>
           )}
           {text.trim() && (
-            <a href={`${wa}?text=${encodeURIComponent(text.trim())}`} target="_blank" rel="noreferrer" className="text-sm text-status-good">
+            <a href={`${wa}?text=${encodeURIComponent(text.trim())}`} target="_blank" rel="noreferrer" className="text-sm text-status-good-ink">
               Открыть в WhatsApp с этим текстом
             </a>
           )}
-          {msg && <span className={clsx("text-sm", msg.ok ? "text-status-good" : "text-status-critical")}>{msg.text}</span>}
+          {msg && <span className={clsx("text-sm", msg.ok ? "text-status-good-ink" : "text-status-critical")}>{msg.text}</span>}
         </div>
       </div>
     </div>
@@ -489,7 +489,7 @@ function DecisionStrip({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         {mark && d.group !== "done" && <Pill tone={mark.tone}>{mark.label}</Pill>}
         <span className="font-semibold">{title}</span>
-        {stale && <span className="text-xs text-[#8a5a00]">после разбора клиент писал ещё {d.newMessages} — лучше разобрать заново</span>}
+        {stale && <span className="text-xs text-status-warning-ink">после разбора клиент писал ещё {d.newMessages} — лучше разобрать заново</span>}
         <span className="ml-auto flex flex-wrap items-center gap-2">
           {d.group !== "none" && (
             <button type="button" className="text-xs text-ink-muted hover:text-ink-primary" onClick={() => setOpen((v) => !v)}>

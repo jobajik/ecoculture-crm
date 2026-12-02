@@ -67,7 +67,7 @@ export function StockPulse({ row }: { row: StockCompanyRow }) {
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
       {cells.map((c) => (
         <div key={c.label} className="card !p-3 min-w-0">
-          <div className="text-[11px] uppercase tracking-wide text-ink-muted">{c.label}</div>
+          <div className="text-xs uppercase tracking-wide text-ink-muted">{c.label}</div>
           <div className="text-lg font-semibold tabular-nums leading-tight truncate">{c.value}</div>
           {c.sub && <div className={clsx("text-xs truncate", c.tone ?? "text-ink-muted")}>{c.sub}</div>}
         </div>
@@ -122,13 +122,13 @@ function CompanyCard({ row, total }: { row: StockCompanyRow; total: number }) {
       <div className="flex items-baseline justify-between gap-3 pb-2 mb-3 border-b border-line-hairline">
         <div className="min-w-0">
           <h4 className="font-semibold truncate">{farmLabel(row.farm)}</h4>
-          <div className="text-[11px] text-ink-muted truncate">
+          <div className="text-xs text-ink-muted truncate">
             {(FLOWER_TYPES_BY_FARM[row.farm] ?? []).map((t) => FLOWER_TYPE_LABELS_PLURAL[t] ?? t).join(", ")}
           </div>
         </div>
         <div className="text-right shrink-0">
           <div className="font-display text-xl font-extrabold tabular-nums leading-none">{n(row.stems)}</div>
-          <div className="text-[11px] text-ink-muted">шт. · {percent(share, 0)} склада</div>
+          <div className="text-xs text-ink-muted">шт. · {percent(share, 0)} склада</div>
         </div>
       </div>
 
@@ -140,8 +140,8 @@ function CompanyCard({ row, total }: { row: StockCompanyRow; total: number }) {
             <div className="bg-status-critical" style={{ width: pct(row.criticalStems) }} />
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1.5 text-xs">
-            <span className="text-status-good">в сроке {n(ok)}</span>
-            {row.warningStems > 0 && <span className="text-[#8a5a00]">скоро истекут {n(row.warningStems)}</span>}
+            <span className="text-status-good-ink">в сроке {n(ok)}</span>
+            {row.warningStems > 0 && <span className="text-status-warning-ink">скоро истекут {n(row.warningStems)}</span>}
             {row.criticalStems > 0 && <span className="text-status-critical">просрочено {n(row.criticalStems)}</span>}
           </div>
         </div>

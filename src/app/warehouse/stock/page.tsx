@@ -256,7 +256,7 @@ function ByDates({ f, today }: { f: FlowerMatrix; today: string }) {
             {f.dates.map((d) => (
               <th key={d} className={THN}>
                 {head(d)}
-                {DAY.test(d) && <div className="font-normal text-[11px] text-ink-muted">{ageWord(daysAgo(d, today))}</div>}
+                {DAY.test(d) && <div className="font-normal text-xs text-ink-muted">{ageWord(daysAgo(d, today))}</div>}
               </th>
             ))}
           </tr>

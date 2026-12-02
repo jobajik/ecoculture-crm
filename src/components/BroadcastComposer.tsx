@@ -469,7 +469,7 @@ export default function BroadcastComposer({
               <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => onFile(e.target.files?.[0] ?? null)} />
               {uploading && <div className="text-ink-muted">{uploading}</div>}
               {file && (
-                <div className="text-status-good">
+                <div className="text-status-good-ink">
                   Прикреплено: {isSpecialFile(file.id) ? specialFileLabel(file.id) : file.name}{" "}
                   <button type="button" className="text-ink-muted hover:underline" onClick={() => setFile(null)}>
                     убрать
@@ -511,7 +511,7 @@ export default function BroadcastComposer({
           блокирует номер. Отправка идёт, пока открыта страница рассылки.
         </p>
         {error && <p className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</p>}
-        {note && <p className="text-sm text-status-good">{note}</p>}
+        {note && <p className="text-sm text-status-good-ink">{note}</p>}
         <button type="button" className="btn-primary" disabled={pending || !!uploading || chosen.length === 0} onClick={create}>
           {pending ? "Создаю…" : `Создать рассылку · ${chosen.length} получателей`}
         </button>

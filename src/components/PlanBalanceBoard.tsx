@@ -291,7 +291,7 @@ export default function PlanBalanceBoard({
             className={clsx(
               "text-lg font-semibold tabular-nums",
               deficit && "text-status-critical",
-              surplus && "text-status-warning"
+              surplus && "text-status-warning-ink"
             )}
           >
             {shown.diff === 0 ? "0" : `${shown.diff > 0 ? "+" : "−"}${fmt(Math.abs(shown.diff))}`}{" "}
@@ -443,7 +443,7 @@ export default function PlanBalanceBoard({
                               <span
                                 className={clsx(
                                   "ml-2 text-xs",
-                                  delta > 0 ? "text-status-good" : "text-status-critical"
+                                  delta > 0 ? "text-status-good-ink" : "text-status-critical"
                                 )}
                               >
                                 {delta > 0 ? "+" : "−"}
@@ -537,7 +537,7 @@ export default function PlanBalanceBoard({
                     className={clsx(
                       "px-4 py-2 text-right tabular-nums font-medium",
                       diff < 0 && "text-status-critical",
-                      diff > 0 && "text-status-warning"
+                      diff > 0 && "text-status-warning-ink"
                     )}
                   >
                     {forecast === 0 && planned === 0
@@ -563,7 +563,7 @@ export default function PlanBalanceBoard({
                 className={clsx(
                   "px-4 py-3 text-right font-semibold tabular-nums",
                   (monthByFlower[active]?.diff ?? 0) < 0 && "text-status-critical",
-                  (monthByFlower[active]?.diff ?? 0) > 0 && "text-status-warning"
+                  (monthByFlower[active]?.diff ?? 0) > 0 && "text-status-warning-ink"
                 )}
               >
                 {(() => {
@@ -582,7 +582,7 @@ export default function PlanBalanceBoard({
         </div>
       )}
       {saved && (
-        <div className="text-sm text-status-good bg-status-good/10 rounded-lg px-3 py-2">{saved}</div>
+        <div className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">{saved}</div>
       )}
 
       {activeDraft && (

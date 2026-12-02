@@ -27,7 +27,7 @@ export default function WaybillAutoForm({ on, since, lastRun }: { on: boolean; s
     <div className="space-y-3 text-sm">
       <p>
         Сейчас:{" "}
-        {on ? <span className="font-medium text-status-good">включено</span> : <span className="font-medium text-ink-secondary">выключено</span>}
+        {on ? <span className="font-medium text-status-good-ink">включено</span> : <span className="font-medium text-ink-secondary">выключено</span>}
         {on && since ? <span className="text-ink-secondary"> · по отгрузкам с {since}</span> : null}
       </p>
       <div className="flex flex-wrap gap-2">

@@ -61,9 +61,9 @@ const TONE_BAR: Record<string, string> = {
 };
 
 const TONE_TEXT: Record<string, string> = {
-  good: "text-status-good",
+  good: "text-status-good-ink",
   ok: "text-accent",
-  warning: "text-[#8a5a00]",
+  warning: "text-status-warning-ink",
   critical: "text-status-critical",
 };
 
@@ -267,7 +267,7 @@ export default function SalesDashboard({ initial }: { initial: SalesSnapshot }) 
               </table>
             </div>
             {snapshot.unsplitTargetAmount > 0 && (
-              <p className="px-4 sm:px-5 py-3 text-xs text-[#8a5a00] border-t border-line-hairline">
+              <p className="px-4 sm:px-5 py-3 text-xs text-status-warning-ink border-t border-line-hairline">
                 Ещё {money(snapshot.unsplitTargetAmount)} плана без разбивки по цветку — не в таблице.
               </p>
             )}

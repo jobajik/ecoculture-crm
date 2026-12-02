@@ -177,7 +177,7 @@ export default async function BlockPage({ params, searchParams }: { params: { cy
               </div>
             </div>
             <div className="grid grid-cols-3 gap-3">
-              {prevDone && <div className="col-span-3 -mb-1 text-[11px] text-ink-muted">Стрелки — к циклу {prevDone.cycle}, когда этот блок резали в прошлый раз.</div>}
+              {prevDone && <div className="col-span-3 -mb-1 text-xs text-ink-muted">Стрелки — к циклу {prevDone.cycle}, когда этот блок резали в прошлый раз.</div>}
               <MiniStat label="Высшая и 1-я" value={pct(s.topShare)} delta={prevDone ? pointsDelta(s.topShare, prevDone.topShare) : null} />
               <MiniStat label="Вес стебля" value={grams(t.avgWeight)} delta={prevDone ? pointsDelta(t.avgWeight, prevDone.avgWeight) : null} unit="г" />
               <MiniStat label={s.status === "done" ? "Не срезано" : "Ещё на блоке"} value={num(Math.max(0, t.remaining))} />
@@ -280,7 +280,7 @@ export default async function BlockPage({ params, searchParams }: { params: { cy
                           {v.byGrade[g] ? (
                             <>
                               {num(v.byGrade[g])}
-                              <span className="text-[11px] text-ink-muted ml-1">{Math.round((v.byGrade[g] * 100) / v.harvested)}%</span>
+                              <span className="text-xs text-ink-muted ml-1">{Math.round((v.byGrade[g] * 100) / v.harvested)}%</span>
                             </>
                           ) : (
                             <span className="text-ink-muted">·</span>
@@ -300,7 +300,7 @@ export default async function BlockPage({ params, searchParams }: { params: { cy
                   {s.grades.map((g) => (
                     <td key={g} className="px-4 py-2 text-right tabular-nums whitespace-nowrap">
                       {num(t.byGrade[g])}
-                      <span className="text-[11px] text-ink-muted ml-1">{Math.round(s.gradeShare[g] ?? 0)}%</span>
+                      <span className="text-xs text-ink-muted ml-1">{Math.round(s.gradeShare[g] ?? 0)}%</span>
                     </td>
                   ))}
                   <td className="px-4 py-2 text-right tabular-nums">{pct(s.topShare)}</td>
@@ -368,11 +368,11 @@ export default async function BlockPage({ params, searchParams }: { params: { cy
                     <Num v={v.cull} bad />
                     <Num v={v.planted} strong />
                     <Num v={v.harvested} strong />
-                    <td className={clsx("px-4 py-2 text-right tabular-nums", v.remaining < 0 && "text-[#a12b2b]")}>{num(v.remaining)}</td>
+                    <td className={clsx("px-4 py-2 text-right tabular-nums", v.remaining < 0 && "text-status-critical-ink")}>{num(v.remaining)}</td>
                     <td className="px-4 py-2">
                       <div className="flex items-center gap-1.5">
                         <YieldBar value={v.yieldPct} className="flex-1 min-w-[2.5rem]" />
-                        <span className="text-[11px] tabular-nums w-9 text-right">{v.yieldPct !== null ? `${Math.round(v.yieldPct)}%` : "—"}</span>
+                        <span className="text-xs tabular-nums w-9 text-right">{v.yieldPct !== null ? `${Math.round(v.yieldPct)}%` : "—"}</span>
                       </div>
                     </td>
                   </tr>
@@ -496,7 +496,7 @@ export default async function BlockPage({ params, searchParams }: { params: { cy
 function MiniStat({ label, value, delta, unit = "п.", invert }: { label: string; value: string; delta?: number | null; unit?: string; invert?: boolean }) {
   return (
     <div>
-      <div className="text-[11px] text-ink-muted">{label}</div>
+      <div className="text-xs text-ink-muted">{label}</div>
       <div className="font-display font-extrabold text-[20px] tabular-nums leading-tight">{value}</div>
       {delta !== undefined && <Delta value={delta} unit={unit} invert={invert} />}
     </div>
@@ -505,18 +505,18 @@ function MiniStat({ label, value, delta, unit = "п.", invert }: { label: string
 
 function Num({ v, bad, strong }: { v: number; bad?: boolean; strong?: boolean }) {
   return (
-    <td className={clsx("px-4 py-2 text-right tabular-nums", strong && "font-medium", bad && v > 0 && "text-[#a12b2b]")}>{v ? num(v) : <span className="text-ink-muted">·</span>}</td>
+    <td className={clsx("px-4 py-2 text-right tabular-nums", strong && "font-medium", bad && v > 0 && "text-status-critical-ink")}>{v ? num(v) : <span className="text-ink-muted">·</span>}</td>
   );
 }
 
 function TimelineStep({ label, date, done, note, after, afterLabel }: { label: string; date: string; done: boolean; note?: string; after?: number | null; afterLabel?: string }) {
   return (
     <div className={clsx("rounded-xl px-3 py-2.5 border", done ? "border-section-greenhouse/25 bg-section-greenhouse-soft/70" : "border-dashed border-line-hairline")}>
-      <div className="text-[11px] text-ink-muted">{label}</div>
+      <div className="text-xs text-ink-muted">{label}</div>
       <div className={clsx("font-display font-bold text-[16px] tabular-nums", !done && "text-ink-secondary")}>{date}</div>
-      {note && <div className="text-[11px] text-ink-secondary">{note}</div>}
+      {note && <div className="text-xs text-ink-secondary">{note}</div>}
       {after !== undefined && after !== null && after >= 0 && (
-        <div className="text-[11px] text-ink-secondary">
+        <div className="text-xs text-ink-secondary">
           {after} дн. {afterLabel}
         </div>
       )}

@@ -30,8 +30,8 @@ const d1 = (v: number | null | undefined) => (v === null || v === undefined || !
 
 export function rejectTone(pct: number | null): string {
   if (pct === null) return "text-ink-muted";
-  if (pct >= 5) return "text-[#a12b2b] font-semibold";
-  if (pct >= 2.5) return "text-[#8a5a00]";
+  if (pct >= 5) return "text-status-critical-ink font-semibold";
+  if (pct >= 2.5) return "text-status-warning-ink";
   return "text-ink-primary";
 }
 
@@ -73,11 +73,11 @@ export function Delta({ now, before, invert, points }: { now: number | null; bef
   if (now === null || before === null) return null;
   const v = points ? now - before : changePct(now, before);
   if (v === null || !Number.isFinite(v)) return null;
-  if (Math.abs(v) < (points ? 0.3 : 1)) return <span className="text-[11px] text-ink-muted">≈ как было</span>;
-  if (!points && Math.abs(v) > 200) return <span className="text-[11px] text-ink-muted">было {n0(before)}</span>;
+  if (Math.abs(v) < (points ? 0.3 : 1)) return <span className="text-xs text-ink-muted">≈ как было</span>;
+  if (!points && Math.abs(v) > 200) return <span className="text-xs text-ink-muted">было {n0(before)}</span>;
   const good = invert ? v < 0 : v > 0;
   return (
-    <span className={clsx("text-[11px] font-medium whitespace-nowrap", good ? "text-[#1f6b3a]" : "text-[#a12b2b]")}>
+    <span className={clsx("text-xs font-medium whitespace-nowrap", good ? "text-[#1f6b3a]" : "text-status-critical-ink")}>
       {v > 0 ? "▲" : "▼"} {points ? `${Math.abs(v).toLocaleString("ru-RU", { maximumFractionDigits: 1 })} п.` : `${Math.round(Math.abs(v))} %`}
     </span>
   );
@@ -100,7 +100,7 @@ export function FlowerCard({ flower, now, prev, prevLabel, href }: { flower: Int
       <div className="flex items-center gap-2">
         <span className="w-2.5 h-2.5 rounded-full" style={{ background: FLOWER_HEX[flower] }} />
         <span className="font-display font-extrabold text-[16px]">{INTAKE_FLOWER_LABELS[flower]}</span>
-        {flower === "chrysanthemum" && <span className="text-[11px] text-ink-muted">своя, Rose Farm</span>}
+        {flower === "chrysanthemum" && <span className="text-xs text-ink-muted">своя, Rose Farm</span>}
       </div>
       <div className="flex items-baseline gap-2 mt-2">
         <span className="font-display font-extrabold text-[26px] tabular-nums leading-none">{n0(now.accepted)}</span>
@@ -118,7 +118,7 @@ export function FlowerCard({ flower, now, prev, prevLabel, href }: { flower: Int
       </div>
       <div className="grid grid-cols-2 gap-x-3 gap-y-2 mt-3 text-sm">
         <div>
-          <div className="text-[11px] text-ink-muted">Брак</div>
+          <div className="text-xs text-ink-muted">Брак</div>
           <div className={clsx("tabular-nums", rejectTone(now.rejectPct))}>
             {p1(now.rejectPct)} <span className="text-xs text-ink-muted font-normal">· {n0(now.rejected)} шт.</span>
           </div>
@@ -126,7 +126,7 @@ export function FlowerCard({ flower, now, prev, prevLabel, href }: { flower: Int
         </div>
         {facts.map((f) => (
           <div key={f.label}>
-            <div className="text-[11px] text-ink-muted truncate">{f.label}</div>
+            <div className="text-xs text-ink-muted truncate">{f.label}</div>
             <div className="tabular-nums font-medium">{f.value}</div>
             {f.delta}
           </div>
@@ -178,7 +178,7 @@ export function DayBars({ days, height = 120, hrefFor }: { days: DayStats[]; hei
           </div>
         ))}
       </div>
-      <div className="flex flex-wrap gap-x-3 gap-y-1 mt-2 text-[11px] text-ink-secondary">
+      <div className="flex flex-wrap gap-x-3 gap-y-1 mt-2 text-xs text-ink-secondary">
         {(["rose", "eustoma", "chrysanthemum"] as IntakeFlower[])
           .filter((f) => days.some((d) => d.byFlower[f]))
           .map((f) => (
@@ -213,7 +213,7 @@ export function VarietyTable({ rows, hrefFor }: { rows: VarietyStats[]; hrefFor?
     <>
       <table className="hidden sm:table w-full text-sm">
         <thead>
-          <tr className="text-[11px] text-ink-muted border-b border-line-hairline">
+          <tr className="text-xs text-ink-muted border-b border-line-hairline">
             <th className="text-left font-medium py-2 pr-2">Сорт</th>
             <th className="text-right font-medium py-2 px-2">Принято</th>
             <th className="text-right font-medium py-2 px-2">Доля</th>
@@ -260,7 +260,7 @@ export function VarietyTable({ rows, hrefFor }: { rows: VarietyStats[]; hrefFor?
               <span className="tabular-nums text-xs text-ink-muted w-9 text-right">{p0(r.share)}</span>
             </div>
             <GradeStrip grades={r.byGrade} height="h-1.5" className="mt-1.5" />
-            <div className="flex flex-wrap gap-x-3 text-[11px] text-ink-secondary mt-1">
+            <div className="flex flex-wrap gap-x-3 text-xs text-ink-secondary mt-1">
               <span>{r.flower === "rose" ? "длина" : "высш."} {quality(r)}</span>
               <span className={rejectTone(r.rejectPct)}>брак {r.rejected ? p1(r.rejectPct) : "—"}</span>
               {r.measures.stemG !== null && <span>{Math.round(r.measures.stemG)} г</span>}

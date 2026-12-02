@@ -34,7 +34,7 @@ export function grams(n: number | null | undefined): string {
 
 export function StatusChip({ status, label, className }: { status: BlockStatus; label: string; className?: string }) {
   return (
-    <span className={clsx("inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap", STATUS_TONE[status], className)}>
+    <span className={clsx("inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium whitespace-nowrap", STATUS_TONE[status], className)}>
       {status === "harvest" && <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />}
       {label}
     </span>
@@ -68,7 +68,7 @@ export function GradeBar({ grades, className, height = "h-2" }: { grades: { grad
 
 export function GradeLegend({ grades, className, colors = GRADE_COLORS }: { grades: string[]; className?: string; colors?: Record<string, string> }) {
   return (
-    <div className={clsx("flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-ink-secondary", className)}>
+    <div className={clsx("flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-secondary", className)}>
       {grades.map((g) => (
         <span key={g} className="inline-flex items-center gap-1">
           <span className="w-2.5 h-2.5 rounded-sm" style={{ background: colors[g] ?? "#bbb" }} />
@@ -87,9 +87,9 @@ export function gradeShort(g: string): string {
 export function Stat({ label, value, hint, className }: { label: string; value: ReactNode; hint?: ReactNode; className?: string }) {
   return (
     <div className={clsx("min-w-0", className)}>
-      <div className="text-[11px] text-ink-muted">{label}</div>
+      <div className="text-xs text-ink-muted">{label}</div>
       <div className="font-display font-bold tabular-nums text-[15px] leading-tight mt-0.5">{value}</div>
-      {hint && <div className="text-[11px] text-ink-secondary mt-0.5">{hint}</div>}
+      {hint && <div className="text-xs text-ink-secondary mt-0.5">{hint}</div>}
     </div>
   );
 }

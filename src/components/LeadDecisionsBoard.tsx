@@ -51,8 +51,8 @@ export default function LeadDecisionsBoard({
 }) {
   const dueToday = groups.follow_up.filter((r) => r.dueDay <= today).length;
   const tiles: { key: DecisionGroup; label: string; value: number; sub: string; tone: string }[] = [
-    { key: "sell", label: "Продать сейчас", value: groups.sell.length, sub: `ждут ответа: ${groups.sell.filter((r) => r.waitingSince).length}`, tone: "text-status-good" },
-    { key: "follow_up", label: "Написать позже", value: groups.follow_up.length, sub: `на сегодня: ${dueToday}`, tone: "text-[#8a5a00]" },
+    { key: "sell", label: "Продать сейчас", value: groups.sell.length, sub: `ждут ответа: ${groups.sell.filter((r) => r.waitingSince).length}`, tone: "text-status-good-ink" },
+    { key: "follow_up", label: "Написать позже", value: groups.follow_up.length, sub: `на сегодня: ${dueToday}`, tone: "text-status-warning-ink" },
     { key: "lost", label: "Отказ", value: groups.lost.length, sub: "закрыть с причиной", tone: "text-status-critical" },
     { key: "none", label: "Не разобраны", value: groups.none.length, sub: `ждут ИИ: ${toAnalyze}`, tone: "text-ink-secondary" },
   ];
@@ -203,7 +203,7 @@ function AnalyzeBar({ aiReady, pending }: { aiReady: boolean; pending: number })
           {stop ? "Остановлю после текущих" : "Остановить"}
         </button>
       )}
-      {msg && <span className={clsx("text-sm", msg.ok ? "text-status-good" : "text-status-critical")}>{msg.text}</span>}
+      {msg && <span className={clsx("text-sm", msg.ok ? "text-status-good-ink" : "text-status-critical")}>{msg.text}</span>}
       {!busy && pending > 0 && <span className="text-xs text-ink-muted">новые и изменившиеся переписки; вечером разбираются сами</span>}
     </div>
   );
@@ -359,20 +359,20 @@ function DecisionCard({ row: r, today, last, showManager = false }: { row: Board
         </Link>
         <LeadStageBadge stage={r.stage} />
         {waiting !== null && (
-          <span className="rounded bg-status-critical/10 px-1.5 py-0.5 text-[11px] text-status-critical">ждёт ответа {minutesWords(waiting)}</span>
+          <span className="rounded bg-status-critical/10 px-1.5 py-0.5 text-xs text-status-critical">ждёт ответа {minutesWords(waiting)}</span>
         )}
         {r.group === "follow_up" && r.dueDay && (
-          <span className={clsx("rounded px-1.5 py-0.5 text-[11px]", r.dueDay <= today ? "bg-status-warning/15 text-[#8a5a00]" : "bg-surface-sunk text-ink-secondary")}>
+          <span className={clsx("rounded px-1.5 py-0.5 text-xs", r.dueDay <= today ? "bg-status-warning/15 text-status-warning-ink" : "bg-surface-sunk text-ink-secondary")}>
             {r.dueDay <= today ? "написать сегодня" : `написать ${formatDay(r.dueDay)}`}
           </span>
         )}
         {r.newMessages > 0 && r.analysisId && (
-          <span className="rounded bg-section-leads-soft px-1.5 py-0.5 text-[11px] text-section-leads">новых сообщений: {r.newMessages} — разобрать заново</span>
+          <span className="rounded bg-section-leads-soft px-1.5 py-0.5 text-xs text-section-leads">новых сообщений: {r.newMessages} — разобрать заново</span>
         )}
-        {r.inferred && <span className="text-[11px] text-ink-muted">по старому разбору</span>}
-        {(r.handedOver || showManager) && <span className="text-[11px] text-ink-muted">{r.handedOver ? "у менеджера" : "менеджер"}: {r.managerName || "ничей"}</span>}
+        {r.inferred && <span className="text-xs text-ink-muted">по старому разбору</span>}
+        {(r.handedOver || showManager) && <span className="text-xs text-ink-muted">{r.handedOver ? "у менеджера" : "менеджер"}: {r.managerName || "ничей"}</span>}
         {r.waLink && (
-          <a href={r.waLink} target="_blank" rel="noreferrer" className="ml-auto text-sm text-status-good font-medium">
+          <a href={r.waLink} target="_blank" rel="noreferrer" className="ml-auto text-sm text-status-good-ink font-medium">
             WhatsApp ↗
           </a>
         )}
@@ -411,11 +411,11 @@ function DecisionCard({ row: r, today, last, showManager = false }: { row: Board
           )}
           {choice !== "lost" && r.draft && (
             <div className="rounded-lg bg-surface-plane border border-line-hairline px-3 py-2 text-sm">
-              <div className="text-[11px] text-ink-muted mb-1">Сообщение клиенту — ИИ написал, можно поправить в WhatsApp</div>
+              <div className="text-xs text-ink-muted mb-1">Сообщение клиенту — ИИ написал, можно поправить в WhatsApp</div>
               <p className="whitespace-pre-line">{r.draft}</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {r.waLink && (
-                  <a href={waLinkWithText(r.waLink, r.draft)} target="_blank" rel="noreferrer" className="btn-secondary !py-1 text-sm text-status-good">
+                  <a href={waLinkWithText(r.waLink, r.draft)} target="_blank" rel="noreferrer" className="btn-secondary !py-1 text-sm text-status-good-ink">
                     Открыть в WhatsApp с этим текстом
                   </a>
                 )}
@@ -438,10 +438,10 @@ function DecisionCard({ row: r, today, last, showManager = false }: { row: Board
                       "px-2.5 py-1",
                       choice === c
                         ? c === "sell"
-                          ? "bg-status-good/15 text-status-good font-medium"
+                          ? "bg-status-good/15 text-status-good-ink font-medium"
                           : c === "lost"
                             ? "bg-status-critical/10 text-status-critical font-medium"
-                            : "bg-status-warning/15 text-[#8a5a00] font-medium"
+                            : "bg-status-warning/15 text-status-warning-ink font-medium"
                         : "text-ink-secondary hover:bg-surface-plane"
                     )}
                   >
@@ -483,7 +483,7 @@ function DecisionCard({ row: r, today, last, showManager = false }: { row: Board
           )}
         </>
       )}
-      {msg && <p className={clsx("text-sm", msg.ok ? "text-status-good" : "text-status-critical")}>{msg.text}</p>}
+      {msg && <p className={clsx("text-sm", msg.ok ? "text-status-good-ink" : "text-status-critical")}>{msg.text}</p>}
     </div>
   );
 }

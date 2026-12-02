@@ -227,7 +227,7 @@ export default async function MyDayManager({ user }: { user: DayUser }) {
             <div className="mt-1.5 flex justify-between gap-3 text-xs">
               <span
                 className={
-                  m.tone === "good" ? "text-status-good font-semibold" : m.tone === "warn" ? "text-[#8a5a00] font-semibold" : m.tone === "bad" ? "text-status-critical font-semibold" : "text-ink-muted"
+                  m.tone === "good" ? "text-status-good-ink font-semibold" : m.tone === "warn" ? "text-status-warning-ink font-semibold" : m.tone === "bad" ? "text-status-critical font-semibold" : "text-ink-muted"
                 }
               >
                 {m.percent === null ? `${m.orders} заявок за месяц` : `${Math.round(m.percent)} % · ${m.tone === "good" ? "идёте с опережением" : m.tone === "warn" ? "чуть отстаёте" : "отстаёте от темпа"}`}
@@ -241,7 +241,7 @@ export default async function MyDayManager({ user }: { user: DayUser }) {
               </div>
               <div className="rounded-xl bg-surface-plane px-3 py-2.5">
                 <div className="text-xs text-ink-muted">Бонус ждёт оплаты</div>
-                <div className="font-display font-extrabold text-[17px] tabular-nums text-[#8a5a00]">{money(m.pendingBonus)}</div>
+                <div className="font-display font-extrabold text-[17px] tabular-nums text-status-warning-ink">{money(m.pendingBonus)}</div>
               </div>
             </div>
           </DayCard>

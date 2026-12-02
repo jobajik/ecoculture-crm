@@ -77,7 +77,7 @@ export default async function ReceivePage() {
         ) : (
           <>
             {dupCount > 0 && (
-              <p className="mx-4 sm:mx-5 mb-3 text-sm text-[#8a5a00] bg-status-warning/10 rounded-lg px-3 py-2">
+              <p className="mx-4 sm:mx-5 mb-3 text-sm text-status-warning-ink bg-status-warning/10 rounded-lg px-3 py-2">
                 Похоже на повтор приёмки: {dupCount}.{" "}
                 <Link href="/warehouse/batches" className="underline">
                   Исправить в «Партиях»
@@ -101,7 +101,7 @@ export default async function ReceivePage() {
                       <td className="px-4 py-2">
                         {FLOWER_TYPE_LABELS[b.flowerType]} {b.variety}
                         {duplicates.has(b.batchId) && (
-                          <div className="text-xs font-normal text-[#8a5a00]">похоже на повтор</div>
+                          <div className="text-xs font-normal text-status-warning-ink">похоже на повтор</div>
                         )}
                       </td>
                       <td data-label={gradeColumnLabelFor([b.flowerType])} className="px-3 py-2">

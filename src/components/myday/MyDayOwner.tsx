@@ -33,7 +33,7 @@ import { moneyExact, shortMoney } from "@/lib/formatNumber";
  */
 const num = (n: number) => Math.round(n).toLocaleString("ru-RU");
 const TONE_BAR: Record<ManagerTone, string> = { good: "bg-accent", warn: "bg-status-warning", bad: "bg-status-critical", none: "bg-line-strong" };
-const TONE_TEXT: Record<ManagerTone, string> = { good: "text-status-good", warn: "text-[#8a5a00]", bad: "text-status-critical", none: "text-ink-muted" };
+const TONE_TEXT: Record<ManagerTone, string> = { good: "text-status-good-ink", warn: "text-status-warning-ink", bad: "text-status-critical", none: "text-ink-muted" };
 const MONTHS = ["январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"];
 
 export default async function MyDayOwner({ user }: { user: DayUser }) {
@@ -353,7 +353,7 @@ function DayStat({ label, value, note, tone, className }: { label: string; value
     <div className={clsx("px-4 sm:px-5 py-4 min-w-0", className)}>
       <div className="text-[12.5px] leading-4 text-ink-secondary">{label}</div>
       <div className="font-display font-semibold text-[20px] sm:text-[22px] tabular-nums mt-2 leading-none">{value}</div>
-      <div className={clsx("text-xs leading-4 mt-2", tone === "bad" ? "text-status-critical" : tone === "warn" ? "text-[#8a5a00]" : tone === "good" ? "text-status-good" : "text-ink-muted")}>{note}</div>
+      <div className={clsx("text-xs leading-4 mt-2", tone === "bad" ? "text-status-critical" : tone === "warn" ? "text-status-warning-ink" : tone === "good" ? "text-status-good-ink" : "text-ink-muted")}>{note}</div>
     </div>
   );
 }

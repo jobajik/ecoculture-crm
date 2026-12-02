@@ -199,8 +199,8 @@ export default async function AdsLeadsPage({ searchParams }: { searchParams?: { 
                               <td data-label="Передано" className="px-3 py-2 sm:text-right tabular-nums">{m.handed}</td>
                               <td data-label="Касаний в среднем" className="px-3 py-2 sm:text-right tabular-nums">{m.avgTouches.toLocaleString("ru-RU")}</td>
                               <td data-label="Не связался" className={`px-3 py-2 sm:text-right tabular-nums ${m.noTouch ? "text-status-critical" : ""}`}>{m.noTouch || ""}</td>
-                              <td data-label={`${ADS_MAX_TOUCHES}+ без заказа`} className={`px-3 py-2 sm:text-right tabular-nums ${m.many ? "text-[#8a5a00]" : ""}`}>{m.many || ""}</td>
-                              <td data-label="Стали клиентами" className="px-3 py-2 sm:text-right tabular-nums text-status-good">{m.won || ""}</td>
+                              <td data-label={`${ADS_MAX_TOUCHES}+ без заказа`} className={`px-3 py-2 sm:text-right tabular-nums ${m.many ? "text-status-warning-ink" : ""}`}>{m.many || ""}</td>
+                              <td data-label="Стали клиентами" className="px-3 py-2 sm:text-right tabular-nums text-status-good-ink">{m.won || ""}</td>
                               <td data-label="Заказали на" className="px-3 py-2 sm:text-right tabular-nums">{m.orderSum ? money(m.orderSum) : ""}</td>
                               <td data-label="Отказ" className="px-4 py-2 sm:text-right tabular-nums text-ink-muted">{m.lost || ""}</td>
                             </tr>

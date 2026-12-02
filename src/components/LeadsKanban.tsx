@@ -93,7 +93,7 @@ export default function LeadsKanban({
                   title="Выделить всю колонку"
                 />
               )}
-              <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-ink-muted truncate">{c.label}</span>
+              <span className="text-xs font-bold uppercase tracking-[0.06em] text-ink-muted truncate">{c.label}</span>
               <span className="ml-auto text-xs tabular-nums text-ink-secondary">{c.list.length}</span>
               {isClosedCol && c.list.length > 0 && (
                 <button type="button" className="text-xs text-section-leads hover:underline" onClick={() => setClosedOpen((v) => !v)}>
@@ -166,12 +166,12 @@ function LeadCard({
           {r.name}
         </Link>
         {wa && (
-          <a href={wa} target="_blank" rel="noreferrer" title={`Написать в WhatsApp · ${phone}`} className="flex-none w-6 h-6 -my-0.5 grid place-items-center rounded text-status-good hover:bg-surface-plane">
+          <a href={wa} target="_blank" rel="noreferrer" title={`Написать в WhatsApp · ${phone}`} className="flex-none w-6 h-6 -my-0.5 grid place-items-center rounded text-status-good-ink hover:bg-surface-plane">
             <Icon name="message" />
           </a>
         )}
       </div>
-      <div className="flex items-center gap-1 mt-0.5 min-w-0 text-[11px] leading-4">
+      <div className="flex items-center gap-1 mt-0.5 min-w-0 text-xs leading-4">
         {waiting !== null &&
           (waiting <= WAITING_FRESH_MINUTES ? (
             <span className="flex-none rounded bg-status-critical/10 px-1 text-status-critical font-medium" title="Последним написал клиент, ответа нет">
@@ -187,17 +187,17 @@ function LeadCard({
         <span
           className={clsx(
             "flex-none tabular-nums",
-            closed ? "text-ink-muted" : r.overdue ? "text-status-critical font-semibold" : r.dueToday ? "text-[#8a5a00] font-semibold" : "text-ink-secondary"
+            closed ? "text-ink-muted" : r.overdue ? "text-status-critical font-semibold" : r.dueToday ? "text-status-warning-ink font-semibold" : "text-ink-secondary"
           )}
           title="Следующее касание"
         >
           {next}
         </span>
         <span className="ml-auto min-w-0 truncate text-ink-muted" title={r.managerName || "ничей"}>
-          {manager || <span className="text-[#8a5a00]">ничей</span>}
+          {manager || <span className="text-status-warning-ink">ничей</span>}
         </span>
       </div>
-      <div className="mt-0.5 truncate text-[11px] leading-4 text-ink-muted" title={comment || contact}>
+      <div className="mt-0.5 truncate text-xs leading-4 text-ink-muted" title={comment || contact}>
         {comment || contact || "касаний не было"}
       </div>
     </div>

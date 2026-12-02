@@ -128,7 +128,7 @@ export default function MoneyLogView({ rows }: { rows: MoneyLogRow[] }) {
                     )}
                   </td>
                   <td data-label="Что сделал" className="px-4 py-2.5">
-                    <span className={clsx("font-medium", STRONG.includes(r.action) && "text-[#8a5a00]")}>
+                    <span className={clsx("font-medium", STRONG.includes(r.action) && "text-status-warning-ink")}>
                       {MONEY_LOG_LABELS[r.action] ?? r.action}
                     </span>
                     {r.details && <span className="block text-xs text-ink-muted">{r.details}</span>}

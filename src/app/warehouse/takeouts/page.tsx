@@ -221,7 +221,7 @@ export default async function StaffTakeoutsPage({
                           )}
                         </td>
                         <td data-label="Сумма" className="px-3 py-2.5 text-right tabular-nums">
-                          {r.unitPrice > 0 ? `${nf(r.amount)} ₸` : <span className="text-[#8a5a00]">без цены</span>}
+                          {r.unitPrice > 0 ? `${nf(r.amount)} ₸` : <span className="text-status-warning-ink">без цены</span>}
                         </td>
                         <td data-label="Примечание" className="px-3 py-2.5 text-ink-muted">{r.note || "—"}</td>
                       </tr>

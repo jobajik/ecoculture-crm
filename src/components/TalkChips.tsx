@@ -8,13 +8,13 @@ import { scoreTone, temperatureLabel } from "@/lib/talkAnalysis";
  */
 export const TEMPERATURE_CHIP: Record<string, string> = {
   hot: "bg-section-claims-soft text-section-claims",
-  warm: "bg-status-warning/15 text-[#8a5a00]",
+  warm: "bg-status-warning/15 text-status-warning-ink",
   cold: "bg-surface-sunk text-ink-secondary",
 };
 
 const SCORE_CHIP: Record<string, string> = {
-  good: "bg-status-good/10 text-status-good",
-  warn: "bg-status-warning/15 text-[#8a5a00]",
+  good: "bg-status-good/10 text-status-good-ink",
+  warn: "bg-status-warning/15 text-status-warning-ink",
   bad: "bg-status-critical/10 text-status-critical",
   neutral: "bg-surface-sunk text-ink-secondary",
 };

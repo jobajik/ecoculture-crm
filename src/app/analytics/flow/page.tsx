@@ -69,7 +69,7 @@ function DeltaCell({ now, prev }: { now: number; prev: number }) {
   const d = Math.round(((now - prev) / prev) * 100);
   // Рост в разы читается как «×3», а не «+214%»; ноль — без плюса.
   const text = d >= 200 ? `×${(now / prev).toLocaleString("ru-RU", { maximumFractionDigits: now / prev >= 10 ? 0 : 1 })}` : d === 0 ? "0%" : `${d > 0 ? "+" : ""}${d}%`;
-  return <td className={`${TDN} ${WIDE} text-xs ${d < -10 ? "text-status-critical" : d > 10 ? "text-status-good" : "text-ink-muted"}`}>{text}</td>;
+  return <td className={`${TDN} ${WIDE} text-xs ${d < -10 ? "text-status-critical" : d > 10 ? "text-status-good-ink" : "text-ink-muted"}`}>{text}</td>;
 }
 
 type Line = { row: FlowRow; kind?: "group" | "child" };
@@ -81,7 +81,7 @@ function FlowTable({ lines, total, first, showPrev = true }: { lines: Line[]; to
       <td className={TDN}>{nf(r.cut)}</td>
       {showPrev && <DeltaCell now={r.cut} prev={r.prev.cut} />}
       <td className={TDN}>{nf(r.sold.qty)}</td>
-      <td className={`${TDN} ${!bold && r.cut && r.sold.qty < r.cut * 0.5 ? "text-status-warning" : "text-ink-secondary"}`}>{pct(r.sold.qty, r.cut)}</td>
+      <td className={`${TDN} ${!bold && r.cut && r.sold.qty < r.cut * 0.5 ? "text-status-warning-ink" : "text-ink-secondary"}`}>{pct(r.sold.qty, r.cut)}</td>
       <td className={TDN}>{r.sold.sum ? mln(r.sold.sum) : "—"}</td>
       <td className={TDN}>{r.sold.priced ? nf(avgPrice(r.sold)) : "—"}</td>
       {showPrev && <DeltaCell now={avgPrice(r.sold)} prev={avgPrice(r.prev.sold)} />}
@@ -154,7 +154,7 @@ function Insights({ items }: { items: FlowReport["insights"] }) {
   const rest = sorted.slice(4);
   return (
     <div className="card mb-5">
-      <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted mb-2">Главное за период</div>
+      <div className="text-xs font-semibold uppercase tracking-wide text-ink-muted mb-2">Главное за период</div>
       <ul className="space-y-1.5 text-sm">{head.map(li)}</ul>
       {rest.length > 0 && (
         <details className="mt-2 text-sm">

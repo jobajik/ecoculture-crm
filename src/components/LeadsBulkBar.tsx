@@ -222,7 +222,7 @@ export default function LeadsBulkBar({
                 <span className="text-xs text-ink-muted">Комментарий к касанию (пусто — «Перенесён на доске лидов»)</span>
                 <input className="input mt-1" value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Что сделали или о чём договорились" />
               </label>
-              {(stage === "trial" || stage === "regular") && <p className="text-xs text-[#8a5a00]">На эти стадии встанут только лиды, заведённые клиентом.</p>}
+              {(stage === "trial" || stage === "regular") && <p className="text-xs text-status-warning-ink">На эти стадии встанут только лиды, заведённые клиентом.</p>}
               <Footer busy={busy} error={error} onCancel={() => setDialog(null)} onOk={doStage} okLabel={stage === "lost" ? "Закрыть отказом" : "Перенести"} danger={stage === "lost"} />
             </div>
           )}

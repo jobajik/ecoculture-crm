@@ -17,8 +17,8 @@ import type { HomeFocus as Focus } from "@/lib/homeFocus";
  */
 const TONE: Record<string, string> = {
   default: "text-ink-primary",
-  good: "text-status-good",
-  warn: "text-[#8a5a00]",
+  good: "text-status-good-ink",
+  warn: "text-status-warning-ink",
   critical: "text-status-critical",
 };
 

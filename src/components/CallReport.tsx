@@ -21,11 +21,11 @@ const GROUP_BAR: Record<OutcomeGroup, string> = {
   none: "bg-status-warning",
 };
 const GROUP_TEXT: Record<OutcomeGroup, string> = {
-  interest: "text-status-good",
+  interest: "text-status-good-ink",
   later: "text-section-leads",
   refused: "text-status-critical",
   notours: "text-ink-secondary",
-  none: "text-[#8a5a00]",
+  none: "text-status-warning-ink",
 };
 
 const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : 0);
@@ -122,14 +122,14 @@ export default function CallReport({
                     {m.callsToday}
                   </td>
                   <td data-label="Дозвон" className="px-3 py-2 text-right tabular-nums">{m.called ? `${pct(m.reached, m.called)} %` : ""}</td>
-                  <td data-label="Интерес" className="px-3 py-2 text-right tabular-nums text-status-good">
+                  <td data-label="Интерес" className="px-3 py-2 text-right tabular-nums text-status-good-ink">
                     {m.byGroup.interest || ""}
                     {m.orders > 0 && <span className="block text-xs">заказ {m.orders}</span>}
                   </td>
                   <td data-label="Позже" className="px-3 py-2 text-right tabular-nums">{m.byGroup.later || ""}</td>
                   <td data-label="Отказ" className="px-3 py-2 text-right tabular-nums">{m.byGroup.refused || ""}</td>
                   <td data-label="Не наш" className="px-3 py-2 text-right tabular-nums text-ink-muted">{m.byGroup.notours || ""}</td>
-                  <td data-label="Быстрые" className={clsx("px-4 py-2 text-right tabular-nums", m.fast > 0 && "text-[#8a5a00] font-medium")}>
+                  <td data-label="Быстрые" className={clsx("px-4 py-2 text-right tabular-nums", m.fast > 0 && "text-status-warning-ink font-medium")}>
                     {m.fast || ""}
                   </td>
                 </tr>
@@ -275,7 +275,7 @@ function DistributeForm({ report, managers }: { report: Report; managers: { emai
           <button type="button" className="btn-primary disabled:opacity-50" disabled={busy || to.length === 0} onClick={run}>
             {busy ? "Раздаю…" : "Раздать поровну"}
           </button>
-          {note && <span className="text-status-good">{note}</span>}
+          {note && <span className="text-status-good-ink">{note}</span>}
           {error && <span className="text-status-critical">{error}</span>}
         </div>
       </div>
@@ -330,7 +330,7 @@ function CallFeed({ report, managers }: { report: Report; managers: { email: str
                   <span className={clsx("text-xs font-medium", GROUP_TEXT[g])}>{outcomeLabel(f.outcome)}</span>
                   <span className="text-xs text-ink-muted ml-auto tabular-nums">
                     {formatMoment(f.at)} · {f.managerName}
-                    {f.fast && <span className="text-[#8a5a00]"> · быстро</span>}
+                    {f.fast && <span className="text-status-warning-ink"> · быстро</span>}
                   </span>
                 </div>
                 {(() => {

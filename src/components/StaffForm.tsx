@@ -108,7 +108,7 @@ export default function StaffForm({
       </div>
 
       {done && (
-        <p className="text-sm bg-status-good/10 text-status-good rounded-lg px-3 py-2">{done}</p>
+        <p className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2">{done}</p>
       )}
 
       <div className="card !p-0 table-scroll table-cards">
@@ -138,7 +138,7 @@ export default function StaffForm({
                 </td>
                 <td data-label="WhatsApp" className="px-4 py-2.5 text-ink-secondary tabular-nums">{u.phone || "—"}</td>
                 <td data-label="Доступ" className="px-4 py-2.5">
-                  <span className={u.active ? "text-status-good" : "text-ink-muted"}>
+                  <span className={u.active ? "text-status-good-ink" : "text-ink-muted"}>
                     {u.active ? "открыт" : "закрыт"}
                   </span>
                 </td>

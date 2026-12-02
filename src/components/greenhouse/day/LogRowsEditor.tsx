@@ -158,7 +158,7 @@ export default function LogRowsEditor({
               >
                 <span className="text-base leading-none">+</span>
                 {v}
-                {n > 0 && <span className="text-[11px] tabular-nums opacity-70">{n}</span>}
+                {n > 0 && <span className="text-xs tabular-nums opacity-70">{n}</span>}
               </button>
             );
           })}
@@ -257,7 +257,7 @@ export default function LogRowsEditor({
                 {log === "harvest" && (
                   <>
                     <input className="input !py-1.5 text-right tabular-nums" inputMode="decimal" placeholder="кг" aria-label="Вес, кг" value={r.weightKg} disabled={!canEdit} onChange={(e) => update(r.uid, { weightKg: e.target.value })} />
-                    <div className={clsx("hidden sm:block text-right text-xs tabular-nums", gPerStem !== null && (gPerStem < 10 || gPerStem > 400) ? "text-[#a12b2b]" : "text-ink-muted")} title={gPerStem !== null && (gPerStem < 10 || gPerStem > 400) ? "Похоже на опечатку в весе" : ""}>
+                    <div className={clsx("hidden sm:block text-right text-xs tabular-nums", gPerStem !== null && (gPerStem < 10 || gPerStem > 400) ? "text-status-critical-ink" : "text-ink-muted")} title={gPerStem !== null && (gPerStem < 10 || gPerStem > 400) ? "Похоже на опечатку в весе" : ""}>
                       {gPerStem ?? "—"}
                     </div>
                   </>
@@ -271,13 +271,13 @@ export default function LogRowsEditor({
                 {log === "waste" && <input className="input !py-1.5 col-span-3 sm:col-span-1 order-last sm:order-none" placeholder="Заметка" value={r.note} disabled={!canEdit} onChange={(e) => update(r.uid, { note: e.target.value })} />}
                 <div className="flex justify-end">
                   {canEdit && (
-                    <button type="button" className="h-9 w-9 sm:h-8 sm:w-8 rounded-lg text-ink-muted hover:bg-[#fde8e8] hover:text-[#a12b2b]" title="Убрать строку" onClick={() => remove(r.uid)}>
+                    <button type="button" className="h-9 w-9 sm:h-8 sm:w-8 rounded-lg text-ink-muted hover:bg-[#fde8e8] hover:text-status-critical-ink" title="Убрать строку" onClick={() => remove(r.uid)}>
                       ✕
                     </button>
                   )}
                 </div>
               </div>
-              {problem && <div className="text-xs text-[#a12b2b] mt-1">{problem}</div>}
+              {problem && <div className="text-xs text-status-critical-ink mt-1">{problem}</div>}
             </div>
           );
         })}

@@ -64,8 +64,8 @@ const STATUS_LABEL: Record<StorageStatus, string> = {
 };
 
 const STATUS_TEXT: Record<StorageStatus, string> = {
-  ok: "text-status-good",
-  warning: "text-[#8a5a00]",
+  ok: "text-status-good-ink",
+  warning: "text-status-warning-ink",
   critical: "text-status-critical",
   depleted: "text-ink-muted",
 };
@@ -319,7 +319,7 @@ function GradeRow({
         )}
         aria-expanded={expandable ? shown : undefined}
       >
-        <span className="text-[10px] text-ink-muted w-2 shrink-0" aria-hidden>
+        <span className="text-xs text-ink-muted w-2 shrink-0" aria-hidden>
           {expandable ? (shown ? "▲" : "▼") : ""}
         </span>
 
@@ -350,7 +350,7 @@ function GradeRow({
 
         {/* Доля ростовки в цветке: главный смысл этого разреза — какой длины
             склад состоит на самом деле. */}
-        <span className="hidden md:block text-[11px] text-ink-muted tabular-nums w-10 text-right shrink-0">
+        <span className="hidden md:block text-xs text-ink-muted tabular-nums w-10 text-right shrink-0">
           {share}%
         </span>
 
@@ -366,7 +366,7 @@ function GradeRow({
               style={{ width: `${Math.max(4, fill)}%` }}
             />
           </span>
-          <span className={clsx("text-[11px] tabular-nums", STATUS_TEXT[card.status])}>
+          <span className={clsx("text-xs tabular-nums", STATUS_TEXT[card.status])}>
             {card.oldestDays}/{card.maxDays}
           </span>
         </span>
@@ -397,7 +397,7 @@ function GradeRow({
                             style={{ width: `${Math.max(4, vFill)}%` }}
                           />
                         </span>
-                        <span className={clsx("text-[11px] tabular-nums", STATUS_TEXT[v.status])}>
+                        <span className={clsx("text-xs tabular-nums", STATUS_TEXT[v.status])}>
                           {v.oldestDays}/{v.maxDays}
                         </span>
                       </span>

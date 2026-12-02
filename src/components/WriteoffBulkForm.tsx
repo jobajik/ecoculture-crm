@@ -377,13 +377,13 @@ export default function WriteoffBulkForm({
         </div>
 
         {recount && recounted.surplus.length > 0 && (
-          <div className="text-sm text-[#8a5a00] bg-status-warning/10 rounded-lg px-3 py-2">
+          <div className="text-sm text-status-warning-ink bg-status-warning/10 rounded-lg px-3 py-2">
             Больше, чем в программе: {recounted.surplus.map((x) => `${x.label} +${nf(x.extra)}`).join("; ")}. Это
             непринятая срезка — оформите её приёмкой, списание по этим позициям не нужно.
           </div>
         )}
         {recount && recounted.counted > 0 && recounted.lines.length === 0 && recounted.surplus.length === 0 && (
-          <div className="text-sm text-status-good bg-status-good/10 rounded-lg px-3 py-2">
+          <div className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">
             Посчитанное сходится с программой — списывать нечего.
           </div>
         )}
@@ -411,7 +411,7 @@ export default function WriteoffBulkForm({
         )}
 
         {error && <div className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</div>}
-        {done && <div className="text-sm text-status-good bg-status-good/10 rounded-lg px-3 py-2">{done}</div>}
+        {done && <div className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">{done}</div>}
 
         {/* На телефоне — полоска у нижнего края, над панелью разделов (как SaveBar):
             список позиций длинный, и кнопка не должна быть за три экрана от поля. */}

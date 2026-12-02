@@ -36,7 +36,7 @@ export default function LeadHandoverForm({ leadId, managers }: { leadId: string;
   return (
     <Section tone="leads" icon="client" title="Передать менеджеру" className="!mb-0">
       {done ? (
-        <p className="text-sm text-status-good">{done}</p>
+        <p className="text-sm text-status-good-ink">{done}</p>
       ) : (
         <form onSubmit={submit} className="space-y-2 text-sm">
           <label className="block">

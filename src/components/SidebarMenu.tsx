@@ -147,7 +147,7 @@ export default function SidebarMenu({ onNavigate }: { onNavigate?: () => void })
       </div>
 
       <div className="mt-3 pt-3 border-t border-line-hairline flex items-center gap-2.5 px-1">
-        <span className="grid place-content-center w-8 h-8 rounded-full bg-surface-sunk text-ink-secondary text-[11px] font-semibold flex-none">{initials}</span>
+        <span className="grid place-content-center w-8 h-8 rounded-full bg-surface-sunk text-ink-secondary text-xs font-semibold flex-none">{initials}</span>
         <div className="min-w-0 leading-tight">
           <div className="text-[13px] font-medium truncate">{session.user?.name}</div>
           <div className="text-[11.5px] text-ink-muted truncate">

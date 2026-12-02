@@ -20,7 +20,7 @@ const fmt1 = (n: number | null) => (n === null ? "—" : `${n.toLocaleString("ru
 
 function pctTone(p: number | null): string {
   if (p === null) return "text-ink-muted";
-  return p >= 95 ? "text-status-good" : p >= 80 ? "text-[#9a6b00]" : "text-[#a12b2b]";
+  return p >= 95 ? "text-status-good-ink" : p >= 80 ? "text-[#9a6b00]" : "text-status-critical-ink";
 }
 
 function Bar({ value, max, color = "bg-section-greenhouse/70", marker }: { value: number; max: number; color?: string; marker?: number | null }) {
@@ -115,17 +115,17 @@ export function PlanView({
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <div>
-            <div className="text-[11px] text-ink-muted">План месяца</div>
+            <div className="text-xs text-ink-muted">План месяца</div>
             <div className="font-display font-extrabold text-[24px] tabular-nums">{num(pf.plan)}</div>
           </div>
           <div>
-            <div className="text-[11px] text-ink-muted">Срезано</div>
+            <div className="text-xs text-ink-muted">Срезано</div>
             <div className="font-display font-extrabold text-[24px] tabular-nums">{num(pf.fact)}</div>
             <div className={clsx("text-xs font-semibold", pctTone(pf.pct))}>{pf.pct ?? "—"} % плана месяца</div>
           </div>
           {isCurrent && (
             <div>
-              <div className="flex items-center gap-1 text-[11px] text-ink-muted">
+              <div className="flex items-center gap-1 text-xs text-ink-muted">
                 К сегодня по плану <Hint>Прошедшие недели целиком, текущая — по прошедшим дням.</Hint>
               </div>
               <div className="font-display font-extrabold text-[24px] tabular-nums">{num(pf.planToDate)}</div>
@@ -134,7 +134,7 @@ export function PlanView({
           )}
           {expected !== null && (
             <div>
-              <div className="flex items-center gap-1 text-[11px] text-ink-muted">
+              <div className="flex items-center gap-1 text-xs text-ink-muted">
                 К концу месяца ≈ <Hint>Срезано + прогноз на оставшиеся дни месяца.</Hint>
               </div>
               <div className="font-display font-extrabold text-[24px] tabular-nums">≈ {num(expected)}</div>
@@ -156,7 +156,7 @@ export function PlanView({
             <li key={w.code} className={clsx("grid grid-cols-[6.5rem_1fr_auto] sm:grid-cols-[8rem_1fr_7rem_7rem_4rem] items-center gap-x-3 gap-y-1 text-sm", w.when === "future" && "opacity-60")}>
               <span className="text-ink-secondary">
                 {w.label}
-                {w.when === "current" && <span className="ml-1 text-[10px] rounded-md bg-section-greenhouse-soft px-1.5">идёт</span>}
+                {w.when === "current" && <span className="ml-1 text-xs rounded-md bg-section-greenhouse-soft px-1.5">идёт</span>}
               </span>
               <Bar value={w.fact} max={maxWeek} marker={w.plan} color={w.when === "past" && w.pct !== null && w.pct < 90 ? "bg-[#e0a526]" : "bg-section-greenhouse/70"} />
               <span className="hidden sm:block text-right tabular-nums">{num(w.fact)}</span>
@@ -165,7 +165,7 @@ export function PlanView({
             </li>
           ))}
         </ul>
-        <div className="text-[11px] text-ink-muted">Полоса — срезано, чёрная риска — план недели.</div>
+        <div className="text-xs text-ink-muted">Полоса — срезано, чёрная риска — план недели.</div>
       </section>
 
       {pf.varieties.length > 0 && (
@@ -182,7 +182,7 @@ export function PlanView({
               </li>
             ))}
           </ul>
-          <div className="text-[11px] text-ink-muted">План по сортам — за весь месяц, поэтому в середине месяца проценты ещё растут.</div>
+          <div className="text-xs text-ink-muted">План по сортам — за весь месяц, поэтому в середине месяца проценты ещё растут.</div>
         </section>
       )}
     </>
@@ -227,35 +227,35 @@ export function LossView({
         )}
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
           <div>
-            <div className="flex items-center gap-1 text-[11px] text-ink-muted">
+            <div className="flex items-center gap-1 text-xs text-ink-muted">
               Потери <Hint>Брак на блоках и категория «Брак» при срезке — от всего, что дали блоки (срезано + брак на блоках).</Hint>
             </div>
             <div className="flex items-baseline gap-2">
               <span className="font-display font-extrabold text-[24px] tabular-nums">{fmt1(loss.lossPct)}</span>
               <Delta value={d} invert />
             </div>
-            <div className="text-[11px] text-ink-secondary">{num(loss.lost)} шт.</div>
+            <div className="text-xs text-ink-secondary">{num(loss.lost)} шт.</div>
           </div>
           <div>
-            <div className="text-[11px] text-ink-muted">Брак на блоках</div>
+            <div className="text-xs text-ink-muted">Брак на блоках</div>
             <div className="font-display font-extrabold text-[20px] tabular-nums">{num(loss.onBlocks)}</div>
           </div>
           <div>
-            <div className="text-[11px] text-ink-muted">Брак при срезке</div>
+            <div className="text-xs text-ink-muted">Брак при срезке</div>
             <div className="font-display font-extrabold text-[20px] tabular-nums">{num(loss.atHarvest)}</div>
           </div>
           <div>
-            <div className="flex items-center gap-1 text-[11px] text-ink-muted">
+            <div className="flex items-center gap-1 text-xs text-ink-muted">
               Некондиция <Hint>Нераскрывшийся и уценка: продаётся, но дешевле. В потери не входит.</Hint>
             </div>
             <div className="font-display font-extrabold text-[20px] tabular-nums">{num(loss.substandard)}</div>
           </div>
           <div>
-            <div className="flex items-center gap-1 text-[11px] text-ink-muted">
+            <div className="flex items-center gap-1 text-xs text-ink-muted">
               Отход при посадке <Hint>Брак отделения, рассадника и выбраковка — от пришедших черенков за период.</Hint>
             </div>
             <div className="font-display font-extrabold text-[20px] tabular-nums">{fmt1(loss.cullPct)}</div>
-            <div className="text-[11px] text-ink-secondary">{num(loss.culls)} из {num(loss.arrived)}</div>
+            <div className="text-xs text-ink-secondary">{num(loss.culls)} из {num(loss.arrived)}</div>
           </div>
         </div>
         {insight.length > 0 && (
@@ -278,7 +278,7 @@ export function LossView({
               {growReasons.map((r) => (
                 <li key={`${r.stage}-${r.code}`} className="grid grid-cols-[minmax(0,9rem)_1fr_auto] sm:grid-cols-[11rem_1fr_5.5rem_3.5rem] items-center gap-x-3 text-sm">
                   <span className="truncate">
-                    {r.label} <span className="text-[11px] text-ink-muted">{STAGE_LABEL[r.stage]}</span>
+                    {r.label} <span className="text-xs text-ink-muted">{STAGE_LABEL[r.stage]}</span>
                   </span>
                   <Bar value={r.qty} max={maxReason} color="bg-[#d9826b]" />
                   <span className="hidden sm:block text-right tabular-nums">{num(r.qty)}</span>
@@ -301,19 +301,19 @@ export function LossView({
           <div className="flex items-end gap-1.5 h-36">
             {months.map((m) => (
               <div key={m.month} className="flex-1 min-w-0 flex flex-col items-center justify-end h-full gap-1" title={`${m.month}: ${fmt1(m.pct)}, ${num(m.lost)} из ${num(m.harvested)}`}>
-                <span className="text-[10px] tabular-nums text-ink-muted">{m.pct !== null ? Math.round(m.pct) : ""}</span>
+                <span className="text-xs tabular-nums text-ink-muted">{m.pct !== null ? Math.round(m.pct) : ""}</span>
                 <span className="w-full rounded-t bg-[#d9826b]/80" style={{ height: `${m.pct !== null ? Math.max(2, (m.pct * 100) / maxMonth) : 0}%` }} />
               </div>
             ))}
           </div>
           <div className="flex gap-1.5">
             {months.map((m) => (
-              <span key={m.month} className="flex-1 min-w-0 text-center text-[10px] text-ink-muted truncate">
+              <span key={m.month} className="flex-1 min-w-0 text-center text-xs text-ink-muted truncate">
                 {MONTHS_SHORT[Number(m.month.slice(5, 7)) - 1]}
               </span>
             ))}
           </div>
-          <div className="text-[11px] text-ink-muted">Потери, % — по месяцам за год.</div>
+          <div className="text-xs text-ink-muted">Потери, % — по месяцам за год.</div>
         </section>
       </div>
 

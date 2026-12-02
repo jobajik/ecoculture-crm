@@ -137,7 +137,7 @@ export default function FinanceBreakdown({
                         data-label="Собрано"
                         className={clsx(
                           "px-3 py-2.5 text-right tabular-nums",
-                          r.collectedPercent !== null && r.collectedPercent < 50 && "text-[#8a5a00]"
+                          r.collectedPercent !== null && r.collectedPercent < 50 && "text-status-warning-ink"
                         )}
                       >
                         {r.collectedPercent !== null ? `${Math.round(r.collectedPercent)} %` : ""}

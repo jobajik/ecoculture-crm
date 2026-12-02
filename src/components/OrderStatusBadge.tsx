@@ -3,9 +3,9 @@ import clsx from "clsx";
 
 const STYLES: Record<string, string> = {
   new: "bg-series-1/10 text-series-1",
-  in_progress: "bg-status-warning/15 text-[#8a5a00]",
+  in_progress: "bg-status-warning/15 text-status-warning-ink",
   ready: "bg-series-3/10 text-series-3",
-  shipped: "bg-status-good/10 text-status-good",
+  shipped: "bg-status-good/10 text-status-good-ink",
   cancelled: "bg-ink-muted/10 text-ink-muted",
 };
 

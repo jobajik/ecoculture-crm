@@ -82,7 +82,7 @@ export default async function BroadcastsPage() {
       <div
         className={clsx(
           "rounded-xl px-4 py-3 text-sm mb-5",
-          channel.ok ? "bg-status-good/10 text-status-good" : "bg-status-warning/10 text-[#8a5a00]"
+          channel.ok ? "bg-status-good/10 text-status-good-ink" : "bg-status-warning/10 text-status-warning-ink"
         )}
       >
         {channel.text}

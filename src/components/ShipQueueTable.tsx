@@ -63,7 +63,7 @@ export default function ShipQueueTable({
                   <div className="font-medium truncate max-w-[220px]" title={o.clientName}>
                     {o.clientName || "—"}
                   </div>
-                  <div className="text-[11px] text-ink-muted font-mono font-normal">№ {orderCode(o.orderId)}</div>
+                  <div className="text-xs text-ink-muted font-mono font-normal">№ {orderCode(o.orderId)}</div>
                   {showPhone && o.clientPhone && (
                     <a href={`tel:${o.clientPhone}`} className="block text-xs text-ink-secondary font-normal whitespace-nowrap">
                       {o.clientPhone}
@@ -82,7 +82,7 @@ export default function ShipQueueTable({
                 <td className="px-4 py-3" data-label="Этап">
                   <OrderStageBadge stage={stageOf(o)} compact />
                   {creditNote(o) && (
-                    <div className="text-xs text-[#8a5a00] mt-1 whitespace-nowrap">{creditNote(o)}</div>
+                    <div className="text-xs text-status-warning-ink mt-1 whitespace-nowrap">{creditNote(o)}</div>
                   )}
                 </td>
                 <td className="px-4 py-3 text-right">{action(o)}</td>

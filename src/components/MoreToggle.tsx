@@ -41,7 +41,7 @@ export default function MoreToggle({
         className
       )}
     >
-      <span aria-hidden className="text-[10px]">
+      <span aria-hidden className="text-xs">
         {expanded ? "▲" : "▼"}
       </span>
       {expanded ? "Свернуть" : `Показать ещё ${hidden} ${what}`}

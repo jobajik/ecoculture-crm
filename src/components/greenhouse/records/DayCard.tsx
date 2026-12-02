@@ -51,7 +51,7 @@ export default function DayCard({ day, farm, today, canEdit, open, issues, maxHa
       <summary className="list-none cursor-pointer flex items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
         <div className="w-24 flex-none">
           <div className="font-display font-bold text-[15px] leading-tight">{label}</div>
-          <div className={clsx("text-xs", wd === "вс" ? "text-[#a12b2b]" : "text-ink-muted")}>
+          <div className={clsx("text-xs", wd === "вс" ? "text-status-critical-ink" : "text-ink-muted")}>
             {day.date === today ? "сегодня" : wd}
           </div>
         </div>
@@ -79,7 +79,7 @@ export default function DayCard({ day, farm, today, canEdit, open, issues, maxHa
               Выработка <b className="tabular-nums">{day.workPeople}</b> чел.
             </Chip>
           )}
-          {issues.length > 0 && <span className="inline-flex items-center rounded-md bg-[#fdf1e3] text-[#8a5a00] px-2.5 py-0.5 text-xs">⚠ {issues.length}</span>}
+          {issues.length > 0 && <span className="inline-flex items-center rounded-md bg-[#fdf1e3] text-status-warning-ink px-2.5 py-0.5 text-xs">⚠ {issues.length}</span>}
         </div>
         {maxHarvest > 0 && (
           <span className="hidden md:block w-28 h-1.5 rounded-full bg-surface-sunk overflow-hidden flex-none" title="срезка дня к самому большому дню периода">
@@ -93,7 +93,7 @@ export default function DayCard({ day, farm, today, canEdit, open, issues, maxHa
         {issues.length > 0 && (
           <ul className="space-y-1">
             {issues.map((x, i) => (
-              <li key={i} className="text-xs text-[#8a5a00]">
+              <li key={i} className="text-xs text-status-warning-ink">
                 ⚠ {x.text}
               </li>
             ))}
@@ -130,7 +130,7 @@ export default function DayCard({ day, farm, today, canEdit, open, issues, maxHa
                         blockName(r.block)
                       )}
                       <span className="text-ink-muted"> · {r.variety}</span>
-                      <span className="text-[11px] text-ink-muted ml-1">ц.{r.cycle}</span>
+                      <span className="text-xs text-ink-muted ml-1">ц.{r.cycle}</span>
                     </td>
                     {day.grades.map((g) => (
                       <td key={g} className="py-1.5 px-2 text-right tabular-nums">
@@ -147,7 +147,7 @@ export default function DayCard({ day, farm, today, canEdit, open, issues, maxHa
                     {day.grades.map((g) => (
                       <td key={g} className="py-1.5 px-2 text-right tabular-nums text-xs">
                         {n0(gradeTotals[g])}
-                        <div className="text-[10px] text-ink-muted">{Math.round((gradeTotals[g] * 100) / day.harvestTotal)}%</div>
+                        <div className="text-xs text-ink-muted">{Math.round((gradeTotals[g] * 100) / day.harvestTotal)}%</div>
                       </td>
                     ))}
                     <td className="py-1.5 px-2 text-right tabular-nums font-semibold text-ink-primary">{n0(day.harvestTotal)}</td>
@@ -213,7 +213,7 @@ export default function DayCard({ day, farm, today, canEdit, open, issues, maxHa
               {day.cuttings.map((r, i) => (
                 <li key={i} className="py-1.5 flex items-baseline gap-2">
                   <span className="whitespace-nowrap">
-                    {blockName(r.block)} <span className="text-[11px] text-ink-muted">ц.{r.cycle}</span>
+                    {blockName(r.block)} <span className="text-xs text-ink-muted">ц.{r.cycle}</span>
                   </span>
                   <span className="text-ink-secondary truncate min-w-0">
                     {r.variety} · {r.label}
@@ -244,7 +244,7 @@ export default function DayCard({ day, farm, today, canEdit, open, issues, maxHa
                       <li key={i} className="py-1.5 flex items-baseline gap-2">
                         <span className="truncate min-w-0">
                           {r.name}
-                          {!r.hasCard && <span className="ml-1 text-[11px] text-[#8a5a00]">без карточки</span>}
+                          {!r.hasCard && <span className="ml-1 text-xs text-status-warning-ink">без карточки</span>}
                         </span>
                         <span className="text-xs text-ink-muted whitespace-nowrap">
                           {r.typeLabel}

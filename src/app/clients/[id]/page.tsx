@@ -432,14 +432,14 @@ export default async function ClientDetailPage({
               {kaspiNumbers.length > 0 && (
                 <div className="card !p-0">
                   <div className="flex items-center gap-3 px-4 py-3.5 border-b border-line-hairline">
-                    <span className="rounded-md bg-kaspi-soft text-kaspi text-[11px] font-bold px-2 py-0.5">Kaspi</span>
+                    <span className="rounded-md bg-kaspi-soft text-kaspi text-xs font-bold px-2 py-0.5">Kaspi</span>
                     <h2 className="text-[14px] leading-5 font-semibold">Номера для счёта</h2>
                   </div>
                   {kaspiNumbers.map((n, i) => (
                     <div key={n} className="flex items-center gap-3 px-4 py-2.5 border-b border-line-hairline last:border-0 text-sm">
                       <span className="text-ink-muted w-7">№{i + 1}</span>
                       <b>{n}</b>
-                      {i === 0 && <span className="ml-auto text-[11px] rounded-md bg-surface-sunk px-2 py-0.5 text-ink-secondary">основной</span>}
+                      {i === 0 && <span className="ml-auto text-xs rounded-md bg-surface-sunk px-2 py-0.5 text-ink-secondary">основной</span>}
                     </div>
                   ))}
                 </div>

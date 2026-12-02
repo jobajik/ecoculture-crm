@@ -85,7 +85,7 @@ export default function BotSettingsForm({ initial, dailyLimit, todayNote }: { in
       </label>
 
       {error && <p className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</p>}
-      {note && <p className="text-sm text-status-good">{note}</p>}
+      {note && <p className="text-sm text-status-good-ink">{note}</p>}
       <button type="button" className="btn-primary" onClick={save} disabled={pending}>
         {pending ? "Сохраняю…" : "Сохранить"}
       </button>

@@ -261,7 +261,7 @@ export default function OrdersTable({
           <b className="font-semibold text-ink-primary">{rfTotals.stems.toLocaleString("ru-RU")}</b> · на{" "}
           <b className="font-semibold text-ink-primary">{formatRub(rfTotals.rub)}</b> · поступило{" "}
           <b className="font-semibold text-ink-primary">{moneyExact(rfTotals.income)}</b>
-          {rfTotals.noPrices > 0 && <span className="text-status-serious"> · без цен в рублях: {rfTotals.noPrices}</span>}
+          {rfTotals.noPrices > 0 && <span className="text-status-serious-ink"> · без цен в рублях: {rfTotals.noPrices}</span>}
           <span className="text-ink-muted"> · без отменённых</span>
         </p>
       )}

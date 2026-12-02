@@ -26,8 +26,8 @@ const LANE_TONE: Record<StatusLane, { dot: string; text: string }> = {
   kaspi_problem: { dot: "bg-status-critical", text: "text-status-critical" },
   no_invoice: { dot: "bg-ink-muted", text: "text-ink-secondary" },
   kaspi_pending: { dot: "bg-accent", text: "text-accent" },
-  invoiced: { dot: "bg-status-warning", text: "text-[#8a5a00]" },
-  partial: { dot: "bg-[#8a5a00]", text: "text-[#8a5a00]" },
+  invoiced: { dot: "bg-status-warning", text: "text-status-warning-ink" },
+  partial: { dot: "bg-[#8a5a00]", text: "text-status-warning-ink" },
 };
 
 /**
@@ -202,7 +202,7 @@ export default function PaymentStatusView({
             <header className="px-4 py-3 border-b border-line-hairline flex items-baseline gap-3">
               <span className="w-2 h-2 rounded-full self-center bg-status-good" />
               <h2 className="text-sm font-semibold">Пришло сегодня</h2>
-              <span className="ml-auto text-sm tabular-nums font-semibold text-status-good">
+              <span className="ml-auto text-sm tabular-nums font-semibold text-status-good-ink">
                 {money(board.paidToday.amount)}
               </span>
             </header>
@@ -215,7 +215,7 @@ export default function PaymentStatusView({
                     <li key={`${p.orderId}-${i}`} className="px-4 py-2.5 text-sm">
                       <div className="flex items-baseline gap-2 min-w-0">
                         <span className="font-medium min-w-0 truncate">{p.clientName || "(без названия)"}</span>
-                        <span className="ml-auto tabular-nums font-medium text-status-good flex-none">{money(p.amount)}</span>
+                        <span className="ml-auto tabular-nums font-medium text-status-good-ink flex-none">{money(p.amount)}</span>
                       </div>
                       <div className="flex flex-wrap items-baseline gap-x-2 text-xs text-ink-muted">
                         <Link href={`/orders/${p.orderId}`} className="font-mono hover:text-accent">
@@ -292,7 +292,7 @@ function Tile({
       : tone === "critical"
         ? "text-status-critical"
         : tone === "good"
-          ? "text-status-good"
+          ? "text-status-good-ink"
           : tone === "muted"
             ? "text-ink-muted"
             : "text-ink-primary";
@@ -390,7 +390,7 @@ function StatusItem({
         <div className="text-xs text-ink-muted truncate sm:w-32 flex-none">{r.row.managerName}</div>
         <div className="text-right flex-none sm:w-28 ml-auto sm:ml-0">
           <div className="tabular-nums font-semibold">{money(r.row.debt)}</div>
-          <div className={clsx("text-[11px] tabular-nums", late ? "text-status-critical" : "text-ink-muted")}>
+          <div className={clsx("text-xs tabular-nums", late ? "text-status-critical" : "text-ink-muted")}>
             {r.days} дн.
           </div>
         </div>

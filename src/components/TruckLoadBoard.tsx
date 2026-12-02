@@ -108,7 +108,7 @@ export default function TruckLoadBoard({
 
   return (
     <div className="space-y-6">
-      {flash && <div className="text-sm text-[#12733a] bg-status-good/10 rounded-lg px-3 py-2">{flash}</div>}
+      {flash && <div className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">{flash}</div>}
 
       {groups.length === 0 && !adhoc && (
         <p className="card text-sm text-ink-secondary">Заказов на фуру от городов сейчас нет. Отгрузить в город без заказа можно ниже.</p>
@@ -146,7 +146,7 @@ export default function TruckLoadBoard({
         </section>
       )}
       {adhoc && adhocExisting && (
-        <p className="text-sm text-[#8a5a00] bg-status-warning/15 rounded-lg px-3 py-2">
+        <p className="text-sm text-status-warning-ink bg-status-warning/15 rounded-lg px-3 py-2">
           На этот день в {adhocCity} уже есть заказ — добавьте свою позицию в его карточке выше («+ Добавить позицию»).
         </p>
       )}
@@ -327,7 +327,7 @@ function Card({
                   <span className="sm:hidden text-xs text-ink-muted">Просили: </span>
                   {nf(r.left)}
                 </div>
-                <div className={clsx("sm:text-right tabular-nums", have === 0 && "text-status-critical", have > 0 && have < r.left && "text-[#8a5a00]")}>
+                <div className={clsx("sm:text-right tabular-nums", have === 0 && "text-status-critical", have > 0 && have < r.left && "text-status-warning-ink")}>
                   <span className="sm:hidden text-xs text-ink-muted">На складе: </span>
                   {have > 0 ? nf(have) : "нет"}
                 </div>
@@ -365,7 +365,7 @@ function Card({
                       </select>
                     </label>
                   ) : (
-                    <span className="text-xs text-[#12733a]">всё, что просили</span>
+                    <span className="text-xs text-status-good-ink">всё, что просили</span>
                   )}
                 </div>
                 {(over || more) && (
@@ -490,7 +490,7 @@ function Card({
           </span>
           {extraTotal > 0 && <span className="text-ink-secondary">из них от склада: {nf(extraTotal)}</span>}
           {missing > 0 && <span className="text-status-critical">не будет: {nf(missing)} шт.</span>}
-          {later > 0 && <span className="text-[#8a5a00]">догружу позже: {nf(later)} шт.</span>}
+          {later > 0 && <span className="text-status-warning-ink">догружу позже: {nf(later)} шт.</span>}
         </div>
 
         {error && <div className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</div>}

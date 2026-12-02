@@ -64,7 +64,7 @@ export default function BotSalesPhonesForm({ initial }: { initial: string }) {
         </button>
       </div>
       {pending && <p className="text-sm text-ink-muted">Секунду…</p>}
-      {msg?.text && <p className={`text-sm ${msg.ok ? "text-status-good" : "text-status-critical"}`}>{msg.text}</p>}
+      {msg?.text && <p className={`text-sm ${msg.ok ? "text-status-good-ink" : "text-status-critical"}`}>{msg.text}</p>}
     </div>
   );
 }

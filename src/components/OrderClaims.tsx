@@ -133,10 +133,10 @@ export default function OrderClaims({
                   className={clsx(
                     "text-xs px-2 py-0.5 rounded-md",
                     c.status === CLAIM_STATUSES.ACCEPTED
-                      ? "bg-status-good/15 text-status-good"
+                      ? "bg-status-good/15 text-status-good-ink"
                       : c.status === CLAIM_STATUSES.REJECTED
                         ? "bg-surface-plane text-ink-secondary"
-                        : "bg-[#8a5a00]/15 text-[#8a5a00]"
+                        : "bg-[#8a5a00]/15 text-status-warning-ink"
                   )}
                 >
                   {CLAIM_STATUS_LABELS[c.status] ?? c.status}

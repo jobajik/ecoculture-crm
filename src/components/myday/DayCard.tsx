@@ -69,8 +69,8 @@ export function DayGroup({ children, tone = "muted" }: { children: ReactNode; to
   return (
     <div
       className={clsx(
-        "px-4 sm:px-5 py-2 bg-surface-plane border-t border-line-hairline first:border-t-0 text-[11px] font-bold uppercase tracking-[0.08em]",
-        tone === "bad" ? "text-status-critical" : tone === "warn" ? "text-[#8a5a00]" : "text-ink-muted"
+        "px-4 sm:px-5 py-2 bg-surface-plane border-t border-line-hairline first:border-t-0 text-xs font-bold uppercase tracking-[0.08em]",
+        tone === "bad" ? "text-status-critical" : tone === "warn" ? "text-status-warning-ink" : "text-ink-muted"
       )}
     >
       {children}

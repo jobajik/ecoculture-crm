@@ -163,13 +163,13 @@ export default function DebtReminderList({ rows, canSend }: { rows: ReminderRow[
                     ))}
                   </ul>
                   {r.kaspi && <div className="text-xs text-kaspi mt-1">{r.kaspi}</div>}
-                  {r.problem && <div className="text-xs text-[#8a5a00] mt-1">{r.problem}</div>}
+                  {r.problem && <div className="text-xs text-status-warning-ink mt-1">{r.problem}</div>}
                   {st && (
                     <div
                       className={
                         "text-xs mt-1 " +
                         (st.status === "sent"
-                          ? "text-status-good"
+                          ? "text-status-good-ink"
                           : st.status === "error"
                             ? "text-status-critical"
                             : "text-ink-muted")

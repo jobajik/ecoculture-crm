@@ -252,7 +252,7 @@ export default function KaspiInvoiceBlock({
               {latest && isPaidKaspiStatus(latest.status) ? (
                 <Tracker inv={latest} busy={busy} />
               ) : (
-                <p className="text-sm text-status-good">Оплачено.</p>
+                <p className="text-sm text-status-good-ink">Оплачено.</p>
               )}
             </div>
           );
@@ -309,7 +309,7 @@ export default function KaspiInvoiceBlock({
               </p>
             )}
             {failed && (
-              <p className="text-xs rounded-lg bg-status-warning/10 text-[#8a5a00] px-3 py-2">
+              <p className="text-xs rounded-lg bg-status-warning/10 text-status-warning-ink px-3 py-2">
                 Прошлый счёт: {kaspiStatusLabel(failed.status)}
                 {failed.status === "error" && ` — ${kaspiErrorText(failed.errorCode, failed.errorMessage)}`}. Выставите
                 новый.
@@ -329,7 +329,7 @@ export default function KaspiInvoiceBlock({
                       onClick={() => set({ choice: o.phone })}
                     >
                       <span className="tabular-nums">{prettyKaspiPhone(o.phone)}</span>
-                      <span className="text-[11px] opacity-70">{busyPhone ? "счёт уже там" : o.label}</span>
+                      <span className="text-xs opacity-70">{busyPhone ? "счёт уже там" : o.label}</span>
                     </Chip>
                   );
                 })}
@@ -395,7 +395,7 @@ export default function KaspiInvoiceBlock({
       {data.invoices.length > 0 && <History invoices={data.invoices} farms={data.farms} />}
 
       {error && <p className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</p>}
-      {note && <p className="text-sm text-status-good">{note}</p>}
+      {note && <p className="text-sm text-status-good-ink">{note}</p>}
     </section>
   );
 }
@@ -470,7 +470,7 @@ function Tracker({
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
         <span className="text-base font-semibold tabular-nums">{money(inv.amount)}</span>
         <span className="text-sm text-ink-secondary tabular-nums">на {prettyKaspiPhone(inv.phone)}</span>
-        {inv.sandbox && <span className="text-xs text-[#8a5a00]">тест</span>}
+        {inv.sandbox && <span className="text-xs text-status-warning-ink">тест</span>}
         <span className="text-xs text-ink-muted ml-auto">
           №{inv.invoiceId} · {formatMoment(inv.createdAt)}
         </span>
@@ -490,7 +490,7 @@ function Tracker({
                   current && "animate-pulse"
                 )}
               />
-              <div className={clsx("text-[11px]", done ? "text-ink-primary font-medium" : "text-ink-muted")}>
+              <div className={clsx("text-xs", done ? "text-ink-primary font-medium" : "text-ink-muted")}>
                 {label}
               </div>
             </li>
@@ -499,7 +499,7 @@ function Tracker({
       </ol>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <span className={clsx("text-sm", paid ? "text-status-good font-medium" : "text-ink-secondary")}>{text}</span>
+        <span className={clsx("text-sm", paid ? "text-status-good-ink font-medium" : "text-ink-secondary")}>{text}</span>
         {onRefresh && (
           <span className="ml-auto flex gap-4 text-sm">
             <button
@@ -540,11 +540,11 @@ function History({ invoices, farms }: { invoices: KaspiInvoice[]; farms: KaspiPa
               className={clsx(
                 "text-xs rounded-md px-2 py-0.5",
                 isPaidKaspiStatus(i.status)
-                  ? "bg-status-good/15 text-status-good"
+                  ? "bg-status-good/15 text-status-good-ink"
                   : i.status === "error"
                     ? "bg-status-critical/10 text-status-critical"
                     : isOpenKaspiStatus(i.status)
-                      ? "bg-status-warning/15 text-[#8a5a00]"
+                      ? "bg-status-warning/15 text-status-warning-ink"
                       : "bg-surface-sunk text-ink-muted"
               )}
             >

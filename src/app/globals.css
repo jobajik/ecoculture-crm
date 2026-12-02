@@ -60,6 +60,18 @@ h3 {
   background: theme("colors.accent.soft");
 }
 
+/*
+ * Рамка фокуса — одна на весь сайт (02.12.2026). Раньше аккуратная рамка была только у `.btn` и `.input`, а у
+ * остальных 238 кнопок, ссылок и раскрывающихся блоков — браузерная, своя в каждом браузере. `:where()` не добавляет
+ * веса: любой класс компонента (`focus-visible:outline-none` у `.btn`, свой ring) по-прежнему главнее.
+ */
+@layer base {
+  :where(a, button, summary, select, [role="button"], [role="tab"], [tabindex]):focus-visible {
+    outline: 2px solid theme("colors.accent.DEFAULT");
+    outline-offset: 2px;
+  }
+}
+
 @layer components {
   /* Рабочая поверхность: белая, тонкая граница, без тени. */
   .card {
@@ -98,10 +110,10 @@ h3 {
      сам увеличивает страницу, как только палец попадает в поле, и обратно она
      уже не возвращается. На компьютере оставляем прежний мелкий шрифт. */
   .input {
-    @apply w-full rounded-lg border border-line-strong bg-surface px-3 py-2.5 sm:py-[7px]
+    @apply w-full rounded-lg border border-line-field bg-surface px-3 py-2.5 sm:py-[7px]
       text-base sm:text-[13px] sm:leading-5 text-ink-primary min-h-[44px] sm:min-h-0
       transition-shadow placeholder:text-ink-muted
-      hover:border-ink-muted/60
+      hover:border-ink-secondary
       focus:outline-none focus:border-accent focus:ring-[3px] focus:ring-accent/15
       disabled:bg-surface-plane disabled:text-ink-muted;
   }
@@ -268,7 +280,7 @@ h3 {
     content: attr(data-label);
     float: left;
     margin-right: 0.75rem;
-    color: #8a8e96;
+    color: theme("colors.ink.muted");
     font-size: 0.8125rem;
     text-align: left;
   }

@@ -130,9 +130,9 @@ export default function BatchReceiveForm({
 
       {error && <div className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</div>}
       {success && (
-        <div className="text-sm text-status-good bg-status-good/10 rounded-lg px-3 py-2">
+        <div className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">
           Партия принята на склад
-          <span className="block text-[11px] text-ink-muted font-mono mt-0.5">{success}</span>
+          <span className="block text-xs text-ink-muted font-mono mt-0.5">{success}</span>
         </div>
       )}
 

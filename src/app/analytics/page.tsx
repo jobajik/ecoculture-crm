@@ -40,7 +40,7 @@ export default async function AnalyticsPage() {
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2 items-start">
         {all.headline.length > 0 && (
           <div>
-            <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted mb-2">Коротко</div>
+            <div className="text-xs font-semibold uppercase tracking-wide text-ink-muted mb-2">Коротко</div>
             <ul className="space-y-2 text-sm text-ink-secondary">
               {all.headline.map((line, i) => (
                 <li key={i} className="flex gap-2">
@@ -53,7 +53,7 @@ export default async function AnalyticsPage() {
         )}
         {all.attention.length > 0 && (
           <div>
-            <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted mb-2">На что смотреть</div>
+            <div className="text-xs font-semibold uppercase tracking-wide text-ink-muted mb-2">На что смотреть</div>
             <div className="grid gap-2">
               {all.attention.map((a, i) => (
                 <div

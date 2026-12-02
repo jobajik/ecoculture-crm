@@ -156,7 +156,7 @@ export default function InvoiceCell({
               type="button"
               onClick={() => canEdit && setEditingNote(true)}
               className={clsx(
-                "text-left text-[#8a5a00]",
+                "text-left text-status-warning-ink",
                 canEdit && "hover:underline"
               )}
               title={canEdit ? "Изменить заметку" : undefined}

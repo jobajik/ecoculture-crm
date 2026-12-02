@@ -60,7 +60,7 @@ export default function KaspiReconnect({ farm }: { farm: string }) {
     });
 
   if (step === "done") {
-    return <p className="text-sm font-medium text-status-good">Кассир подключён — счета в Kaspi снова уходят.</p>;
+    return <p className="text-sm font-medium text-status-good-ink">Кассир подключён — счета в Kaspi снова уходят.</p>;
   }
 
   return (

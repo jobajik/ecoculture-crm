@@ -63,7 +63,7 @@ export default function WorkAnalytics({
     const d = deltaPercent(now, before);
     if (d === null) return null;
     return (
-      <span className={clsx("tabular-nums", d > 0 ? "text-status-good" : d < 0 ? "text-status-critical" : "text-ink-muted")}>
+      <span className={clsx("tabular-nums", d > 0 ? "text-status-good-ink" : d < 0 ? "text-status-critical" : "text-ink-muted")}>
         {d > 0 ? "+" : ""}
         {decimal(d, 1)} % к прошлому периоду
       </span>
@@ -137,7 +137,7 @@ export default function WorkAnalytics({
               <div className="text-xs text-ink-secondary mt-2">
                 {main ? `${main.label.toLowerCase()} · ${main.people} чел. · ${main.days} дн.` : "записей нет"}
                 {d !== null && (
-                  <span className={clsx("ml-1 font-semibold", d > 0 ? "text-status-good" : d < 0 ? "text-status-critical" : "text-ink-muted")}>
+                  <span className={clsx("ml-1 font-semibold", d > 0 ? "text-status-good-ink" : d < 0 ? "text-status-critical" : "text-ink-muted")}>
                     {d > 0 ? "+" : ""}
                     {decimal(d, 0)} %
                   </span>
@@ -226,7 +226,7 @@ export default function WorkAnalytics({
                     <td data-label="Прошлый период" className="px-4 py-2 text-right tabular-nums text-ink-secondary">
                       {was ? `${big(wasV)} ${t.basis === "qty" ? t.unit : "ч"}` : "—"}{" "}
                       {was && deltaPercent(nowV, wasV) !== null && (
-                        <span className={clsx("text-xs", nowV >= wasV ? "text-status-good" : "text-status-critical")}>
+                        <span className={clsx("text-xs", nowV >= wasV ? "text-status-good-ink" : "text-status-critical")}>
                           ({nowV >= wasV ? "+" : ""}
                           {decimal(deltaPercent(nowV, wasV)!, 0)} %)
                         </span>
@@ -280,7 +280,7 @@ export default function WorkAnalytics({
                           </Link>
                         ) : (
                           <>
-                            {x.name} <span className="text-xs text-[#8a5a00]">без карточки</span>
+                            {x.name} <span className="text-xs text-status-warning-ink">без карточки</span>
                           </>
                         )}
                       </div>

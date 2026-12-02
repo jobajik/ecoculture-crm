@@ -198,7 +198,7 @@ function Checklist({ ov }: { ov: PlanOverview }) {
             aria-hidden
             className={clsx(
               "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
-              c.done ? "bg-status-good/15 text-status-good" : "bg-status-warning/20 text-[#8a5a00]"
+              c.done ? "bg-status-good/15 text-status-good-ink" : "bg-status-warning/20 text-status-warning-ink"
             )}
           >
             {c.done ? "✓" : "!"}
@@ -325,7 +325,7 @@ function SalesCard({ ov, href }: { ov: PlanOverview; href: string }) {
             </>
           )}
           {s.noPlan.length > 0 && (
-            <p className="text-xs text-[#8a5a00]">Продают без плана: {s.noPlan.join(", ")}</p>
+            <p className="text-xs text-status-warning-ink">Продают без плана: {s.noPlan.join(", ")}</p>
           )}
         </div>
       )}
@@ -381,7 +381,7 @@ function ShipmentsCard({ ov, href }: { ov: PlanOverview; href: string }) {
             </>
           )}
           {s.unplanned.length > 0 && (
-            <p className="text-xs text-[#8a5a00]">
+            <p className="text-xs text-status-warning-ink">
               Везут без плана: {s.unplanned.map((u) => `${u.direction} ${nf(u.ordered)}`).join(", ")}
             </p>
           )}
@@ -406,7 +406,7 @@ function HarvestCard({ ov, href }: { ov: PlanOverview; href: string }) {
                 <span
                   className={clsx(
                     "text-xs tabular-nums",
-                    f.forecast <= 0 ? "text-ink-muted" : f.diff < 0 ? "text-status-critical" : f.diff > 0 ? "text-[#8a5a00]" : "text-status-good"
+                    f.forecast <= 0 ? "text-ink-muted" : f.diff < 0 ? "text-status-critical" : f.diff > 0 ? "text-status-warning-ink" : "text-status-good-ink"
                   )}
                 >
                   {f.forecast <= 0
@@ -429,7 +429,7 @@ function HarvestCard({ ov, href }: { ov: PlanOverview; href: string }) {
                     key={w.code}
                     title={`Неделя ${w.index} (${w.label}): срезка ${nf(w.forecast)}, план ${nf(w.planned)}`}
                     className={clsx(
-                      "flex-1 rounded-md py-1 text-center text-[11px] tabular-nums",
+                      "flex-1 rounded-md py-1 text-center text-xs tabular-nums",
                       w.forecast <= 0 && w.planned <= 0
                         ? "bg-surface-sunk text-ink-muted"
                         : f.forecast <= 0
@@ -437,8 +437,8 @@ function HarvestCard({ ov, href }: { ov: PlanOverview; href: string }) {
                           : w.diff < 0
                             ? "bg-status-critical/10 text-status-critical"
                             : w.diff > 0
-                              ? "bg-status-warning/15 text-[#8a5a00]"
-                              : "bg-status-good/10 text-status-good"
+                              ? "bg-status-warning/15 text-status-warning-ink"
+                              : "bg-status-good/10 text-status-good-ink"
                     )}
                   >
                     {w.forecast <= 0 && w.planned <= 0 ? `н${w.index}` : f.forecast <= 0 ? `н${w.index}` : w.diff === 0 ? "0" : `${w.diff > 0 ? "+" : "−"}${compact(Math.abs(w.diff))}`}
@@ -496,7 +496,7 @@ function FlowerMatrix({ ov }: { ov: PlanOverview }) {
                 <td className="px-4 py-3 tabular-nums" data-label="Срезка">
                   {hv.forecast > 0 ? nf(hv.forecast) : "—"} / {hv.planned > 0 ? nf(hv.planned) : "—"}
                   {hv.forecast > 0 && hv.planned > 0 && (
-                    <span className={clsx("ml-1", hv.diff < 0 ? "text-status-critical" : "text-[#8a5a00]")}>
+                    <span className={clsx("ml-1", hv.diff < 0 ? "text-status-critical" : "text-status-warning-ink")}>
                       {hv.diff < 0 ? `−${nf(-hv.diff)}` : hv.diff > 0 ? `+${nf(hv.diff)}` : ""}
                     </span>
                   )}

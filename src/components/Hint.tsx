@@ -23,7 +23,7 @@ export default function Hint({ children, label = "Пояснение" }: { child
         aria-label={label}
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex items-center justify-center w-5 h-5 ml-1 align-middle rounded-full border border-line-hairline text-[11px] font-medium text-ink-muted hover:text-ink-primary hover:border-ink-muted"
+        className="inline-flex items-center justify-center w-5 h-5 ml-1 align-middle rounded-full border border-line-hairline text-xs font-medium text-ink-muted hover:text-ink-primary hover:border-ink-muted"
       >
         ?
       </button>

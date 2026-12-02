@@ -103,7 +103,7 @@ export default function PriceBoard({
         <div className="text-sm text-status-critical bg-status-critical/10 rounded-lg px-3 py-2">{error}</div>
       )}
       {saved && changed.length === 0 && (
-        <div className="text-sm text-status-good bg-status-good/10 rounded-lg px-3 py-2">{saved}</div>
+        <div className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">{saved}</div>
       )}
 
       {/* Цветки — вкладками одной карточки, а не тремя карточками друг под другом. Неактивные остаются

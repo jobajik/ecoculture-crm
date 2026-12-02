@@ -136,7 +136,7 @@ export default async function HabitsPage({ searchParams }: { searchParams?: { ma
       <div className="tabular-nums text-ink-secondary">{r.sentAt ? formatMoment(r.sentAt) : "—"}</div>
       <div className="tabular-nums">
         {r.orderId ? (
-          <Link href={`/orders/${r.orderId}`} className="text-status-good font-semibold hover:underline">
+          <Link href={`/orders/${r.orderId}`} className="text-status-good-ink font-semibold hover:underline">
             {money(r.orderAmount)}
           </Link>
         ) : (

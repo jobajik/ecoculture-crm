@@ -56,7 +56,7 @@ export default function OrderWaybills({
     }
   }
 
-  const tone = (status: string) => (status === "sent" ? "text-status-good" : status === "failed" ? "text-status-critical" : "text-ink-secondary");
+  const tone = (status: string) => (status === "sent" ? "text-status-good-ink" : status === "failed" ? "text-status-critical" : "text-ink-secondary");
 
   return (
     <div className="space-y-3 text-sm">
@@ -117,7 +117,7 @@ export default function OrderWaybills({
 
       {waybills.length === 0 && pendingStems === 0 && <p className="text-ink-muted">Накладная уходит клиенту в WhatsApp после отгрузки.</p>}
 
-      {msg && <p className={msg.ok ? "text-status-good" : "text-status-critical"}>{msg.text}</p>}
+      {msg && <p className={msg.ok ? "text-status-good-ink" : "text-status-critical"}>{msg.text}</p>}
     </div>
   );
 }

@@ -147,7 +147,7 @@ export default function LeadImportForm({ managers }: { managers: { email: string
           {error && <p className="text-sm text-status-critical">{error}</p>}
           {done && (
             <div className="text-sm space-y-1">
-              <p className="text-status-good font-medium">
+              <p className="text-status-good-ink font-medium">
                 Загружено: {done.created}
                 {done.skipped > 0 && <span className="text-ink-secondary font-normal"> · пропущено {done.skipped} (уже были или без телефона)</span>}
               </p>
@@ -294,7 +294,7 @@ export default function LeadImportForm({ managers }: { managers: { email: string
                           </td>
                           <td
                             data-label="Итог"
-                            className={clsx("px-3 py-1.5", r.skip || off ? "text-ink-muted" : "text-status-good")}
+                            className={clsx("px-3 py-1.5", r.skip || off ? "text-ink-muted" : "text-status-good-ink")}
                           >
                             {r.skip || (off ? "группу не грузим" : "новый")}
                           </td>

@@ -116,7 +116,7 @@ export default function BaseMoves({ mode, rows, takers }: { mode: "moves" | "ass
             </button>
           </>
         )}
-        {msg && <span className={msg.ok ? "text-sm text-status-good" : "text-sm text-status-critical"}>{msg.text}</span>}
+        {msg && <span className={msg.ok ? "text-sm text-status-good-ink" : "text-sm text-status-critical"}>{msg.text}</span>}
       </div>
       <ul className="divide-y divide-line-hairline/70">
         {rows.slice(0, shown).map((r) => (

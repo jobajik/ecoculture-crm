@@ -242,12 +242,12 @@ export default async function GreenhouseReportPage({ searchParams }: { searchPar
 function Fig({ label, value, delta, sub }: { label: string; value: string; delta?: React.ReactNode; sub?: string }) {
   return (
     <div className="min-w-0">
-      <div className="text-[11px] text-ink-muted">{label}</div>
+      <div className="text-xs text-ink-muted">{label}</div>
       <div className="flex items-baseline gap-2 flex-wrap">
         <span className="font-display font-extrabold text-[22px] tabular-nums">{value}</span>
         {delta}
       </div>
-      {sub && <div className="text-[11px] text-ink-secondary truncate">{sub}</div>}
+      {sub && <div className="text-xs text-ink-secondary truncate">{sub}</div>}
     </div>
   );
 }
@@ -289,7 +289,7 @@ function ReportTable({ rows, first, withPlan }: { rows: ReportRow[]; first: stri
             {withPlan && (
               <td data-label="План" className="px-4 py-1.5 text-right tabular-nums">
                 {r.plan ? (
-                  <span className={clsx((r.planPct ?? 0) < 90 && "text-[#a12b2b]")}>
+                  <span className={clsx((r.planPct ?? 0) < 90 && "text-status-critical-ink")}>
                     {r.planPct} % <span className="text-ink-muted text-xs">из {num(r.plan)}</span>
                   </span>
                 ) : (

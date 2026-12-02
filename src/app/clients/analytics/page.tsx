@@ -83,7 +83,7 @@ export default async function ClientAnalyticsPage({ searchParams }: { searchPara
           hint={
             <>
               {vs(c.revenue, p.revenue)}
-              {paidPct !== null && <span className={paidPct < 50 ? "text-[#8a5a00] font-semibold" : ""}>{hasPrev ? " · " : ""}получено {paidPct} %</span>}
+              {paidPct !== null && <span className={paidPct < 50 ? "text-status-warning-ink font-semibold" : ""}>{hasPrev ? " · " : ""}получено {paidPct} %</span>}
             </>
           }
         />
@@ -303,7 +303,7 @@ function QuietRow({ l }: { l: ClientLine }) {
         </span>
       </div>
       <div className="text-right shrink-0">
-        <div className={`tabular-nums ${isLongSilent(l.daysSinceLast) ? "text-status-critical" : "text-[#8a5a00]"}`}>
+        <div className={`tabular-nums ${isLongSilent(l.daysSinceLast) ? "text-status-critical" : "text-status-warning-ink"}`}>
           {l.daysSinceLast} дн.
         </div>
         <div className="text-xs text-ink-muted tabular-nums">с {formatDay(l.lastOrderDate)}</div>

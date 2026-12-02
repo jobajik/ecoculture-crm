@@ -33,10 +33,10 @@ export const GRADE_SHORT: Record<string, string> = {
 export const STATUS_TONE: Record<BlockStatus, string> = {
   harvest: "bg-[#e6f4ea] text-[#1f6b3a] border-[#1f6b3a]/20",
   growing: "bg-[#eef5fb] text-[#2a5f96] border-[#2a5f96]/20",
-  cuttings: "bg-[#fdf6e7] text-[#8a5a00] border-[#8a5a00]/20",
+  cuttings: "bg-[#fdf6e7] text-status-warning-ink border-[#8a5a00]/20",
   planned: "bg-surface-sunk text-ink-secondary border-line-hairline",
   done: "bg-surface-sunk text-ink-muted border-line-hairline",
-  noharvest: "bg-[#fbeeee] text-[#a12b2b] border-[#a12b2b]/20",
+  noharvest: "bg-[#fbeeee] text-status-critical-ink border-[#a12b2b]/20",
   empty: "bg-surface-sunk text-ink-muted border-line-hairline",
 };
 

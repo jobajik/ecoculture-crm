@@ -152,9 +152,9 @@ export default function OrderDrawer({
                 <div key={s.label} className="flex items-center gap-2.5 text-[13px]">
                   <span
                     className={clsx(
-                      "w-[22px] h-[22px] rounded-full grid place-items-center text-[11px] font-bold flex-none",
+                      "w-[22px] h-[22px] rounded-full grid place-items-center text-xs font-bold flex-none",
                       state === "done" && "bg-accent text-white",
-                      state === "cur" && "bg-status-warning/15 text-[#8a5a00] ring-2 ring-status-warning",
+                      state === "cur" && "bg-status-warning/15 text-status-warning-ink ring-2 ring-status-warning",
                       state === "todo" && "bg-surface-sunk text-ink-muted"
                     )}
                   >
@@ -170,7 +170,7 @@ export default function OrderDrawer({
         )}
 
         <div className="px-5 py-3 border-b border-line-hairline">
-          <div className="text-[11px] font-bold uppercase tracking-[0.08em] text-ink-muted mb-1">Позиции · {order.items.length}</div>
+          <div className="text-xs font-bold uppercase tracking-[0.08em] text-ink-muted mb-1">Позиции · {order.items.length}</div>
           {order.items.map((i) => (
             <div key={i.itemId} className="flex justify-between gap-3 py-1.5 border-t border-line-hairline first:border-t-0 text-[13px]">
               <span className="min-w-0 truncate">
@@ -189,17 +189,17 @@ export default function OrderDrawer({
 
         <div className="px-5 py-3 border-b border-line-hairline grid grid-cols-3 gap-2">
           <div className="rounded-xl bg-surface-plane px-3 py-2">
-            <div className="text-[11px] text-ink-muted">Сумма</div>
+            <div className="text-xs text-ink-muted">Сумма</div>
             <div className="font-display font-extrabold text-[15px]">
               {hasRubPrices(order) ? formatRub(rubTotal(order.items)) : noInvoice ? "—" : money(order.totalAmount)}
             </div>
           </div>
           <div className="rounded-xl bg-surface-plane px-3 py-2">
-            <div className="text-[11px] text-ink-muted">Оплачено</div>
+            <div className="text-xs text-ink-muted">Оплачено</div>
             <div className="font-display font-extrabold text-[15px]">{pay?.sale ? money(pay.paid) : "—"}</div>
           </div>
           <div className="rounded-xl bg-surface-plane px-3 py-2">
-            <div className="text-[11px] text-ink-muted">Долг</div>
+            <div className="text-xs text-ink-muted">Долг</div>
             <div className={clsx("font-display font-extrabold text-[15px]", pay?.late && "text-status-critical")}>
               {pay?.sale && pay.debt > 0 ? money(pay.debt) : "—"}
             </div>

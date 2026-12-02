@@ -139,7 +139,7 @@ export default function ClientBreakdown({
                       data-label="Получено"
                       className={clsx(
                         "px-3 py-2.5 text-right tabular-nums",
-                        r.paidPercent !== null && r.paidPercent < 50 && "text-[#8a5a00]"
+                        r.paidPercent !== null && r.paidPercent < 50 && "text-status-warning-ink"
                       )}
                     >
                       {r.paidPercent !== null ? `${Math.round(r.paidPercent)} %` : ""}

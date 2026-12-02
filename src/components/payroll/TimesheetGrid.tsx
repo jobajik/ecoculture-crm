@@ -26,7 +26,7 @@ import {
 // 28.10.2026, владелец: «сделай обозначения менее массивными, но заметными» — сплошные тёмные плашки «У» и «П» на
 // весь месяц читались как чёрная полоса. Теперь у всех кодов светлый фон и ЦВЕТНАЯ рамка: заметно по цвету, не по массе.
 const CODE_STYLE: Record<string, string> = {
-  "Б": "bg-[#fff1f1] text-[#a12b2b] ring-1 ring-inset ring-[#e8b4b4]",
+  "Б": "bg-[#fff1f1] text-status-critical-ink ring-1 ring-inset ring-[#e8b4b4]",
   "БС": "bg-[#f4f4f4] text-[#666] ring-1 ring-inset ring-[#d4d4d4]",
   "О": "bg-[#eef5ff] text-[#1f5fa8] ring-1 ring-inset ring-[#b7cff0]",
   "К": "bg-[#f4eefc] text-[#6a3fb0] ring-1 ring-inset ring-[#d2c2ee]",
@@ -326,7 +326,7 @@ export default function TimesheetGrid({
   }
 
   const statusTone =
-    status === "approved" ? "bg-status-good/10 text-status-good" : status === "submitted" ? "bg-[#fff4d6] text-[#8a5a00]" : status === "returned" ? "bg-[#fde8e8] text-[#a12b2b]" : "bg-surface-sunk text-ink-secondary";
+    status === "approved" ? "bg-status-good/10 text-status-good-ink" : status === "submitted" ? "bg-[#fff4d6] text-status-warning-ink" : status === "returned" ? "bg-[#fde8e8] text-status-critical-ink" : "bg-surface-sunk text-ink-secondary";
 
   return (
     <div className="space-y-3">
@@ -347,10 +347,10 @@ export default function TimesheetGrid({
             </div>
           )}
         </div>
-        {status === "returned" && comment && <p className="text-sm rounded-lg bg-[#fde8e8] text-[#a12b2b] px-3 py-2">Бухгалтер вернула табель: {comment}</p>}
+        {status === "returned" && comment && <p className="text-sm rounded-lg bg-[#fde8e8] text-status-critical-ink px-3 py-2">Бухгалтер вернула табель: {comment}</p>}
         {!canEdit && editRefusal && <p className="text-sm text-ink-muted">{editRefusal}</p>}
         {canEdit && missing > 0 && (
-          <div className="flex flex-wrap items-center gap-2 rounded-lg bg-[#fff4d6] px-3 py-2 text-sm text-[#8a5a00]">
+          <div className="flex flex-wrap items-center gap-2 rounded-lg bg-[#fff4d6] px-3 py-2 text-sm text-status-warning-ink">
             <span>
               Пустых рабочих дней до сегодня: <b>{missing}</b>. Если люди работали как обычно —
             </span>
@@ -404,7 +404,7 @@ export default function TimesheetGrid({
       </div>
 
       {error && <p className="text-sm text-status-critical">{error}</p>}
-      {done && <p className="text-sm bg-status-good/10 text-status-good rounded-lg px-3 py-2">{done}</p>}
+      {done && <p className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2">{done}</p>}
 
       {view === "grid" || !canEdit ? (
         <GridView
@@ -534,7 +534,7 @@ function GridView({
                     onClick={(e) => openMenu({ kind: "day", c }, e.currentTarget)}
                     className={clsx("w-[34px] py-1 leading-tight rounded-md", canEdit && "hover:bg-section-payroll/10")}
                   >
-                    <div className={clsx("tabular-nums font-semibold", isToday ? "mx-auto w-6 rounded-full bg-section-payroll text-white" : d.holiday ? "text-[#8a5a00]" : "text-ink-secondary")}>{d.day}</div>
+                    <div className={clsx("tabular-nums font-semibold", isToday ? "mx-auto w-6 rounded-full bg-section-payroll text-white" : d.holiday ? "text-status-warning-ink" : "text-ink-secondary")}>{d.day}</div>
                     <div className="text-[10px]">{d.weekday}</div>
                   </button>
                 </th>
@@ -976,7 +976,7 @@ function CellMenu({
     title = (
       <>
         {d.day} {d.weekday}
-        {d.holiday ? <span className="font-normal text-[#8a5a00]"> · праздник</span> : d.off ? <span className="font-normal text-ink-muted"> · выходной</span> : null}
+        {d.holiday ? <span className="font-normal text-status-warning-ink"> · праздник</span> : d.off ? <span className="font-normal text-ink-muted"> · выходной</span> : null}
       </>
     );
     subtitle = <>всем сразу — {working} чел.</>;

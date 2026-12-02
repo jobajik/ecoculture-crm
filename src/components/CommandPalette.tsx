@@ -136,7 +136,7 @@ export default function CommandPalette() {
             autoComplete="off"
           />
           {busy && <span className="text-xs text-ink-muted">ищу…</span>}
-          <kbd className="hidden sm:inline-block text-[11px] text-ink-muted border border-line-hairline rounded px-1.5 py-0.5">Esc</kbd>
+          <kbd className="hidden sm:inline-block text-xs text-ink-muted border border-line-hairline rounded px-1.5 py-0.5">Esc</kbd>
         </div>
         <div className="max-h-[60vh] overflow-y-auto p-2">
           {error && <div className="px-3 py-3 text-sm text-status-critical">{error}</div>}

@@ -119,7 +119,7 @@ function BucketColumn({ bucket, index }: { bucket: AgeBucketRow; index: number }
       )}
     >
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-ink-muted">{bucket.label}</span>
+        <span className="text-xs font-bold uppercase tracking-[0.08em] text-ink-muted">{bucket.label}</span>
         {!empty && <span className="text-xs text-ink-muted tabular-nums">{Math.round(bucket.share * 100)} %</span>}
       </div>
       <div className={clsx("font-display font-extrabold text-[22px] tabular-nums leading-none mt-1.5", empty && "text-ink-muted")}>
@@ -134,7 +134,7 @@ function BucketColumn({ bucket, index }: { bucket: AgeBucketRow; index: number }
             <div className="bg-status-warning h-full" style={{ width: w(warn) }} />
             <div className="bg-status-critical h-full" style={{ width: w(bad) }} />
           </div>
-          <div className={clsx("text-xs mt-1.5 font-semibold", bad > 0 ? "text-status-critical" : warn > 0 ? "text-[#8a5a00]" : "text-status-good")}>{caption}</div>
+          <div className={clsx("text-xs mt-1.5 font-semibold", bad > 0 ? "text-status-critical" : warn > 0 ? "text-status-warning-ink" : "text-status-good-ink")}>{caption}</div>
           <div className="mt-3 space-y-0.5">
             {bucket.flowers.map((f) => (
               <FlowerLine key={f.flowerType} flower={f} />
@@ -159,7 +159,7 @@ function FlowerLine({ flower }: { flower: AgeBucketFlower }) {
         <span className={clsx("w-2 h-2 rounded-full flex-none", DOT[flower.status])} aria-hidden />
         <span className="flex-1 text-left truncate">{FLOWER_TYPE_LABELS_PLURAL[flower.flowerType] ?? flower.flowerType}</span>
         <span className="tabular-nums font-semibold">{num(flower.quantity)}</span>
-        <span className="text-[10px] text-ink-muted w-2.5 text-center" aria-hidden>
+        <span className="text-xs text-ink-muted w-2.5 text-center" aria-hidden>
           {open ? "▴" : "▾"}
         </span>
       </button>

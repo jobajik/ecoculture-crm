@@ -22,7 +22,7 @@ const fmt1 = (n: number | null) => (n === null ? "—" : `${n.toLocaleString("ru
 function Kpi({ label, value, delta, sub, hint, href }: { label: string; value: ReactNode; delta?: ReactNode; sub?: ReactNode; hint?: ReactNode; href?: string }) {
   const body = (
     <>
-      <div className="flex items-center gap-1 text-[11px] text-ink-muted">
+      <div className="flex items-center gap-1 text-xs text-ink-muted">
         <span className="truncate">{label}</span>
         {hint && <Hint>{hint}</Hint>}
       </div>
@@ -30,7 +30,7 @@ function Kpi({ label, value, delta, sub, hint, href }: { label: string; value: R
         <span className="font-display font-extrabold text-[24px] leading-tight tabular-nums">{value}</span>
         {delta}
       </div>
-      {sub && <div className="text-[11px] text-ink-secondary mt-0.5 line-clamp-2">{sub}</div>}
+      {sub && <div className="text-xs text-ink-secondary mt-0.5 line-clamp-2">{sub}</div>}
     </>
   );
   return href ? (
@@ -64,7 +64,7 @@ export function DashboardKpis({ dash, forecast, accuracy, farm }: { dash: Dashbo
       <Kpi
         label="С начала месяца"
         value={num(dash.month.qty)}
-        delta={plan.hasPlan && plan.pacePct !== null && <span className={clsx("text-xs font-semibold", plan.pacePct >= 95 ? "text-status-good" : plan.pacePct >= 80 ? "text-[#9a6b00]" : "text-[#a12b2b]")}>{plan.pacePct} % плана</span>}
+        delta={plan.hasPlan && plan.pacePct !== null && <span className={clsx("text-xs font-semibold", plan.pacePct >= 95 ? "text-status-good-ink" : plan.pacePct >= 80 ? "text-[#9a6b00]" : "text-status-critical-ink")}>{plan.pacePct} % плана</span>}
         sub={plan.hasPlan ? `план месяца ${num(plan.plan)}, к сегодня ${num(plan.planToDate)}` : "план агронома не загружен"}
         hint="План — «Прогноз срезки» агронома по неделям. Процент — от того, что по плану должно было быть срезано к сегодня."
         href={ghHref("/greenhouse/analytics", farm, { view: "plan" })}
@@ -151,7 +151,7 @@ export function DailyHarvestCard({ dash }: { dash: Dashboard }) {
       {any ? (
         <>
           <GradeStackChart data={dash.daily} grades={grades} colors={QUALITY_COLORS} height={220} />
-          <div className="flex flex-wrap gap-x-3 text-[11px] text-ink-muted">
+          <div className="flex flex-wrap gap-x-3 text-xs text-ink-muted">
             {QUALITY_GROUPS.map((g) => (
               <span key={g.key}>
                 <span className="inline-block w-2 h-2 rounded-sm mr-1" style={{ background: g.color }} />
@@ -199,7 +199,7 @@ export function ForecastCard({ forecast, accuracy, farm, blockHref }: { forecast
       </ul>
       {blocks.length > 0 && (
         <div>
-          <div className="text-[11px] text-ink-muted mb-1">Откуда возьмётся</div>
+          <div className="text-xs text-ink-muted mb-1">Откуда возьмётся</div>
           <ul className="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-2 gap-x-6 gap-y-1 text-sm">
             {blocks.map((b) => (
               <li key={`${b.cycle}-${b.block}`} className="flex items-baseline gap-2 min-w-0">

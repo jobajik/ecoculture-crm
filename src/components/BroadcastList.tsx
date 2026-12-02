@@ -114,7 +114,7 @@ function Num({ label, value, good, bad }: { label: string; value: number; good?:
   return (
     <div className="inline-flex lg:block text-xs lg:text-sm lg:text-right tabular-nums">
       <span className="lg:hidden text-ink-muted mr-1">{label}:</span>
-      <span className={value > 0 ? (good ? "text-status-good font-semibold" : bad ? "text-status-critical" : "") : "text-ink-muted"}>{value || "—"}</span>
+      <span className={value > 0 ? (good ? "text-status-good-ink font-semibold" : bad ? "text-status-critical" : "") : "text-ink-muted"}>{value || "—"}</span>
     </div>
   );
 }

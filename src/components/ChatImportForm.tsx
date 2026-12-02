@@ -166,7 +166,7 @@ export default function ChatImportForm({
           </div>
         )}
         {error && <p className="text-status-critical">{error}</p>}
-        {done && <p className="text-status-good">{done}</p>}
+        {done && <p className="text-status-good-ink">{done}</p>}
       </div>
     </details>
   );

@@ -78,7 +78,7 @@ export default function StaffTakeoutMonth({
                     <td data-label="К удержанию" className="px-3 py-2.5 text-right tabular-nums font-medium">
                       {nf(r.amount)} ₸
                       {r.noPrice > 0 && (
-                        <span className="block text-[11px] text-[#8a5a00]">
+                        <span className="block text-xs text-status-warning-ink">
                           {r.noPrice} {rowWord(r.noPrice)} без цены
                         </span>
                       )}
@@ -105,7 +105,7 @@ export default function StaffTakeoutMonth({
           </div>
 
           {month.noPrice > 0 && (
-            <p className="text-xs text-[#8a5a00] mt-2">
+            <p className="text-xs text-status-warning-ink mt-2">
               Без цены: {month.noPrice} {rowWord(month.noPrice)} — не попали в сумму к удержанию.
             </p>
           )}

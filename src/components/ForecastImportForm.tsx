@@ -125,7 +125,7 @@ export default function ForecastImportForm({
       )}
 
       {done && (
-        <div className="text-sm text-status-good bg-status-good/10 rounded-lg px-3 py-2">
+        <div className="text-sm text-status-good-ink bg-status-good/10 rounded-lg px-3 py-2">
           Записано позиций: <b>{done.updated + done.created}</b>, по сортам{" "}
           {done.totalStems.toLocaleString("ru-RU")} шт.
           {done.cleared > 0 && ` Обнулено: ${done.cleared}.`}
@@ -141,7 +141,7 @@ export default function ForecastImportForm({
       {result && !result.fatalError && (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-4 text-sm">
-            <span className="text-status-good font-medium">
+            <span className="text-status-good-ink font-medium">
               Готово к загрузке: {result.validCount}
             </span>
             {result.errorCount > 0 && (

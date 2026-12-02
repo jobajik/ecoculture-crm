@@ -98,7 +98,7 @@ export default function OfficeStockTable({
                   data-label="Лежит"
                   className={clsx(
                     "px-4 py-2.5 text-right whitespace-nowrap",
-                    r.status === "critical" ? "text-status-critical font-semibold" : r.status === "warning" ? "text-[#8a5a00]" : "text-ink-secondary"
+                    r.status === "critical" ? "text-status-critical font-semibold" : r.status === "warning" ? "text-status-warning-ink" : "text-ink-secondary"
                   )}
                 >
                   {r.oldest} дн.

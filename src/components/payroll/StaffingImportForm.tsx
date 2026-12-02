@@ -149,16 +149,16 @@ export default function StaffingImportForm({
           {preview.title && <div className="text-sm text-ink-secondary">{preview.title}</div>}
           {list("Новые подразделения", preview.plan.newDepartments)}
           {preview.plan.unknownDepartments.length > 0 && (
-            <p className="text-xs text-[#8a5a00]">Подразделения, которых программа не знает: {preview.plan.unknownDepartments.join(", ")} — заведутся как пятидневка без сверхурочных; правила поправьте в «Подразделениях».</p>
+            <p className="text-xs text-status-warning-ink">Подразделения, которых программа не знает: {preview.plan.unknownDepartments.join(", ")} — заведутся как пятидневка без сверхурочных; правила поправьте в «Подразделениях».</p>
           )}
           {list("Заведём сотрудников", preview.plan.newEmployees)}
           {list("Новые ставки у существующих", preview.plan.newRates, "text-section-payroll")}
           {list("Изменим в карточках", preview.plan.changedEmployees)}
-          {list("Без оклада в файле — заведём без ставки", preview.plan.noRate, "text-[#8a5a00]")}
-          {list("Строки, которые пропущены", preview.skipped.map((s) => `строка ${s.line}: ${s.why}`), "text-[#8a5a00]")}
+          {list("Без оклада в файле — заведём без ставки", preview.plan.noRate, "text-status-warning-ink")}
+          {list("Строки, которые пропущены", preview.skipped.map((s) => `строка ${s.line}: ${s.why}`), "text-status-warning-ink")}
           <p className="text-sm text-ink-muted">Без изменений: {preview.plan.unchanged}.</p>
           {preview.plan.newEmployees.length + preview.plan.newRates.length + preview.plan.changedEmployees.length + preview.plan.newDepartments.length === 0 ? (
-            <p className="text-sm bg-status-good/10 text-status-good rounded-lg px-3 py-2">Всё уже совпадает с базой — записывать нечего.</p>
+            <p className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2">Всё уже совпадает с базой — записывать нечего.</p>
           ) : (
             <div className="flex gap-2">
               <button type="button" className="btn-primary" disabled={busy} onClick={() => run(false)}>
@@ -172,7 +172,7 @@ export default function StaffingImportForm({
         </div>
       )}
       {done?.written && (
-        <p className="text-sm bg-status-good/10 text-status-good rounded-lg px-3 py-2">
+        <p className="text-sm bg-status-good/10 text-status-good-ink rounded-lg px-3 py-2">
           Записано: подразделений {done.written.departments}, сотрудников {done.written.employees}, правок карточек {done.written.changed}, ставок {done.written.rates}.
         </p>
       )}

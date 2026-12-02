@@ -125,7 +125,7 @@ export default function ReadyChecks({
             className={clsx(
               "inline-flex items-center justify-center w-7 h-7 rounded-lg shrink-0 text-base",
               managerConfirmed
-                ? "bg-status-good/15 text-status-good"
+                ? "bg-status-good/15 text-status-good-ink"
                 : "bg-surface-plane text-ink-muted"
             )}
           >
@@ -157,9 +157,9 @@ export default function ReadyChecks({
             className={clsx(
               "inline-flex items-center justify-center w-7 h-7 rounded-lg shrink-0 text-base",
               paid
-                ? "bg-status-good/15 text-status-good"
+                ? "bg-status-good/15 text-status-good-ink"
                 : partial
-                  ? "bg-[#8a5a00]/15 text-[#8a5a00]"
+                  ? "bg-[#8a5a00]/15 text-status-warning-ink"
                   : "bg-surface-plane text-ink-muted"
             )}
           >
@@ -189,7 +189,7 @@ export default function ReadyChecks({
                       : "Отмечает бухгалтер"}
             </div>
             {partial && (
-              <div className="text-xs text-[#8a5a00] mt-0.5">
+              <div className="text-xs text-status-warning-ink mt-0.5">
                 Остаток {money(totalAmount - paidAmount)}
               </div>
             )}
