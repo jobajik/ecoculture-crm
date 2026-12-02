@@ -7,6 +7,11 @@
  *   файл: { "kind": "" | "retail", "rules": [ { "flowerType": "rose", "delta": 10 }, { "flowerType": "eustoma", "grade": "Стандарт", "delta": 100 } ] }
  *   поставить цену вместо прибавки: { "flowerType": "eustoma", "grade": "50", "set": 250 }
  * После записи клиентского прайса правит ту же цену в текстах рассылок, которые собраны, но ещё не ушли (`repriceText`).
+ *
+ * Цена С ЗАВТРАШНЕГО ДНЯ (02.12.2026, владелец: «сделай прайс с завтрашнего дня…»): `--date ГГГГ-ММ-ДД` — строки пишутся
+ * этим днём. Прайс на дату берёт последнюю строку не позже этой даты (`currentPrices`), поэтому сегодня действует прежняя
+ * цена, а с названного дня — новая, сама, без запуска в полночь. Считается от прайса НА ЭТУ дату (уже записанное на неё
+ * не теряется); тексты сегодняшних рассылок не трогаются — сегодня цена прежняя. Дата в прошлом — отказ.
  */
 import * as dotenv from "dotenv";
 dotenv.config({ path: ".env.local" });
@@ -26,9 +31,16 @@ async function main() {
   const file = process.argv[2];
   const yes = process.argv.includes("--yes");
   if (!file) throw new Error("Укажите файл с правилами");
+  const dateAt = process.argv.indexOf("--date");
+  const dateArg = dateAt > 0 ? process.argv[dateAt + 1] || "" : "";
+  if (dateAt > 0 && !/^\d{4}-\d{2}-\d{2}$/.test(dateArg)) throw new Error("Дата — в виде ГГГГ-ММ-ДД");
   const input = JSON.parse(readFileSync(file, "utf-8").replace(/^﻿/, "")) as { kind?: string; rules: BumpRule[] };
   const kind = cleanPriceKind(input.kind);
-  const today = localDayKey();
+  const now = localDayKey();
+  if (dateArg && dateArg < now) throw new Error(`Дата ${dateArg} уже прошла (сегодня ${now}): задним числом прайс не меняем`);
+  // «today» дальше — день, которым пишутся цены: сегодня или названный будущий.
+  const today = dateArg || now;
+  const later = today > now;
   const prices = await getCurrentPrices(today, kind);
   const plan = planPriceBump(prices, input.rules ?? []);
   if (typeof plan === "string") throw new Error(plan);
@@ -43,7 +55,8 @@ async function main() {
   const names = { flower: (f: string) => FLOWER_TYPE_LABELS[f] ?? f, grade: formatGrade };
   const active = new Set<string>([BROADCAST_STATUSES.DRAFT, BROADCAST_STATUSES.SENDING, BROADCAST_STATUSES.PAUSED]);
   const stale = async () => {
-    if (kind) return { writes: [] as WriteOp[], people: 0, broadcasts: 0 };
+    // Цена с будущего дня: сегодняшние рассылки уходят по сегодняшней цене — их тексты не трогаем.
+    if (kind || later) return { writes: [] as WriteOp[], people: 0, broadcasts: 0 };
     const rows = (await listBroadcastRows(true)).filter((r) => active.has(r.broadcast.status));
     const ids = new Set(rows.map((r) => r.broadcast.broadcastId));
     const writes: WriteOp[] = [];
@@ -66,7 +79,7 @@ async function main() {
     return { writes, people, broadcasts };
   };
   const before = await stale();
-  console.log(`\nРассылки, которые ещё не ушли: прежняя цена стоит у ${before.people} получателей и в ${before.broadcasts} общих текстах.`);
+  console.log(later ? `\nЦена действует с ${today}: сегодня (${now}) прайс прежний, тексты сегодняшних рассылок не трогаю.` : `\nРассылки, которые ещё не ушли: прежняя цена стоит у ${before.people} получателей и в ${before.broadcasts} общих текстах.`);
   if (!yes) {
     console.log("\nЭто показ. Чтобы записать — добавьте --yes.");
     return;
@@ -79,6 +92,11 @@ async function main() {
   const fix = await stale();
   for (let i = 0; i < fix.writes.length; i += 200) await commitAtomic(fix.writes.slice(i, i + 200));
   console.log(`В неотправленных рассылках цена исправлена: получателей ${fix.people}, общих текстов ${fix.broadcasts}.`);
+  if (later) {
+    const still = await getCurrentPrices(now, kind);
+    const moved = plan.lines.filter((l) => (still.get(`${l.flowerType}|${l.variety}|${l.grade}`)?.price ?? 0) !== l.before);
+    console.log(moved.length === 0 ? `Сегодня (${now}) цены прежние — новые начнут действовать ${today}.` : `ВНИМАНИЕ: сегодняшняя цена изменилась у ${moved.length} строк`);
+  }
   console.log(wrong.length === 0 ? "Проверка чтением: все цены на месте." : `ВНИМАНИЕ: не совпало строк ${wrong.length}: ${wrong.slice(0, 5).map((l) => `${l.variety || "Все сорта"} ${l.grade}`).join(", ")}`);
 }
 
