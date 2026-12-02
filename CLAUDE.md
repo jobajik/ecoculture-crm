@@ -662,11 +662,30 @@ UI UX Pro Max и попросил «предложить варианты улу
   параметрами;
 - **сводка `PersonBrief`** (`src/lib/personBrief.ts`, `src/components/PersonBrief.tsx`) стоит сверху И на карточке
   клиента, И на карточке лида: группа и причина, состояние, кто ведёт, что делать, что написал и ждёт ответа, привычка
-  постоянника, совет ИИ, ссылка на вторую карточку этого же человека. Карточек по-прежнему ДВЕ (клиент и лид): слить их
-  в одну страницу значило бы переписать заявки, оплаты и касания разом; сводка даёт один ответ «кто это и что делать» в
-  обоих местах. Сводка не обязана загрузиться: сбой чтения даёт `null`, карточка открывается без неё;
+  постоянника, совет ИИ, ссылка на вторую карточку этого же человека. С 02.12.2026 (вечер) у человека с карточкой клиента
+  касания и разбор стоят на ней же — см. «Одна карточка на человека» ниже. Сводка не обязана загрузиться: сбой чтения даёт `null`, карточка открывается без неё;
 - **виды вкладки «Люди»**: Люди, Раздача (владелец, РОП), Постоянники, Карточки (прежний список `/clients`), Аналитика.
   Вкладка горит и на карточке клиента (`activeSub` учитывает `match` вкладки). Пунктов меню у владельца 48, у РОПа 32.
+
+**Одна карточка на человека** (02.12.2026, владелец: «2, 3 и 4 пункт давай делать»; второй пункт — «одна карточка человека
+вместо двух»). До этого у человека с карточкой клиента было две страницы: клиент (заявки, деньги, переписка) и лид
+(касания, стадия, разбор ИИ), между ними ходили по ссылке из сводки. Правило — `src/lib/personCard.ts`, проверка —
+`check-person-card`:
+
+- **есть карточка клиента — она и есть карточка человека.** На ней под заявками стоит блок «Касания и разбор переписки»
+  (якорь `#lead`): стадия, следующее касание, форма касания, история, разбор ИИ. Это та же панель, что на карточке лида, —
+  `LeadWorkPane` (один компонент на две страницы; переписка на карточке клиента уже есть во вкладках заявок, поэтому в
+  панели её нет — `withChat={false}`). Лид человека — привязанный к карточке (`ClientID`), иначе с тем же номером
+  (`leadsOfClient`; открытый раньше закрытого). Чужой лид не показывается и здесь (`canSeeLead`);
+- **карточки клиента нет — карточка человека это лид**, как и было;
+- **старая ссылка на лид человека с карточкой клиента переадресует** на `/clients/<id>#lead` (`leadGoesToClient`):
+  менеджеру, РОПу и администратору, и только если карточка клиента этому сотруднику откроется (свой город, не наш
+  магазин). Земфира карточек клиентов не открывает — у неё лид остаётся лидом. «Анкета лида» на карточке клиента ведёт на
+  `/clients/leads/<id>?stay=1`: там правят поля лида, передают менеджеру и видят блок «С рекламы»;
+- **в таблицах ничего не слито**: клиент и лид остаются двумя записями, заявки, оплаты и касания пишутся как раньше.
+  Слита страница. Сводка `PersonBrief` на карточке клиента вместо ссылки на вторую карточку ведёт к блоку ниже;
+- карточка клиента теперь читает ещё лиды, касания и разборы (тем же пакетом; не прочитались — блока просто нет) и живёт
+  до минуты (`maxDuration` — разбор переписки запускается с неё же).
 
 **«Клиенты»: «Рассылки и цифры» одной вкладкой, доска лидов и обзвон в «Архиве»** (02.12.2026, третья часть того же
 переосмысления; владелец: «Делай.»). Менялось только меню (`clientsTabsFor`): страницы, адреса и права прежние. Проверки —
@@ -4527,7 +4546,7 @@ src/
 `check-payment-stage`, `check-order-delete`, `check-action-refusals`, `check-sheet-cell`,
 `check-auth-role`, `check-cash-by-flower`, `check-payments`, `check-writeoff-bulk`,
 `check-integrity`, `check-order-stage`, `check-plan-overview`, `check-order-return`,
-`check-price-groups`, `check-client-analytics`, `check-stock-analytics`, `check-finance-analytics`, `check-leads`, `check-kaspi`, `check-payment-status`, `check-talks`, `check-calls`, `check-broadcasts`, `check-point`, `check-wa-automation`, `check-flower-sales`, `check-period-nav`, `check-bot-order`, `check-phone`, `check-bot-photos`, `check-office`, `check-batch-fix`, `check-bot-turn`, `check-wa-lines`, `check-auto-broadcast`, `check-staff-command`, `check-leads-bulk`, `check-payroll`, `check-payroll-work`, `check-greenhouse`, `check-intake`, `check-pickup`, `check-palette`, `check-form-feedback`, `check-today-queue`, `check-people`, `check-myday-retail`, `check-myday-agronomist`.
+`check-price-groups`, `check-client-analytics`, `check-stock-analytics`, `check-finance-analytics`, `check-leads`, `check-kaspi`, `check-payment-status`, `check-talks`, `check-calls`, `check-broadcasts`, `check-point`, `check-wa-automation`, `check-flower-sales`, `check-period-nav`, `check-bot-order`, `check-phone`, `check-bot-photos`, `check-office`, `check-batch-fix`, `check-bot-turn`, `check-wa-lines`, `check-auto-broadcast`, `check-staff-command`, `check-leads-bulk`, `check-payroll`, `check-payroll-work`, `check-greenhouse`, `check-intake`, `check-pickup`, `check-palette`, `check-form-feedback`, `check-today-queue`, `check-people`, `check-myday-retail`, `check-myday-agronomist`, `check-person-card`.
 
 - `check-planning` — роли РОПа и агронома, изоляция производств, упсерт без дублей, выход высшей;
 - `check-balance` — блоки направлений и целочисленное распределение остатка;

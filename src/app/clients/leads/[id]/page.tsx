@@ -22,29 +22,23 @@ import {
   cleanStage,
   isClosedStage,
   stageIndex,
-  stageLabel,
 } from "@/lib/leads";
 import { localDayKey } from "@/lib/timezone";
-import { formatDay, formatMoment } from "@/lib/formatDate";
+import { formatDay } from "@/lib/formatDate";
 import PageHeader from "@/components/PageHeader";
 import Section from "@/components/Section";
-import PaneTabs from "@/components/PaneTabs";
 import LeadStageBadge from "@/components/LeadStageBadge";
 import LeadInfoForm from "@/components/LeadInfoForm";
-import LeadTouchForm from "@/components/LeadTouchForm";
 import LeadHandoverForm from "@/components/LeadHandoverForm";
-import LeadTalkPanel from "@/components/LeadTalkPanel";
-import WaChat from "@/components/WaChat";
+import LeadWorkPane from "@/components/LeadWorkPane";
 import { listLeadAnalyses, listWaMessages } from "@/lib/repo/talks";
-import { latestByLead, newSinceAnalysis, touchPrefill } from "@/lib/talkAnalysis";
-import { messagesForPhone, minutesSince, replyStats } from "@/lib/whatsapp";
-import { whatsappLink } from "@/lib/leads";
-import { outcomeLabel } from "@/lib/calls";
-import { greenConfig } from "@/lib/greenApi";
-import { openAiConfigured } from "@/lib/openai";
+import { latestByLead } from "@/lib/talkAnalysis";
+import { messagesForPhone } from "@/lib/whatsapp";
 import { clientsTabsFor } from "../../tabs";
 import { withBotName } from "@/lib/botIdentity";
-import { cityScopeOf } from "@/lib/cityScope";
+import { cityScopeOf, clientInScope } from "@/lib/cityScope";
+import { leadGoesToClient, opensClientCard } from "@/lib/personCard";
+import { isOwnShop } from "@/lib/retail";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -52,7 +46,7 @@ export const revalidate = 0;
 export const maxDuration = 60;
 
 /** Карточка лида: кто это, где он в воронке и вся история касаний. */
-export default async function LeadPage({ params }: { params: { id: string } }) {
+export default async function LeadPage({ params, searchParams }: { params: { id: string }; searchParams?: { stay?: string } }) {
   const session = await getServerSession(authOptions);
   const role = session?.user?.role;
   // Менеджер, посаженный в город, видит только своё (`cityScope.ts`).
@@ -87,6 +81,14 @@ export default async function LeadPage({ params }: { params: { id: string } }) {
     .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
   const stage = cleanStage(lead.stage);
   const client = lead.clientId ? await getClientById(lead.clientId) : null;
+  // Одна карточка на человека (`personCard.ts`): у кого есть карточка клиента — касания и разбор стоят на ней.
+  // Карточка клиента — привязанная к лиду, иначе с тем же номером (так их сводит и «Люди»).
+  const stay = searchParams?.stay === "1";
+  const cardId = lead.clientId || (opensClientCard(role) ? brief?.clientId ?? "" : "");
+  const card = !cardId ? null : cardId === lead.clientId ? client : await getClientById(cardId);
+  if (leadGoesToClient({ role, clientId: cardId, clientOpen: !!card && !isOwnShop(card) && clientInScope(card, scope, email), stay })) {
+    redirect(`/clients/${cardId}#lead`);
+  }
   const today = localDayKey();
   const manage = canManageLeads(role);
   const work = canWorkLead(role, email, lead);
@@ -104,13 +106,7 @@ export default async function LeadPage({ params }: { params: { id: string } }) {
 
   // Переписка рабочего WhatsApp и её разбор ИИ.
   const messages = messagesForPhone(allMessages, lead.phone);
-  const talkStats = replyStats(messages);
-  const waitingMinutes = !isClosedStage(stage) && talkStats.waitingSince ? minutesSince(talkStats.waitingSince, new Date()) : null;
   const analysis = latestByLead(analyses.filter((a) => a.leadId === lead.leadId)).get(lead.leadId) ?? null;
-  const prefill = analysis && work && !isClosedStage(stage) ? touchPrefill(analysis, lead, today) : null;
-  const waConnected = !!greenConfig();
-  const aiReady = openAiConfigured();
-  const showTalk = messages.length > 0 || !!analysis || waConnected || (aiReady && work);
 
   return (
     <div>
@@ -145,7 +141,7 @@ export default async function LeadPage({ params }: { params: { id: string } }) {
         <PersonBrief
           brief={brief}
           showOwner={canManageLeads(role)}
-          other={brief.clientId && role !== ROLES.LEADGEN ? { href: `/clients/${brief.clientId}`, label: "Карточка клиента: заявки и деньги" } : undefined}
+          other={brief.clientId && opensClientCard(role) ? { href: `/clients/${brief.clientId}`, label: "← Карточка клиента" } : undefined}
         />
       )}
 
@@ -232,91 +228,23 @@ export default async function LeadPage({ params }: { params: { id: string } }) {
         </div>
 
         <div className="min-w-0">
-          {/* Справа одна панель за раз (новый вид, 19.10.2026): касания, переписка, разбор ИИ — вкладками. */}
-          <PaneTabs
-            initial={waitingMinutes !== null ? "chat" : "touches"}
-            // То же событие, что шлёт «Перенести в касание» (LeadTalkPanel → TOUCH_PREFILL_EVENT): открыть форму.
-            switchOn={{ event: "lead-touch-prefill", to: "touches" }}
-            tabs={[
-              {
-                key: "touches",
-                label: "Касания",
-                count: history.length,
-                content: (
-                  <>
-                    {work ? (
-                      <LeadTouchForm leadId={lead.leadId} stage={stage} hasClient={!!lead.clientId} today={today} />
-                    ) : (
-                      <p className="card text-sm text-ink-secondary">
-                        {leadgen && lead.handedOverAt
-                          ? "Лид у менеджера — касания записывает он. Здесь видно, как идёт работа."
-                          : lead.managerEmail
-                            ? "Касания записывает менеджер этого лида."
-                            : "Возьмите лид себе, чтобы записывать касания."}
-                      </p>
-                    )}
-                    <Section tone="leads" icon="phone" title={`История касаний · ${history.length}`} flush className="!mb-0">
-                      {history.length === 0 ? (
-                        <p className="px-4 pb-4 text-sm text-ink-muted">Ещё не связывались.</p>
-                      ) : (
-                        <ol className="divide-y divide-line-hairline/70 border-t border-line-hairline">
-                          {history.map((t) => (
-                            <li key={t.touchId} className="px-4 py-3 text-sm space-y-1">
-                              <div className="flex flex-wrap items-baseline gap-x-2 text-xs text-ink-muted">
-                                <span className="tabular-nums">{formatMoment(t.createdAt)}</span>
-                                <span>· {t.channel}</span>
-                                <span>· {nameByEmail.get(t.managerEmail) ?? t.managerEmail}</span>
-                                {t.outcome && <span className="font-medium text-section-leads">· {outcomeLabel(t.outcome)}</span>}
-                                {t.stageTo && t.stageFrom !== t.stageTo && (
-                                  <span className="text-accent">
-                                    · {stageLabel(t.stageFrom)} → {stageLabel(t.stageTo)}
-                                  </span>
-                                )}
-                              </div>
-                              <p className="whitespace-pre-line">{t.comment}</p>
-                              {t.nextTouchAt && <p className="text-xs text-ink-muted">следующее: {formatDay(t.nextTouchAt)}</p>}
-                            </li>
-                          ))}
-                        </ol>
-                      )}
-                    </Section>
-                  </>
-                ),
-              },
-              {
-                key: "chat",
-                label: "Переписка",
-                count: messages.length || undefined,
-                alert: waitingMinutes !== null,
-                content:
-                  messages.length > 0 || waConnected ? (
-                    <WaChat
-                      messages={messages}
-                      waLink={whatsappLink(lead.phone)}
-                      replyMinutes={talkStats.replyMinutes}
-                      waitingMinutes={waitingMinutes}
-                    />
-                  ) : null,
-              },
-              {
-                key: "ai",
-                label: "Разбор ИИ",
-                content: showTalk ? (
-                  <LeadTalkPanel
-                    leadId={lead.leadId}
-                    canRun={work}
-                    aiReady={aiReady}
-                    analysis={analysis}
-                    prefill={prefill}
-                    newMessages={newSinceAnalysis(messages, analysis ?? undefined)}
-                    currentStage={stage}
-                    hasMessages={messages.length > 0}
-                    waConnected={waConnected}
-                    managerName={lead.managerEmail ? nameByEmail.get(lead.managerEmail) ?? "" : ""}
-                  />
-                ) : null,
-              },
-            ]}
+          {/* Справа одна панель за раз: касания, переписка, разбор ИИ — та же панель стоит и на карточке клиента. */}
+          <LeadWorkPane
+            lead={lead}
+            stage={stage}
+            history={history}
+            messages={messages}
+            analysis={analysis}
+            work={work}
+            today={today}
+            nameOf={(e) => nameByEmail.get(e) ?? e}
+            note={
+              leadgen && lead.handedOverAt
+                ? "Лид у менеджера — касания записывает он. Здесь видно, как идёт работа."
+                : lead.managerEmail
+                  ? "Касания записывает менеджер этого лида."
+                  : "Возьмите лид себе, чтобы записывать касания."
+            }
           />
           <p className="text-xs text-ink-muted mt-3">
             Заведён {formatDay(lead.createdAt)}
