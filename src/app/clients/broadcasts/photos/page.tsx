@@ -65,7 +65,7 @@ export default async function PhotosPage() {
   return (
     <div>
       <PageHeader
-        area="leads"
+        area="clients"
         title="Фото и каталог"
         tabs={clientsTabsFor(undefined, role)}
         actions={

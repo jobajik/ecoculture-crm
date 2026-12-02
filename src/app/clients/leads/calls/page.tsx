@@ -1,3 +1,4 @@
+import { ArchiveNote } from "@/components/ArchiveNote";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
@@ -76,7 +77,8 @@ export default async function CallsPage({ searchParams }: { searchParams?: { c?:
 
   return (
     <div>
-      <PageHeader area="leads" title="Обзвон" tabs={clientsTabsFor(undefined, role, city)} />
+      <PageHeader area="clients" title="Обзвон" tabs={clientsTabsFor(undefined, role, city)} />
+      <ArchiveNote role={role} />
 
       {campaigns.length > 0 && (
         <div className="flex gap-2 overflow-x-auto scroll-x-hidden lg:flex-wrap -mx-1 px-1 mb-5">

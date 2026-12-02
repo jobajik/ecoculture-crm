@@ -84,7 +84,7 @@ export default async function TalksPage() {
   return (
     <div>
       <PageHeader
-        area="leads"
+        area="clients"
         title="Разговоры"
         icon="chart"
         tabs={clientsTabsFor(undefined, role, city)}

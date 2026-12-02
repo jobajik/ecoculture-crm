@@ -76,7 +76,7 @@ export default async function NewBroadcastPage() {
   return (
     <div>
       <PageHeader
-        area="leads"
+        area="clients"
         title="Новая рассылка"
         tabs={clientsTabsFor(undefined, role)}
         actions={

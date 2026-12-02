@@ -267,6 +267,7 @@ export function activeSub(subs: NavSub[], pathname: string): NavSub | undefined 
   // Вкладка с видами горит и на страницах ВНУТРИ любого своего вида: «Люди» ведут на `/clients/people`, а карточка
   // клиента лежит под видом «Карточки» (`/clients/<id>`) — по одному адресу вкладки её было бы не узнать.
   for (const s of subs) {
+    if ((s as { exact?: boolean }).exact) continue;
     for (const p of [path(s.href), ...(s.match ?? [])]) {
       if ((pathname.startsWith(p + "/") || pathname === p) && p.length > bestLen) {
         best = s;

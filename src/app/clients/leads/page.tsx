@@ -1,3 +1,4 @@
+import { ArchiveNote } from "@/components/ArchiveNote";
 import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -125,6 +126,7 @@ export default async function LeadsPage({
         }
         tabs={clientsTabsFor(undefined, role, city)}
       />
+      <ArchiveNote role={role} />
 
       <div className="flex flex-wrap items-start gap-2 mb-5">
         <NewLeadForm key={initial ? `${initial.phone}` : "blank"} canManage={manage} managers={managers} initial={initial} />

@@ -172,7 +172,7 @@ export default async function HabitsPage({ searchParams }: { searchParams?: { ma
 
   return (
     <div>
-      <PageHeader area="leads" title="Постоянники" subtitle="Кто заказывает регулярно и как идут напоминания от имени менеджеров" tabs={clientsTabsFor(undefined, role, city)} />
+      <PageHeader area="clients" title="Постоянники" subtitle="Кто заказывает регулярно и как идут напоминания от имени менеджеров" tabs={clientsTabsFor(undefined, role, city)} />
 
       {manage && managers.length > 1 && (
         <div className="flex gap-2 overflow-x-auto scroll-x-hidden lg:flex-wrap -mx-1 px-1 mb-5">

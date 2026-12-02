@@ -105,7 +105,7 @@ export default async function BroadcastPage({ params, searchParams }: { params: 
   return (
     <div>
       <PageHeader
-        area="leads"
+        area="clients"
         title={b.title}
         subtitle={`${BROADCAST_STATUS_LABELS[b.status] ?? b.status} · создана ${formatMoment(b.createdAt)}${b.audience ? ` · ${b.audience}` : ""}`}
         tabs={clientsTabsFor(undefined, role)}
