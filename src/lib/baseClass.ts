@@ -1,5 +1,7 @@
 import { phoneKey } from "./leads";
 import { looksLikeRefusal } from "./clientRefusal";
+import { waPhone } from "./broadcast";
+import { priorityOf, type BasePriority } from "./basePriority";
 
 // ---------------------------------------------------------------------------
 // Кто есть кто в клиентской базе (26.11.2026). Владелец: «Всю клиентскую базу нам нужно классифицировать: определить,
@@ -82,6 +84,7 @@ export interface BaseCard {
   managerEmail: string;
   retail: string;
   active: boolean;
+  createdAt?: string;
 }
 export interface BaseLead {
   leadId: string;
@@ -94,6 +97,10 @@ export interface BaseLead {
   clientId: string;
   origin: string;
   campaign: string;
+  /** Из загруженной базы прошлой CRM: день первого обращения и число заказов там. */
+  firstSeenAt?: string;
+  pastOrders?: number;
+  createdAt?: string;
 }
 export interface BaseOrder {
   clientId: string;
@@ -161,6 +168,17 @@ export interface BaseEntry {
   /** Кому предлагаем записать (почта) и почему; пусто — хозяин на месте. Переносит человек, не программа. */
   moveTo: string;
   moveWhy: string;
+  /** Переписка в числах: сколько писал он и мы, в сколько разных дней он писал, сколько наших сообщений ушло после его последнего. */
+  msgIn: number;
+  msgOut: number;
+  inDays: number;
+  outAfterIn: number;
+  /** Заказов в прошлой CRM и день первого обращения («ГГГГ-ММ-ДД»; пусто — неизвестен). */
+  pastOrders: number;
+  firstSeen: string;
+  /** Группа приоритета и почему (`basePriority.ts`). */
+  priority: BasePriority;
+  priorityWhy: string;
 }
 
 export interface BaseInput {
@@ -171,6 +189,8 @@ export interface BaseInput {
   touches: BaseTouch[];
   /** Решение ИИ по лиду («lost» и т. п.), по номеру лида. */
   decisions?: Map<string, string>;
+  /** Разбор переписки ИИ по номеру лида: решение, «температура» и причина отказа — для приоритета. */
+  ai?: Map<string, { decision: string; temperature: string; lostReason: string }>;
   /** Номера сотрудников и наши собственные — в базу не идут. */
   staff: Set<string>;
   optedOut: Set<string>;
@@ -214,7 +234,19 @@ interface Facts {
   lastDirection: "in" | "out" | "";
   lastLine: string;
   lines: Set<string>;
+  msgIn: number;
+  msgOut: number;
+  inDays: Set<string>;
+  outAfterIn: number;
+  firstAt: string;
+  lastOutAt: string;
 }
+const noFacts = (): Facts => ({ hasIn: false, hasOut: false, lastInAt: "", lastInLine: "", lastInText: "", lastAt: "", lastDirection: "", lastLine: "", lines: new Set<string>(), msgIn: 0, msgOut: 0, inDays: new Set<string>(), outAfterIn: 0, firstAt: "", lastOutAt: "" });
+/** День по Алматы (UTC+5) из отметки времени: модуль чистый и пояс сервера не спрашивает. */
+const almatyDay = (iso: string) => {
+  const t = Date.parse(iso);
+  return Number.isFinite(t) ? new Date(t + 5 * 3600000).toISOString().slice(0, 10) : iso.slice(0, 10);
+};
 
 /** Класс того, кто ещё не покупал, — по лиду, касаниям и переписке. Порядок важен: «не наш» и отказ сильнее интереса. */
 export function prospectClass(input: {
@@ -294,16 +326,23 @@ export function classifyBase(input: BaseInput): BaseResult {
       staffSeen.add(k);
       continue;
     }
-    const f = facts.get(k) ?? { hasIn: false, hasOut: false, lastInAt: "", lastInLine: "", lastInText: "", lastAt: "", lastDirection: "" as const, lastLine: "", lines: new Set<string>() };
+    const f = facts.get(k) ?? noFacts();
     f.lines.add(m.line || "");
+    if (!f.firstAt || m.at < f.firstAt) f.firstAt = m.at;
     if (m.direction === "in") {
       f.hasIn = true;
+      f.msgIn += 1;
+      f.inDays.add(almatyDay(m.at));
       if (m.at > f.lastInAt) {
         f.lastInAt = m.at;
         f.lastInLine = m.line || "";
         f.lastInText = m.text || "";
       }
-    } else f.hasOut = true;
+    } else {
+      f.hasOut = true;
+      f.msgOut += 1;
+      if (m.at > f.lastOutAt) f.lastOutAt = m.at;
+    }
     if (m.at > f.lastAt) {
       f.lastAt = m.at;
       f.lastDirection = m.direction;
@@ -313,6 +352,12 @@ export function classifyBase(input: BaseInput): BaseResult {
     if (!units.has(k)) unit(k);
   }
   outside.staff = staffSeen.size;
+  // Сколько наших сообщений ушло после его последнего: вторым проходом, когда последнее входящее уже известно.
+  for (const m of input.messages) {
+    if (m.direction !== "out" || !m.at) continue;
+    const f = facts.get(phoneKey(m.phone));
+    if (f && m.at > f.lastInAt) f.outAfterIn += 1;
+  }
 
   const ordersOf = new Map<string, BaseOrder[]>();
   for (const o of input.orders) {
@@ -329,7 +374,7 @@ export function classifyBase(input: BaseInput): BaseResult {
   const dm = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}`;
   const entries: BaseEntry[] = [];
   for (const u of Array.from(units.values())) {
-    const f = facts.get(u.key) ?? { hasIn: false, hasOut: false, lastInAt: "", lastInLine: "", lastInText: "", lastAt: "", lastDirection: "" as const, lastLine: "", lines: new Set<string>() };
+    const f = facts.get(u.key) ?? noFacts();
     const orders = (ordersOf.get(u.key) ?? []).sort((a, b) => a.day.localeCompare(b.day));
     const lastOrderDay = orders.length ? orders[orders.length - 1].day : "";
     const card = u.cards.find((c) => c.active) ?? u.cards[0];
@@ -366,13 +411,46 @@ export function classifyBase(input: BaseInput): BaseResult {
       }
       if (moveTo && input.declined?.has(`${u.key}>${moveTo}`)) moveTo = moveWhy = "";
     }
+    const phone = card?.phone || lead?.phone || (/^\d+$/.test(u.key) ? u.key : "");
+    const waiting = f.lastDirection === "in";
+    const lastInText = (f.lastInText || "").replace(/\s+/g, " ").trim().slice(0, 200);
+    const pastOrders = Math.max(0, ...u.leads.map((l) => Number(l.pastOrders) || 0));
+    const seenDays = u.leads.map((l) => (l.firstSeenAt || "").slice(0, 10)).filter(Boolean).sort();
+    const firstSeen = seenDays[0] || (lead?.createdAt ? almatyDay(lead.createdAt) : "") || (card?.createdAt ? almatyDay(card.createdAt) : "");
+    const ai = u.leads.map((l) => input.ai?.get(l.leadId)).find(Boolean);
+    const lostLeads = u.leads.filter((l) => l.stage === "lost");
+    const pr = priorityOf({
+      cls,
+      orders: orders.length,
+      lastOrderDay,
+      phoneOk: !!waPhone(phone),
+      optOut,
+      waiting,
+      msgIn: f.msgIn,
+      msgOut: f.msgOut,
+      inDays: f.inDays.size,
+      outAfterIn: f.outAfterIn,
+      firstMsgAt: f.firstAt,
+      lastInAt: f.lastInAt,
+      lastOutAt: f.lastOutAt,
+      lastInText,
+      pastOrders,
+      firstSeen,
+      listOnly: u.leads.length > 0 && u.cards.length === 0 && u.leads.every((l) => !!(l.campaign || "").trim() && !(l.firstSeenAt || "").trim()),
+      silentLost: lostLeads.length > 0 && lostLeads.length === u.leads.length && lostLeads.every((l) => l.lostReason === SILENT_REASON),
+      lostReason: lostLeads[0]?.lostReason || "",
+      aiDecision: ai?.decision || "",
+      aiTemp: ai?.temperature || "",
+      aiLost: ai?.lostReason || "",
+      today: input.today,
+    });
     entries.push({
       key: u.key,
       kind,
       cls,
       name: card?.name || lead?.name || "",
       city: (card?.city || lead?.city || "").trim(),
-      phone: card?.phone || lead?.phone || (/^\d+$/.test(u.key) ? u.key : ""),
+      phone,
       owner,
       ownerState: sellerState(owner),
       ownerFrom,
@@ -384,20 +462,28 @@ export function classifyBase(input: BaseInput): BaseResult {
       soldBy: seller && owner && seller !== owner && input.sellers.has(seller) ? seller : "",
       chatWith: lineEmail && owner && lineEmail !== owner ? lineEmail : "",
       lines: Array.from(f.lines),
-      waiting: f.lastDirection === "in",
+      waiting,
       optOut,
       off: u.cards.length > 0 && u.cards.every((c) => !c.active),
       duplicates: Math.max(0, u.cards.length - 1) + Math.max(0, u.leads.filter((l) => !l.clientId).length - (u.cards.length ? 0 : 1)),
       callBase: u.leads.some((l) => !!(l.campaign || "").trim()),
       fromAds: u.leads.some((l) => l.origin === "ads"),
       lastInAt: f.lastInAt,
-      lastInText: (f.lastInText || "").replace(/\s+/g, " ").trim().slice(0, 200),
+      lastInText,
       lastInLine: f.lastInLine,
       lastAt: f.lastAt,
       lastLine: f.lastLine,
       pool: !card && !!lead && !written && cls === "untouched",
       moveTo,
       moveWhy,
+      msgIn: f.msgIn,
+      msgOut: f.msgOut,
+      inDays: f.inDays.size,
+      outAfterIn: f.outAfterIn,
+      pastOrders,
+      firstSeen,
+      priority: pr.group,
+      priorityWhy: pr.why,
     });
   }
   return { entries, outside };

@@ -95,6 +95,7 @@ export async function loadBase(options: { fresh?: boolean } = {}): Promise<Loade
     messages: messages.map((m) => ({ phone: m.phone, at: m.at, direction: m.direction, line: m.line || "", text: m.direction === "in" ? messageText({ type: m.type || "text", text: m.text }) : "" })),
     touches: touches.map((t) => ({ leadId: t.leadId, outcome: t.outcome })),
     decisions: new Map(Array.from(latestByLead(analyses).entries()).map(([id, a]) => [id, a.decision || ""])),
+    ai: new Map(Array.from(latestByLead(analyses).entries()).map(([id, a]) => [id, { decision: a.decision || "", temperature: a.temperature || "", lostReason: a.lostReason || "" }])),
     staff: await ourPhoneKeys(map),
     optedOut,
     sellers,
