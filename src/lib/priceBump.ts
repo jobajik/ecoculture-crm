@@ -12,11 +12,17 @@ import { BASE_VARIETY, priceKey, type PriceRow } from "./priceList";
  * 26.11.2026 — «поменяй прайс на эустому 50 см на 250 тенге за стебель»: правило может не прибавлять, а СТАВИТЬ цену
  * (`set`). Ставится всем строкам этой длины — общей и сортам со своей ценой: иначе сорт остался бы на старой и перебил
  * новую общую. Строка, где цена уже такая, не пишется, но правило пустым не считается.
+ *
+ * 09.12.2026 — «измени прайс на хризу с завтрашнего дня: высший 580 → 530, первый 530 → 480…»: названные «старые» цены
+ * были ценами ОДНОГО сорта (Altaj), у остальных девяти они другие (440 / 410 / 350 / 220 / 120), и «поставить 530 всем»
+ * подняло бы их на 90 ₸. Поэтому правило может называть сорт (`variety`): тогда трогается только его строка.
  */
 export interface BumpRule {
   flowerType: string;
   /** Пусто — все длины и категории этого цветка. */
   grade?: string;
+  /** Пусто — все сорта (общая строка и сорта со своей ценой). Название — только строка этого сорта. */
+  variety?: string;
   /** На сколько тенге изменить цену стебля (минус — опустить). */
   delta?: number;
   /** Или поставить цену стебля — вместо `delta`. */
@@ -45,6 +51,7 @@ export function planPriceBump(prices: Map<string, PriceRow>, rules: BumpRule[]):
     for (const row of prices.values()) {
       if (row.flowerType !== rule.flowerType || row.borrowedFrom || !(row.price > 0)) continue;
       if (rule.grade && row.grade !== rule.grade) continue;
+      if (rule.variety && row.variety !== rule.variety) continue;
       const key = priceKey(row.flowerType, row.variety, row.grade);
       if (lines.has(key)) return `Позиция «${row.variety || "Все сорта"} · ${row.grade}» попала в два правила — уберите пересечение`;
       const after = Math.round((setting ? target : row.price + delta) * 100) / 100;

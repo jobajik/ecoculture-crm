@@ -6,6 +6,7 @@
  * Запуск: npx tsx scripts/price-bump.ts <файл.json> [--yes]
  *   файл: { "kind": "" | "retail", "rules": [ { "flowerType": "rose", "delta": 10 }, { "flowerType": "eustoma", "grade": "Стандарт", "delta": 100 } ] }
  *   поставить цену вместо прибавки: { "flowerType": "eustoma", "grade": "50", "set": 250 }
+ *   только одному сорту: { "flowerType": "chrysanthemum", "variety": "Altaj", "grade": "Высшая", "set": 530 }
  * После записи клиентского прайса правит ту же цену в текстах рассылок, которые собраны, но ещё не ушли (`repriceText`).
  *
  * Цена С ЗАВТРАШНЕГО ДНЯ (02.12.2026, владелец: «сделай прайс с завтрашнего дня…»): `--date ГГГГ-ММ-ДД` — строки пишутся
@@ -46,11 +47,11 @@ async function main() {
   if (typeof plan === "string") throw new Error(plan);
   console.log(`${PRICE_KIND_LABELS[kind]} · на ${today} · строк к изменению: ${plan.lines.length}`);
   for (const rule of input.rules) {
-    const own = plan.lines.filter((l) => l.flowerType === rule.flowerType && (!rule.grade || l.grade === rule.grade));
-    console.log(`\n--- ${FLOWER_TYPE_LABELS[rule.flowerType] ?? rule.flowerType}${rule.grade ? ` · ${formatGrade(rule.grade)}` : " · все длины"}: ${rule.set ? `поставить ${rule.set} тг` : `${(rule.delta ?? 0) > 0 ? "+" : ""}${rule.delta} тг`}, строк ${own.length}`);
+    const own = plan.lines.filter((l) => l.flowerType === rule.flowerType && (!rule.grade || l.grade === rule.grade) && (!rule.variety || l.variety === rule.variety));
+    console.log(`\n--- ${FLOWER_TYPE_LABELS[rule.flowerType] ?? rule.flowerType}${rule.variety ? ` · ${rule.variety}` : ""}${rule.grade ? ` · ${formatGrade(rule.grade)}` : " · все длины"}: ${rule.set ? `поставить ${rule.set} тг` : `${(rule.delta ?? 0) > 0 ? "+" : ""}${rule.delta} тг`}, строк ${own.length}`);
     for (const l of own) console.log(`  ${(l.variety || "Все сорта").padEnd(24)} ${formatGrade(l.grade).padEnd(14)} ${String(l.before).padStart(7)} -> ${String(l.after).padStart(7)}`);
   }
-  if (plan.empty.length > 0) throw new Error(`По правилу не нашлось ни одной цены: ${plan.empty.map((r) => `${r.flowerType}${r.grade ? ` · ${r.grade}` : ""}`).join("; ")} — ничего не записано`);
+  if (plan.empty.length > 0) throw new Error(`По правилу не нашлось ни одной цены: ${plan.empty.map((r) => `${r.flowerType}${r.variety ? ` · ${r.variety}` : ""}${r.grade ? ` · ${r.grade}` : ""}`).join("; ")} — ничего не записано`);
   // Тексты рассылок, которые собраны, но ещё не ушли: в них стоит прежняя цена (план автопилота собирается в 9:00).
   const names = { flower: (f: string) => FLOWER_TYPE_LABELS[f] ?? f, grade: formatGrade };
   const active = new Set<string>([BROADCAST_STATUSES.DRAFT, BROADCAST_STATUSES.SENDING, BROADCAST_STATUSES.PAUSED]);

@@ -54,6 +54,19 @@ check("и прибавить, и поставить — отказ", typeof plan
 const afterSet = currentPrices([...rows2, ...set.lines.map((l) => R(l.flowerType, l.variety, l.grade, l.after, "2026-11-26"))], "2026-11-26");
 check("после: любой сорт 50 см — 250, Стандарт как был", [priceFor(afterSet, "eustoma", "Corelli Pink", "50"), priceFor(afterSet, "eustoma", "Новый", "50"), priceFor(afterSet, "eustoma", "Corelli Pink", "Стандарт")], [250, 250, 570]);
 
+console.log("\n— Один сорт (09.12.2026: названы цены Altaj, у остальных сортов они другие) —");
+const chr = [R("chrysanthemum", "Altaj", "Высшая", 580), R("chrysanthemum", "Altaj", "Третья", 270), R("chrysanthemum", "Bacardy", "Высшая", 440), R("chrysanthemum", "Bacardy", "Третья", 220), R("chrysanthemum", "", "Высшая", 440)];
+const one = planPriceBump(currentPrices(chr, "2026-12-10"), [{ flowerType: "chrysanthemum", variety: "Altaj", grade: "Высшая", set: 530 }, { flowerType: "chrysanthemum", variety: "Altaj", grade: "Третья", set: 250 }]);
+if (typeof one === "string") throw new Error(one);
+check("трогается только названный сорт", one.lines.map((l) => `${l.variety}·${l.grade}:${l.before}→${l.after}`), ["Altaj·Высшая:580→530", "Altaj·Третья:270→250"]);
+const allSet = planPriceBump(currentPrices(chr, "2026-12-10"), [{ flowerType: "chrysanthemum", grade: "Высшая", set: 530 }]);
+check("без сорта то же правило подняло бы остальные — поэтому сорт и называем", typeof allSet === "string" ? allSet : allSet.lines.filter((l) => l.after > l.before).map((l) => l.variety || "все"), ["все", "Bacardy"]);
+const afterOne = currentPrices([...chr, ...one.lines.map((l) => R(l.flowerType, l.variety, l.grade, l.after, "2026-12-10"))], "2026-12-10");
+check("после: Altaj 530 / 250, Bacardy 440 / 220 как были", [priceFor(afterOne, "chrysanthemum", "Altaj", "Высшая"), priceFor(afterOne, "chrysanthemum", "Altaj", "Третья"), priceFor(afterOne, "chrysanthemum", "Bacardy", "Высшая"), priceFor(afterOne, "chrysanthemum", "Bacardy", "Третья")], [530, 250, 440, 220]);
+check("накануне цена Altaj прежняя", priceFor(currentPrices([...chr, ...one.lines.map((l) => R(l.flowerType, l.variety, l.grade, l.after, "2026-12-10"))], "2026-12-09"), "chrysanthemum", "Altaj", "Высшая"), 580);
+const noVar = planPriceBump(currentPrices(chr, "2026-12-10"), [{ flowerType: "chrysanthemum", variety: "Алтай", grade: "Высшая", set: 530 }]);
+check("сорта с таким названием нет — правило пустое, ничего не пишется", typeof noVar === "string" ? noVar : [noVar.lines.length, noVar.empty.length], [0, 1]);
+
 console.log("\n— Тексты рассылок, которые ещё не ушли —");
 const names = { flower: (f: string) => (f === "eustoma" ? "Эустома" : f === "rose" ? "Роза" : f), grade: (g: string) => (/^\d+$/.test(g) ? `${g} см` : g) };
 const draft = ["Здравствуйте, {имя}!", "Свежий срез:", "", "• Эустома Corelli Pink, 50 см — *155 ₸*", "• Эустома Alissa White, 50 см — *400 ₸*", "• Эустома Alissa White, Стандарт — *630 ₸*", "• Роза Jumilia, 50 см — *155 ₸*", "", "Поставить вам на завтра?"].join("\n");
