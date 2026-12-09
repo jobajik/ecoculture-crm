@@ -5,7 +5,7 @@
  *
  * Запуск: npx tsx scripts/check-volume-discount.ts
  */
-import { parseVolumeDiscount, volumeDiscountHit, volumeDiscountNote, volumeDiscountPromptBlock, volumeDiscountReply, volumeDiscountTalkNote, volumeDiscountTalkReply } from "../src/lib/volumeDiscount";
+import { parseVolumeDiscount, volumeDiscountHit, volumeDiscountNote, volumeDiscountOnce, volumeDiscountPromptBlock, volumeDiscountReply, volumeDiscountTalkNote, volumeDiscountTalkReply } from "../src/lib/volumeDiscount";
 
 let fails = 0;
 function check(label: string, actual: unknown, expected: unknown) {
@@ -34,6 +34,7 @@ check("команде: состав, день, сумма по прайсу и �
 check("разговор об объёме: первый раз — про скидку, потом — что уточняем (не повторяемся)", [volumeDiscountTalkReply(hit, []) === reply, volumeDiscountTalkReply(hit, ["Здравствуйте!", reply]).includes("ещё уточняю")], [true, true]);
 const talk = volumeDiscountTalkNote(hit, [{ flowerType: "chrysanthemum", variety: "Altaj", grade: "Третья", quantity: 600 }]);
 check("команде о разговоре: состав без цен и что делать", [talk.startsWith("внимание: скидка от объёма"), talk.includes("Altaj Третья 600 шт."), talk.includes("ответьте клиенту")], [true, true, true]);
+check("заказ остановлен, а про скидку уже сказано — не повторяемся; обычный текст заказа не трогаем", [volumeDiscountOnce(reply, [reply]).includes("ещё уточняю"), volumeDiscountOnce(reply, ["Здравствуйте!"]) === reply, volumeDiscountOnce("Заказ №AB12C оформлен.", [reply])], [true, true, "Заказ №AB12C оформлен."]);
 const block = volumeDiscountPromptBlock(rules);
 check("подсказка: условие, запрет называть размер и оформлять, позвать человека", [block.includes("Хризантема: на заказ от 500 шт."), block.includes("до 10 %"), block.includes("НЕ называй"), block.includes("order не заполняй"), block.includes("скидка от объёма: позиция, количество"), block.includes("НЕ говори, что скидки нет")], [true, true, true, true, true, true]);
 check("правил нет — блока нет", volumeDiscountPromptBlock([]), "");

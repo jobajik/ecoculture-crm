@@ -78,7 +78,13 @@ export function volumeDiscountNote(hit: VolumeDiscountHit, items: { flowerType: 
  * (одно и то же сообщение дважды не шлём). `ours` — наши последние реплики в разговоре.
  */
 export function volumeDiscountTalkReply(hit: VolumeDiscountHit, ours: string[]): string {
-  return ours.some((t) => /индивидуальная скидка до \d/.test(t)) ? "Размер скидки по вашему заказу ещё уточняю, напишу вам здесь же." : volumeDiscountReply(hit);
+  return volumeDiscountOnce(volumeDiscountReply(hit), ours);
+}
+
+/** Мы уже сказали клиенту про скидку — второй раз то же сообщение не шлём: «размер ещё уточняю». Иной текст — как есть. */
+export function volumeDiscountOnce(text: string, ours: string[]): string {
+  const about = (t: string) => /индивидуальная скидка до \d/.test(t);
+  return about(text) && ours.some(about) ? "Размер скидки по вашему заказу ещё уточняю, напишу вам здесь же." : text;
 }
 
 /** Записка команде, когда заказ ещё не подтверждён (цен в черновике нет). */

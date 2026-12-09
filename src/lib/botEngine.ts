@@ -56,7 +56,7 @@ import { FLOWER_TYPE_LABELS } from "./constants";
 import type { BotIncoming } from "./greenOut";
 import { phoneKey } from "./leads";
 import { parsePush, pushLines, pushPromptBlock, SALES_PUSH_SETTING } from "./salesPush";
-import { parseVolumeDiscount, volumeDiscountHit, volumeDiscountPromptBlock, volumeDiscountTalkNote, volumeDiscountTalkReply, VOLUME_DISCOUNT_SETTING } from "./volumeDiscount";
+import { parseVolumeDiscount, volumeDiscountHit, volumeDiscountOnce, volumeDiscountPromptBlock, volumeDiscountTalkNote, volumeDiscountTalkReply, VOLUME_DISCOUNT_SETTING } from "./volumeDiscount";
 import { priceFor } from "./priceList";
 import { BOT_CHANNEL, type SellerChannel } from "./sellerChannel";
 import { closerPromptBlock, feminize, nextShipDay, regionPromptBlock } from "./managerProfile";
@@ -717,7 +717,9 @@ export async function botAct(
     : volumeDiscountHit(parseVolumeDiscount((await settingsMap().catch(() => ({}) as Record<string, string>))[VOLUME_DISCOUNT_SETTING]), decision.order.items ?? []);
   if (decision.order.confirmed) {
     const placed = await placeBotOrder({ phone: chat.phone, senderName: chat.name, draft: decision.order, kaspiPhone: decision.kaspiPhone, channel });
-    text = cancelledText ? `${cancelledText}\n${placed.text}` : placed.text;
+    // Заказ остановлен из-за скидки от объёма, а про неё клиенту уже сказано — не повторяемся (`volumeDiscountOnce`).
+    const placedText = volumeDiscountOnce(placed.text, chat.context.filter((c) => c.role === "us").slice(-4).map((c) => c.text));
+    text = cancelledText ? `${cancelledText}\n${placedText}` : placedText;
     if (placed.note) notes.unshift(placed.note);
   } else if (talkHit) {
     // Скидка от объёма, заказ ещё не подтверждён: ответ ставит код, а не модель (`volumeDiscount.ts`).
