@@ -4051,16 +4051,27 @@ GitHub» ещё не значит «сборка Vercel прошла». Без �
 → 540 / 490 / 330 / 250 / 150 / 120 (вторая запись на ту же дату переписала первую); остальные сорта не менялись.
 Урок: «старая цена» в просьбе — это проверка, к каким строкам она относится.
 
-Скидка от объёма — не цена прайса, а решение менеджера (в форме заявки цену ставит он), поэтому в прайс она не
-записана. Устроено в две половины: ФАКТ — строкой в указаниях владельца (`BotInstructions`, после «Минимальная
-партия»): «Хризантема: на заказ от 500 шт. индивидуальная скидка до 10 %»; ПОВЕДЕНИЕ — в подсказках кода
-(`systemPrompt` — блок «СКИДКА ОТ ОБЪЁМА», `assistantSystemPrompt` — пункт в «Что НЕЛЬЗЯ»): если скидка от объёма
-названа без точной цены («индивидуальная», «до N %»), бот и помощники говорят, что она возможна, размер не называют,
-заказ на такой объём сами НЕ оформляют (счёт Kaspi ушёл бы по полной цене) и зовут человека (alert / needs_manager
-«скидка от объёма: …»). Указания владельца ограничены 4 000 знаков (было 3 917) — длинное правило туда не влезло бы.
-Строки в указаниях дописывает и убирает `scripts/bot-instructions-line.ts <json> [--yes]` (`after` — после какой
-строки вставить; без `--yes` печатает указания как есть и какими станут). `dump-prices.ts --date ГГГГ-ММ-ДД` печатает
-прайс на будущий день. Проверки — `check-wa-lines` («скидка от объёма»), `check-price-bump`.
+**Скидка от объёма** (`src/lib/volumeDiscount.ts`, настройка `VolumeDiscount`, проверка — `check-volume-discount`). Это
+не цена прайса, а решение человека (в форме заявки цену ставит менеджер), поэтому в прайс она не записана. Настройка —
+JSON-список `[{"flowerType":"chrysanthemum","from":500,"upToPercent":10}]`, ставит и снимает
+`scripts/volume-discount.ts <json> [--yes]` / `--clear`. Где действует:
+
+- **подсказка** бота, «продаёт сам» и помощников — блок `volumeDiscountPromptBlock` (идёт тем же хвостом, что
+  «Распродаём в первую очередь», `pushText`): сказать, что на такой объём скидка возможна, размер не называть, «скидки
+  нет» не говорить, заказ не оформлять, позвать человека;
+- **заказ бота и помощника — стережёт код** (`volumeDiscountHit` в `placeBotOrder`): стеблей этого цветка в заказе не
+  меньше порога (все сорта и категории вместе, хризантема Есентая и Rose Farm — один цветок) — заявка и счёт Kaspi НЕ
+  создаются, клиенту уходит «на заказ от 500 шт. у нас индивидуальная скидка до 10 %, уточню размер и напишу здесь же»,
+  команде и менеджеру клиента — записка с составом и суммой по прайсу. Заявку по поручению менеджера (`byManager`)
+  это не останавливает: цену он решает сам.
+
+Первая версия была строкой в указаниях владельца и правилом в общей подсказке — проба на выдуманных разговорах
+(`bot-try.ts`) показала, что модель его не держит: на «600 шт., скидка будет?» ответила «скидка по прайсу не
+предусмотрена» и оформила заказ на 162 000 ₸, 1 000 шт. оформила молча (указания владельца «оформляй сразу» главнее
+общих правил). Урок тот же, что в граблях 1.11: что нельзя нарушать, проверяет код, а не подсказка. `bot-try.ts`
+теперь печатает, что такой заказ остановит код. Заодно: указания владельца ограничены 4 000 знаков (стоит 3 917),
+строки в них дописывает и убирает `scripts/bot-instructions-line.ts <json> [--yes]` (`after` — после какой строки;
+без `--yes` — показ); `dump-prices.ts --date ГГГГ-ММ-ДД` печатает прайс на будущий день.
 
 
 - **кто ограничен** (`cityScopeOf`): роль `manager` с посадкой в город (`session.user.store`). РОП, администратор,
@@ -4567,7 +4578,7 @@ src/
 `check-payment-stage`, `check-order-delete`, `check-action-refusals`, `check-sheet-cell`,
 `check-auth-role`, `check-cash-by-flower`, `check-payments`, `check-writeoff-bulk`,
 `check-integrity`, `check-order-stage`, `check-plan-overview`, `check-order-return`,
-`check-price-groups`, `check-client-analytics`, `check-stock-analytics`, `check-finance-analytics`, `check-leads`, `check-kaspi`, `check-payment-status`, `check-talks`, `check-calls`, `check-broadcasts`, `check-point`, `check-wa-automation`, `check-flower-sales`, `check-period-nav`, `check-bot-order`, `check-phone`, `check-bot-photos`, `check-office`, `check-batch-fix`, `check-bot-turn`, `check-wa-lines`, `check-auto-broadcast`, `check-staff-command`, `check-leads-bulk`, `check-payroll`, `check-payroll-work`, `check-greenhouse`, `check-intake`, `check-pickup`, `check-palette`, `check-form-feedback`, `check-today-queue`, `check-people`, `check-myday-retail`, `check-myday-agronomist`, `check-person-card`.
+`check-price-groups`, `check-client-analytics`, `check-stock-analytics`, `check-finance-analytics`, `check-leads`, `check-kaspi`, `check-payment-status`, `check-talks`, `check-calls`, `check-broadcasts`, `check-point`, `check-wa-automation`, `check-flower-sales`, `check-period-nav`, `check-bot-order`, `check-phone`, `check-bot-photos`, `check-office`, `check-batch-fix`, `check-bot-turn`, `check-wa-lines`, `check-auto-broadcast`, `check-staff-command`, `check-leads-bulk`, `check-payroll`, `check-payroll-work`, `check-greenhouse`, `check-intake`, `check-pickup`, `check-palette`, `check-form-feedback`, `check-today-queue`, `check-people`, `check-myday-retail`, `check-myday-agronomist`, `check-person-card`, `check-volume-discount`.
 
 - `check-planning` — роли РОПа и агронома, изоляция производств, упсерт без дублей, выход высшей;
 - `check-balance` — блоки направлений и целочисленное распределение остатка;

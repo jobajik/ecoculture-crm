@@ -1,3 +1,4 @@
+import { parseVolumeDiscount, volumeDiscountHit, volumeDiscountNote, volumeDiscountReply, VOLUME_DISCOUNT_SETTING } from "./volumeDiscount";
 import { listSellableBatches } from "./repo/sellable";
 import { prefetchTables, SHEET_TABS } from "./sheets";
 import { localDayKey } from "./timezone";
@@ -258,6 +259,14 @@ export async function placeBotOrder(input: {
               }`
             : "",
       };
+    }
+
+    // Скидка от объёма (09.12.2026, `volumeDiscount.ts`): размер решает человек. Заказ бот не оформляет — счёт Kaspi
+    // ушёл бы по полной цене; клиенту — что скидка возможна, команде — записка с составом. Заявку по поручению
+    // менеджера это не останавливает: цену он решает сам.
+    if (!input.preview && !input.byManager) {
+      const hit = volumeDiscountHit(parseVolumeDiscount(map[VOLUME_DISCOUNT_SETTING]), plan.items);
+      if (hit) return { text: volumeDiscountReply(hit), orderId: "", note: volumeDiscountNote(hit, plan.items, plan.deliveryDate) };
     }
 
     if (input.preview) {

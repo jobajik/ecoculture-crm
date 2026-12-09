@@ -56,6 +56,7 @@ import { FLOWER_TYPE_LABELS } from "./constants";
 import type { BotIncoming } from "./greenOut";
 import { phoneKey } from "./leads";
 import { parsePush, pushLines, pushPromptBlock, SALES_PUSH_SETTING } from "./salesPush";
+import { parseVolumeDiscount, volumeDiscountPromptBlock, VOLUME_DISCOUNT_SETTING } from "./volumeDiscount";
 import { priceFor } from "./priceList";
 import { BOT_CHANNEL, type SellerChannel } from "./sellerChannel";
 import { closerPromptBlock, feminize, nextShipDay, regionPromptBlock } from "./managerProfile";
@@ -191,12 +192,15 @@ async function sellableText(): Promise<string> {
 /** «Распродаём в первую очередь» (`salesPush.ts`) — блок подсказки по основному складу. Сбой — пусто. */
 async function pushText(): Promise<string> {
   try {
-    const items = parsePush((await settingsMap())[SALES_PUSH_SETTING]);
-    if (items.length === 0) return "";
+    const map = await settingsMap();
+    // Скидка от объёма (`volumeDiscount.ts`) идёт тем же хвостом подсказки: и боту, и помощникам на номерах менеджеров.
+    const discount = volumeDiscountPromptBlock(parseVolumeDiscount(map[VOLUME_DISCOUNT_SETTING]));
+    const items = parsePush(map[SALES_PUSH_SETTING]);
+    if (items.length === 0) return discount;
     const now = new Date();
     const [batches, settings, prices] = await Promise.all([listSellableBatches(), getSettings(), getCurrentPrices(localDayKey())]);
     const stock = Array.from(stockMap(inStore(batches, ""), settings, now).values());
-    return pushPromptBlock(pushLines(items, stock, (f, v, g) => priceFor(prices, f, v, g)));
+    return [pushPromptBlock(pushLines(items, stock, (f, v, g) => priceFor(prices, f, v, g))), discount].filter(Boolean).join("\n\n");
   } catch {
     return "";
   }
@@ -435,10 +439,6 @@ export function systemPrompt(p: {
     "не спорь, что ты и есть менеджер: «передала руководителю, он свяжется здесь», alert обязательно.",
     "Доставка — завтра и позже обычно; сегодня — только если клиент просит (после 12:00 из офиса — сегодня, см. ниже), не обещай время.",
     "Жалоба — извинись, скажи, что разберёмся, задай уточняющий вопрос и заполни alert. Разговор продолжаешь ты.",
-    "СКИДКА ОТ ОБЪЁМА. Если в указаниях владельца названа скидка от объёма без точной цены («индивидуальная», «до N %») — её",
-    "размер решает руководитель, не ты. Клиент берёт такой объём или спрашивает о скидке: скажи, что на этот объём скидка",
-    "возможна и размер ты уточнишь и напишешь здесь же. Процент и цену со скидкой сам НЕ называй. Заказ на такой объём НЕ",
-    "оформляй (order не заполняй): счёт ушёл бы по полной цене. Заполни alert («скидка от объёма: позиция, количество»).",
     "",
     "silent=true — только если: автоответ магазина или бота (шаблон, часы работы, адрес); кивок без вопроса; разговор о доставке",
     "уже оформленного заказа («келди», «пришли», «выезжаю», «буду через 5 минут»). Не обещай позвонить, приехать или прислать файл.",

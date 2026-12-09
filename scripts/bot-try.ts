@@ -21,6 +21,7 @@ import { emptyBotChat, listBotChats, settingsMap } from "../src/lib/repo/broadca
 import { botClientContext } from "../src/lib/botOrderRunner";
 import { listBotPhotos } from "../src/lib/repo/botPhotos";
 import { isInfoPhoto, photoLabel, pickItemPhoto } from "../src/lib/botPhotos";
+import { parseVolumeDiscount, volumeDiscountHit, volumeDiscountReply, VOLUME_DISCOUNT_SETTING } from "../src/lib/volumeDiscount";
 
 type Line = { role: "client" | "us"; text: string };
 
@@ -38,7 +39,9 @@ async function main() {
     console.log("=== О клиенте (как видит бот)");
     console.log((await botClientContext(spec.phone)).replace(/\+?\d[\d ()-]{8,}\d/g, (m) => `…${m.replace(/\D/g, "").slice(-4)}`));
   }
-  const instructions = botSettingsFrom(await settingsMap(true)).instructions;
+  const map = await settingsMap(true);
+  const instructions = botSettingsFrom(map).instructions;
+  const discount = parseVolumeDiscount(map[VOLUME_DISCOUNT_SETTING]);
   const start = Date.now() - 3 * 3600000;
   const photos = await listBotPhotos(true);
   for (const c of spec.cases) {
@@ -56,7 +59,10 @@ async function main() {
     else if (!d.silent) console.log("фото: нет");
     if (d.alert) console.log(`тревога: ${d.alert}`);
     if (d.invoiceAgain || d.kaspiPhone) console.log(`[просит перевыставить счёт${d.kaspiPhone ? " на другой номер" : ""}]`);
-    if (d.order.confirmed) console.log("[ОФОРМИЛ ЗАКАЗ]");
+    // Скидка от объёма: такой заказ останавливает код (`placeBotOrder`), что бы ни решила модель.
+    const stop = d.order.confirmed ? volumeDiscountHit(discount, d.order.items) : null;
+    if (stop) console.log(`[ЗАКАЗ ОСТАНОВЛЕН КОДОМ: скидка от объёма, ${stop.quantity} шт.] клиенту уйдёт: ${volumeDiscountReply(stop)}`);
+    else if (d.order.confirmed) console.log("[ОФОРМИЛ ЗАКАЗ]");
     if (d.cancelOrder) console.log(`[отмена заказа ${d.cancelOrder}]`);
   }
 }
