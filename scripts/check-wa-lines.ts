@@ -171,6 +171,9 @@ check("память из переписки номера", [mem.phone, mem.name,
 
 const persona = systemPrompt({ instructions: "", prices: "", stock: "", broadcast: "", client: "", today: "2026-10-19", managerName: "Ильяс" });
 const botP = systemPrompt({ instructions: "", prices: "", stock: "", broadcast: "", client: "", today: "2026-10-19" });
+check("бот и «продаёт сам»: скидку от объёма не называют, заказ не оформляют, зовут человека (09.12.2026)", [botP, persona].map((x) => /СКИДКА ОТ ОБЪЁМА[\s\S]*order не заполняй[\s\S]*alert \(«скидка от объёма/.test(x)), [true, true]);
+const discP = systemPrompt({ instructions: "- Хризантема: на заказ от 500 шт. индивидуальная скидка до 10 %.", prices: "", stock: "", broadcast: "", client: "", today: "2026-12-09" });
+check("строка владельца о скидке доходит до подсказки", discP.includes("на заказ от 500 шт. индивидуальная скидка до 10 %"), true);
 check("подсказка помощника: от имени Ильяса, в мужском роде", [persona.startsWith("Ты — Ильяс, менеджер"), persona.includes("передала"), persona.includes("наберу вас")], [true, false, true]);
 check("подсказка помощника: не клиент (семья, водитель, коллега) — молчать", persona.includes("silent=true, если собеседник — не покупатель цветов"), true);
 check("подсказка бота — прежняя", [botP.startsWith("Ты — сильный продавец"), botP.includes("передала руководителю")], [true, true]);
@@ -229,6 +232,7 @@ const zPrompt = assistantSystemPrompt({ managerName: "Земфира", prices: "
 check("подсказка Земфиры: от её имени, передаёт менеджеру, не оформляет", ["помощник Земфиры", "женский род", "ПЕРЕДАЁТ менеджеру по оформлению", "передаёшь менеджеру по оформлению", "связаться с клиентом"].map((x) => zPrompt.includes(x)), [true, true, true, true, true]);
 check("подсказка Земфиры: без обещания «оформляешь»", zPrompt.includes("напиши, что оформляешь"), false);
 const mPrompt = assistantSystemPrompt({ managerName: "Ильяс", prices: "", stock: "", storeNote: "", harvest: "", push: "", client: "", instructions: "", today: "2026-10-20" });
+check("помощник: размер скидки от объёма не называет, передаёт менеджеру (09.12.2026)", /размер скидки от объёма[\s\S]*needs_manager = «скидка от объёма/.test(mPrompt), true);
 check("подсказка менеджера: как раньше", [mPrompt.includes("помощник менеджера по продажам Ильяс"), mPrompt.includes("напиши, что оформляешь"), mPrompt.includes("Земфира")], [true, true, false]);
 
 // --- Замечания Земфиры к боту (21.10.2026) ------------------------------------------------

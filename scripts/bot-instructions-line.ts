@@ -8,8 +8,9 @@ dotenv.config();
  * Без --yes — показ: печатает указания как есть и какими станут. Повторный запуск ничего не дублирует.
  *
  *   npx tsx scripts/bot-instructions-line.ts <файл.json> [--yes]
- *   файл: { "drop": ["^- Старая строка.*$"], "add": ["- Новая строка"] }
- *     drop — регулярные выражения строк, которые убрать (флаг m); add — строки, которые дописать в конец, если их ещё нет.
+ *   файл: { "drop": ["^- Старая строка.*$"], "add": ["- Новая строка"], "after": "^- Минимальная партия.*$" }
+ *     drop — регулярные выражения строк, которые убрать (флаг m); add — строки, которые дописать, если их ещё нет;
+ *     after — после какой строки вставить (регулярное выражение, флаг m); не названа или не нашлась — в конец.
  */
 import { readFileSync } from "fs";
 import { settingsMap } from "../src/lib/repo/broadcasts";
@@ -18,7 +19,7 @@ import { saveSettings } from "../src/lib/repo/settings";
 async function main() {
   const file = process.argv[2];
   if (!file) throw new Error("Укажите файл с правками");
-  const input = JSON.parse(readFileSync(file, "utf-8").replace(/^﻿/, "")) as { drop?: string[]; add?: string[] };
+  const input = JSON.parse(readFileSync(file, "utf-8").replace(/^﻿/, "")) as { drop?: string[]; add?: string[]; after?: string };
   const map = await settingsMap(true);
   const before = map.BotInstructions || "";
   console.log(`---NOW (${before.length} знаков)---\n${before}\n---END---`);
@@ -35,7 +36,14 @@ async function main() {
       console.log(`уже есть: ${text.slice(0, 60)}`);
       continue;
     }
-    after = `${after.replace(/\s+$/, "")}\n${text}`;
+    const anchor = input.after ? new RegExp(input.after, "m").exec(after) : null;
+    if (anchor) {
+      const at = anchor.index + anchor[0].length;
+      after = `${after.slice(0, at)}\n${text}${after.slice(at)}`;
+    } else {
+      if (input.after) console.log(`строка-ориентир не нашлась, дописываю в конец: ${input.after}`);
+      after = `${after.replace(/\s+$/, "")}\n${text}`;
+    }
   }
   // Форма «Бот» хранит не больше 4000 знаков — длиннее обрежется при следующем сохранении.
   if (after.length > 4000) throw new Error(`длиннее 4000 знаков: ${after.length} — сократите строку или уберите лишнее`);

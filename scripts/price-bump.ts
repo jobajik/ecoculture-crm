@@ -85,6 +85,9 @@ async function main() {
     console.log("\nЭто показ. Чтобы записать — добавьте --yes.");
     return;
   }
+  // Сегодняшние цены ДО записи: с ними сравниваем после (а не с «было» плана — оно считано на будущий день и при второй
+  // правке той же даты уже не равно сегодняшнему: 09.12.2026 проверка ложно сообщила «сегодняшняя цена изменилась»).
+  const todayBefore = later ? await getCurrentPrices(now, kind) : null;
   const result = await savePrices(plan.lines.map((l) => ({ flowerType: l.flowerType, variety: l.variety, grade: l.grade, price: l.after })), today, kind);
   console.log(`\nЗаписано: новых строк ${result.created}, переписано сегодняшних ${result.updated}.`);
   const after = await getCurrentPrices(today, kind);
@@ -95,7 +98,7 @@ async function main() {
   console.log(`В неотправленных рассылках цена исправлена: получателей ${fix.people}, общих текстов ${fix.broadcasts}.`);
   if (later) {
     const still = await getCurrentPrices(now, kind);
-    const moved = plan.lines.filter((l) => (still.get(`${l.flowerType}|${l.variety}|${l.grade}`)?.price ?? 0) !== l.before);
+    const moved = plan.lines.filter((l) => (still.get(`${l.flowerType}|${l.variety}|${l.grade}`)?.price ?? 0) !== (todayBefore?.get(`${l.flowerType}|${l.variety}|${l.grade}`)?.price ?? 0));
     console.log(moved.length === 0 ? `Сегодня (${now}) цены прежние — новые начнут действовать ${today}.` : `ВНИМАНИЕ: сегодняшняя цена изменилась у ${moved.length} строк`);
   }
   console.log(wrong.length === 0 ? "Проверка чтением: все цены на месте." : `ВНИМАНИЕ: не совпало строк ${wrong.length}: ${wrong.slice(0, 5).map((l) => `${l.variety || "Все сорта"} ${l.grade}`).join(", ")}`);
