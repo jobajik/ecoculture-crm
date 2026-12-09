@@ -56,7 +56,7 @@ import { FLOWER_TYPE_LABELS } from "./constants";
 import type { BotIncoming } from "./greenOut";
 import { phoneKey } from "./leads";
 import { parsePush, pushLines, pushPromptBlock, SALES_PUSH_SETTING } from "./salesPush";
-import { parseVolumeDiscount, volumeDiscountPromptBlock, VOLUME_DISCOUNT_SETTING } from "./volumeDiscount";
+import { parseVolumeDiscount, volumeDiscountHit, volumeDiscountPromptBlock, volumeDiscountTalkNote, volumeDiscountTalkReply, VOLUME_DISCOUNT_SETTING } from "./volumeDiscount";
 import { priceFor } from "./priceList";
 import { BOT_CHANNEL, type SellerChannel } from "./sellerChannel";
 import { closerPromptBlock, feminize, nextShipDay, regionPromptBlock } from "./managerProfile";
@@ -711,10 +711,19 @@ export async function botAct(
     if (c.text) cancelledText = c.text;
     if (!decision.order.confirmed && c.text) text = c.cancelled && decision.reply ? `${c.text} ${decision.reply}` : c.text;
   }
+  // Клиент ведёт речь о заказе на объём со скидкой (подтверждённый заказ остановит `placeBotOrder`). Сбой чтения — как раньше.
+  const talkHit = decision.order.confirmed
+    ? null
+    : volumeDiscountHit(parseVolumeDiscount((await settingsMap().catch(() => ({}) as Record<string, string>))[VOLUME_DISCOUNT_SETTING]), decision.order.items ?? []);
   if (decision.order.confirmed) {
     const placed = await placeBotOrder({ phone: chat.phone, senderName: chat.name, draft: decision.order, kaspiPhone: decision.kaspiPhone, channel });
     text = cancelledText ? `${cancelledText}\n${placed.text}` : placed.text;
     if (placed.note) notes.unshift(placed.note);
+  } else if (talkHit) {
+    // Скидка от объёма, заказ ещё не подтверждён: ответ ставит код, а не модель (`volumeDiscount.ts`).
+    text = volumeDiscountTalkReply(talkHit, chat.context.filter((c) => c.role === "us").slice(-4).map((c) => c.text));
+    notes.unshift(volumeDiscountTalkNote(talkHit, decision.order.items));
+    skipPhoto = true;
   } else if (decision.kaspiPhone || decision.invoiceAgain) {
     const again = await reissueBotInvoices(chat.phone, decision.kaspiPhone, channel);
     if (again) text = again;

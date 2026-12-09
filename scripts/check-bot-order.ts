@@ -315,6 +315,11 @@ async function main() {
   check("строка распродажи", pushLineText(plines[0]), "Хризантема, четвёртая категория — около 42 000 шт.: Altaj 180 ₸, Chik 120 ₸; от 1 000 шт. — 160 ₸");
   check("блок подсказки бота есть", pushPromptBlock(plines).startsWith("РАСПРОДАЁМ В ПЕРВУЮ ОЧЕРЕДЬ"), true);
   check("позиции нет на складе — блока нет", pushPromptBlock(pushLines(push, [], () => 0)), "");
+  // 09.12.2026: прайс Altaj четвёртой с 10.12 — 150 ₸, ниже «цены от объёма» 160 ₸ — её больше не называем.
+  const cheap = pushLines(push, pstock, (_f, v) => (v === "Altaj" ? 150 : 120));
+  check("цена от объёма выше прайса — в строке её нет", pushLineText(cheap[0]), "Хризантема, четвёртая категория — около 42 000 шт.: Altaj 150 ₸, Chik 120 ₸");
+  check("и в подсказке бота «ЦЕНА ОТ ОБЪЁМА» нет, а сама распродажа остаётся", [pushPromptBlock(cheap).includes("ЦЕНА ОТ ОБЪЁМА"), pushPromptBlock(cheap).startsWith("РАСПРОДАЁМ В ПЕРВУЮ ОЧЕРЕДЬ"), pushPromptBlock(plines).includes("ЦЕНА ОТ ОБЪЁМА")], [false, true, true]);
+  check("заказ при этом по меньшей цене", pushUnitPrice(push, "chrysanthemum", "Четвёртая", 1000, 150), 150);
   const pushOffers = pickNudgeOffers({
     stock: [...pstock, { flower: "chrysanthemum", variety: "Bacardy", grade: "Высшая", qty: 500 }],
     priceOf: (f, v, g) => (g === "Высшая" ? 580 : v === "Altaj" ? 180 : 120),

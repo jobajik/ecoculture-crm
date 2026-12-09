@@ -60,8 +60,8 @@ async function main() {
     if (d.alert) console.log(`тревога: ${d.alert}`);
     if (d.invoiceAgain || d.kaspiPhone) console.log(`[просит перевыставить счёт${d.kaspiPhone ? " на другой номер" : ""}]`);
     // Скидка от объёма: такой заказ останавливает код (`placeBotOrder`), что бы ни решила модель.
-    const stop = d.order.confirmed ? volumeDiscountHit(discount, d.order.items) : null;
-    if (stop) console.log(`[ЗАКАЗ ОСТАНОВЛЕН КОДОМ: скидка от объёма, ${stop.quantity} шт.] клиенту уйдёт: ${volumeDiscountReply(stop)}`);
+    const stop = volumeDiscountHit(discount, d.order.items ?? []);
+    if (stop) console.log(`[${d.order.confirmed ? "ЗАКАЗ ОСТАНОВЛЕН" : "ОТВЕТ ЗАМЕНЁН"} КОДОМ: скидка от объёма, ${stop.quantity} шт.] клиенту уйдёт: ${volumeDiscountReply(stop)}`);
     else if (d.order.confirmed) console.log("[ОФОРМИЛ ЗАКАЗ]");
     if (d.cancelOrder) console.log(`[отмена заказа ${d.cancelOrder}]`);
   }

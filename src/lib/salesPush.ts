@@ -95,13 +95,24 @@ const n = (v: number) => Math.round(v).toLocaleString("ru-RU").replace(/\s/g, " 
 /** Остаток для людей: вниз до сотен (точное число бот не называет). */
 const about = (v: number) => (v >= 1000 ? `около ${n(Math.floor(v / 1000) * 1000)}` : v >= 100 ? `около ${n(Math.floor(v / 100) * 100)}` : n(v));
 
+/**
+ * Цена от объёма имеет смысл, только пока она НИЖЕ прайса хотя бы у одного сорта на складе. 09.12.2026: прайс Altaj
+ * четвёртой категории с 10.12 — 150 ₸, а «от 1 000 шт. — 160 ₸» стояла с октября: бот назвал бы «цену от объёма» выше
+ * обычной (заказ при этом считался верно — `pushUnitPrice` берёт меньшую). Нет цен вовсе — показываем как раньше.
+ */
+export function bulkHelps(line: Pick<PushLine, "bulkFrom" | "bulkPrice" | "varieties">): boolean {
+  if (!(line.bulkFrom > 0) || !(line.bulkPrice > 0)) return false;
+  const priced = line.varieties.filter((v) => v.price > 0);
+  return priced.length === 0 || priced.some((v) => v.price > line.bulkPrice);
+}
+
 /** Одна строка для человека: «Хризантема, 4 категория — около 44 000 шт.: Altaj 180 ₸ …; от 1 000 шт. — 160 ₸». */
 export function pushLineText(line: PushLine): string {
   const vars = line.varieties
     .slice(0, 4)
     .map((v) => `${v.variety}${v.price > 0 ? ` ${n(v.price)} ₸` : ""}`)
     .join(", ");
-  const bulk = line.bulkFrom > 0 && line.bulkPrice > 0 ? `; от ${n(line.bulkFrom)} шт. — ${n(line.bulkPrice)} ₸` : "";
+  const bulk = bulkHelps(line) ? `; от ${n(line.bulkFrom)} шт. — ${n(line.bulkPrice)} ₸` : "";
   return `${line.label} — ${about(line.qty)} шт.${vars ? `: ${vars}` : ""}${bulk}`;
 }
 
@@ -113,7 +124,7 @@ export function pushPromptBlock(lines: PushLine[]): string {
     "РАСПРОДАЁМ В ПЕРВУЮ ОЧЕРЕДЬ (указание владельца, этого много на складе):",
     ...live.map((l) => `• ${pushLineText(l)}`),
     ...live
-      .filter((l) => l.bulkFrom > 0 && l.bulkPrice > 0)
+      .filter(bulkHelps)
       .map(
         (l) =>
           `ЦЕНА ОТ ОБЪЁМА: ${l.label} от ${n(l.bulkFrom)} шт. в заказе — ${n(l.bulkPrice)} ₸ за КАЖДЫЙ стебель этой позиции (не прайс). ` +

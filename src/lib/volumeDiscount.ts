@@ -72,6 +72,21 @@ export function volumeDiscountNote(hit: VolumeDiscountHit, items: { flowerType: 
   return `внимание: скидка от объёма — клиент берёт ${list}${day}, по прайсу ${num(total)} ₸. От ${num(hit.rule.from)} шт. скидка до ${hit.rule.upToPercent} %: заказ НЕ оформлен. Назначьте цену, оформите заявку и ответьте клиенту`;
 }
 
+/**
+ * Клиент только обсуждает такой объём (заказ ещё не подтверждён), а модель уже ответила по-своему — на пробе она сказала
+ * «на 600 шт. цена по прайсу». Поэтому ответ тоже ставит код: первый раз — про скидку, дальше — что размер уточняется
+ * (одно и то же сообщение дважды не шлём). `ours` — наши последние реплики в разговоре.
+ */
+export function volumeDiscountTalkReply(hit: VolumeDiscountHit, ours: string[]): string {
+  return ours.some((t) => /индивидуальная скидка до \d/.test(t)) ? "Размер скидки по вашему заказу ещё уточняю, напишу вам здесь же." : volumeDiscountReply(hit);
+}
+
+/** Записка команде, когда заказ ещё не подтверждён (цен в черновике нет). */
+export function volumeDiscountTalkNote(hit: VolumeDiscountHit, items: { flowerType: string; variety: string; grade: string; quantity: number }[]): string {
+  const list = items.map((i) => `${i.variety || flowerName(i.flowerType)} ${formatGrade(i.grade)} ${num(i.quantity)} шт.`.replace(/\s+/g, " ")).join(", ");
+  return `внимание: скидка от объёма — клиент спрашивает ${list}. От ${num(hit.rule.from)} шт. скидка до ${hit.rule.upToPercent} %: бот размер не называет и заказ не оформляет. Назначьте цену и ответьте клиенту`;
+}
+
 /** Блок подсказки для бота и помощников. Пусто — правил нет. */
 export function volumeDiscountPromptBlock(rules: VolumeDiscountRule[]): string {
   if (rules.length === 0) return "";
