@@ -1851,6 +1851,8 @@ export const CLIENT_SOURCES = [
   "Старый клиент вернулся",
   // Сам написал на рабочий WhatsApp — такие лиды заводятся из «Написали в WhatsApp».
   "Написали в WhatsApp",
+  // Сам оформил заказ на сайте-магазине (`shopRunner.ts`, 09.12.2026).
+  "Сайт-магазин",
   "Другое",
 ] as const;
 export type ClientSource = (typeof CLIENT_SOURCES)[number];
