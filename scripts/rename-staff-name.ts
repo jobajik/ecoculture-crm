@@ -16,6 +16,10 @@ dotenv.config();
  *
  *   npx tsx scripts/rename-staff-name.ts <json> [--yes]
  *   json: { "forms": { "Алексей": "Нуркадыр", "Алексея": "Нуркадыра", "Алексею": "Нуркадыру" } }
+ *
+ * Прежнее имя не склоняется, а новое склоняется (10.12.2026, «Нургуль» → «Салима»: «номер Нургуль» должен стать «номер
+ * Салимы», а не «номер Салима») — родительный падеж задаётся явно: "genitive": ["Нургуль", "Салимы"]. Он ставится там,
+ * где имя стоит после слов «номер», «WhatsApp», «помощник», «клиенты», «от», «у», «для»; в остальных местах — по forms.
  */
 import { readFileSync } from "node:fs";
 import { commitAtomic, forgetReads, isPayrollTab, prefetchTables, readTable, SHEET_TABS, type WriteOp } from "../src/lib/sheets";
@@ -28,15 +32,20 @@ async function main() {
   const file = process.argv.slice(2).find((a) => !a.startsWith("--"));
   const yes = process.argv.includes("--yes");
   if (!file) throw new Error("Укажите файл JSON");
-  const spec = JSON.parse(readFileSync(file, "utf8").replace(/^\uFEFF/, "")) as { forms: Record<string, string> };
+  const spec = JSON.parse(readFileSync(file, "utf8").replace(/^\uFEFF/, "")) as { forms: Record<string, string>; genitive?: [string, string] };
   // Длинные формы первыми: «Алексея» раньше «Алексей».
   const forms = Object.entries(spec.forms).sort((a, b) => b[0].length - a[0].length);
   if (!forms.length) throw new Error("Нет форм имени");
   const stem = forms.map(([f]) => f).reduce((a, b) => { let i = 0; while (i < a.length && i < b.length && a[i].toLowerCase() === b[i].toLowerCase()) i++; return a.slice(0, i); }).toLowerCase();
   if (stem.length < 4) throw new Error("Формы имени слишком разные — общая часть короче четырёх букв");
   // Слово целиком: перед и после — не буква (в JS \\b кириллицу не знает).
-  const swap = (text: string) => forms.reduce((t, [from, to]) => t.replace(new RegExp(`(^|[^А-Яа-яЁёA-Za-z])${from}(?![А-Яа-яЁёA-Za-z])`, "g"), `$1${to}`), text);
-  const genitive = forms.find(([f]) => /я$/.test(f));
+  const AFTER = "(номер|номера|номеру|номере|WhatsApp|помощник|помощника|клиент|клиента|клиенты|клиентов|от|у|для)";
+  const explicit = Array.isArray(spec.genitive) && spec.genitive.length === 2 && spec.genitive[0] && spec.genitive[1] ? spec.genitive : null;
+  const swap = (text: string) => {
+    const first = explicit ? text.replace(new RegExp(`${AFTER} ${explicit[0]}(?![А-Яа-яЁёA-Za-z])`, "g"), `$1 ${explicit[1]}`) : text;
+    return forms.reduce((t, [from, to]) => t.replace(new RegExp(`(^|[^А-Яа-яЁёA-Za-z])${from}(?![А-Яа-яЁёA-Za-z])`, "g"), `$1${to}`), first);
+  };
+  const genitive = explicit ?? forms.find(([f]) => /я$/.test(f));
 
   forgetReads();
   const tabs = Object.values(SHEET_TABS).filter((t) => !isPayrollTab(t));
