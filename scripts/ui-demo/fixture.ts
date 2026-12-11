@@ -410,6 +410,9 @@ for (let w = 1; w <= 5; w++) {
 }
 tab("HarvestForecast", fc);
 
+// Квалификация (11.12.2026): вкладка пустая — менеджеры копии заполняют её нажатиями.
+tab("Qualifications", []);
+
 tab("Settings", [
   { Key: "BotEnabled", Value: "true" },
   { Key: "WaybillAuto", Value: "on" },

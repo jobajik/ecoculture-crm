@@ -1,0 +1,59 @@
+/*
+ * «Квалификация» на живой базе: кому сколько людей достанется и что уже сделано (`src/lib/qualify.ts`). Только чтение.
+ *
+ *   npx tsx scripts/qualify-show.ts            — по менеджерам: свои и ничьи в очереди, первые пять человек на сегодня
+ *
+ * Почты не печатаются — только имена.
+ */
+import * as dotenv from "dotenv";
+dotenv.config({ path: ".env.local" });
+dotenv.config();
+
+import { qualifyQueue, qualifySkip, qualifyStates, qualifySummary } from "../src/lib/qualify";
+import { loadQualifyData } from "../src/lib/qualifyRunner";
+
+async function main() {
+  const data = await loadQualifyData({ fresh: true });
+  const { base } = data;
+  const leadById = new Map(base.leads.map((l) => [l.leadId, l]));
+  const states = qualifyStates(data.rows);
+  const why = new Map<string, number>();
+  let waiting = 0;
+  for (const e of base.entries) {
+    if (states.get(e.key)?.final) {
+      why.set("уже квалифицирован", (why.get("уже квалифицирован") ?? 0) + 1);
+      continue;
+    }
+    const skip = qualifySkip(e, data.regulars, leadById);
+    if (!skip) waiting++;
+    else {
+      const k = skip.startsWith("отказ") ? "отказ" : skip;
+      why.set(k, (why.get(k) ?? 0) + 1);
+    }
+  }
+  console.log(`Людей в базе: ${base.entries.length}. В день каждому: ${data.daily}. Строк квалификации: ${data.rows.length}.`);
+  console.log(`К квалификации: ${waiting}`);
+  console.log("Не выдаём:");
+  for (const [k, c] of Array.from(why.entries()).sort((a, b) => b[1] - a[1]).slice(0, 12)) console.log(`  ${k.padEnd(44)} ${c}`);
+  const summary = new Map(qualifySummary(data.rows, data.pickers.map((p) => p.email), base.today, 7).map((r) => [r.email, r]));
+  let given = 0;
+  console.log("\nМенеджер              город        свои  ничьи  дней   сегодня  за 7 дн.");
+  for (const p of data.pickers) {
+    const q = qualifyQueue({ entries: base.entries, leads: base.leads, touches: [], clientTypeOf: () => "", me: p.email, today: base.today, regulars: data.regulars, rows: data.rows, pickers: data.pickers, count: 0, nameOf: base.nameOf, lineName: base.lineName });
+    given += q.leftOwn + q.leftFree;
+    const s = summary.get(p.email);
+    console.log(`${base.nameOf(p.email).padEnd(21)} ${(p.scope || "—").padEnd(12)} ${String(q.leftOwn).padStart(4)} ${String(q.leftFree).padStart(6)} ${String(Math.ceil((q.leftOwn + q.leftFree) / data.daily)).padStart(5)} ${String(s?.today ?? 0).padStart(9)} ${String(s?.week ?? 0).padStart(9)}`);
+  }
+  console.log(`\nРоздано по менеджерам: ${given} из ${waiting}${given < waiting ? ` — ${waiting - given} стоят за менеджером, который людей не получает (не менеджер, выключен или «простаивает»)` : ""}`);
+  const first = data.pickers[0];
+  if (first) {
+    const q = qualifyQueue({ entries: base.entries, leads: base.leads, touches: [], clientTypeOf: () => "", me: first.email, today: base.today, regulars: data.regulars, rows: data.rows, pickers: data.pickers, count: 5, nameOf: base.nameOf, lineName: base.lineName });
+    console.log(`\nПервые пять у менеджера «${base.nameOf(first.email)}» (имя, город, группа, чей):`);
+    for (const i of q.items) console.log(`  ${i.name.slice(0, 30).padEnd(30)} ${(i.city || "—").slice(0, 14).padEnd(14)} ${i.group.padEnd(16)} ${i.ownerLabel}`);
+  }
+}
+
+main().catch((e) => {
+  console.error("ОШИБКА:", e instanceof Error ? e.message : e);
+  process.exit(1);
+});

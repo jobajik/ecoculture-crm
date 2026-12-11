@@ -41,13 +41,13 @@ check("не ждёт — строки нет", briefFromEntry({ ...e, waiting: f
 console.log("\n— Вкладки и доступ —");
 const labels = (role: string, city = false) => clientsTabsFor(undefined, role, city).map((t) => t.label);
 const views = (role: string, city = false) => (clientsTabsFor(undefined, role, city).find((t) => t.label === "Люди")?.views ?? []).map((v) => v.label);
-check("владелец: пять вкладок, «Базы», «Клиентов» и «Постоянников» в меню нет", labels("admin"), ["Сегодня", "Люди", "Переписки", "Рассылки и цифры", "Архив"]);
+check("владелец: шесть вкладок (с «Квалификацией»), «Базы», «Клиентов» и «Постоянников» в меню нет", labels("admin"), ["Сегодня", "Квалификация", "Люди", "Переписки", "Рассылки и цифры", "Архив"]);
 check("владелец: виды «Людей» (с «Обзвоном базы» — кто звонит и что сделано)", views("admin"), ["Люди", "Раздача", "Обзвон базы", "Карточки"]);
-check("менеджер с обзвоном базы: «Обзвон базы» первой вкладкой, остальное как было", [clientsTabsFor(undefined, "manager", false, true).map((t) => t.label), clientsTabsFor(undefined, "manager", false, true)[0].href], [["Обзвон базы", "Сегодня", "Люди", "Переписки", "Цифры", "Архив"], "/clients/outreach"]);
+check("менеджер с обзвоном базы: «Обзвон базы» первой вкладкой, остальное как было", [clientsTabsFor(undefined, "manager", false, true).map((t) => t.label), clientsTabsFor(undefined, "manager", false, true)[0].href], [["Обзвон базы", "Сегодня", "Квалификация", "Люди", "Переписки", "Цифры", "Архив"], "/clients/outreach"]);
 check("менеджер: без «Раздачи»", views("manager"), ["Люди", "Карточки"]);
 const nums = (role: string, city = false) => (clientsTabsFor(undefined, role, city).find((t) => t.label === "Рассылки и цифры" || t.label === "Цифры")?.views ?? []).map((v) => v.label);
 check("владелец: «Рассылки и цифры»", nums("admin"), ["Рассылки", "Постоянники", "Аналитика", "С рекламы", "Разбор разговоров"]);
-check("менеджер: «Цифры» без рассылок", [labels("manager"), nums("manager")], [["Сегодня", "Люди", "Переписки", "Цифры", "Архив"], ["Постоянники", "Аналитика", "Разбор разговоров"]]);
+check("менеджер: «Цифры» без рассылок", [labels("manager"), nums("manager")], [["Сегодня", "Квалификация", "Люди", "Переписки", "Цифры", "Архив"], ["Постоянники", "Аналитика", "Разбор разговоров"]]);
 check("архив: доска, решения ИИ, обзвон", (clientsTabsFor(undefined, "manager").find((t) => t.label === "Архив")?.views ?? []).map((v) => v.label), ["Доска лидов", "Решения ИИ", "Обзвон"]);
 check("бухгалтер: как было", labels("accountant"), ["Клиенты", "Разговоры", "Лиды"]);
 check("менеджер города: без аналитики всей базы", nums("manager", true), ["Постоянники", "Разбор разговоров"]);

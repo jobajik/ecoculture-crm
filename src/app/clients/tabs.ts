@@ -46,6 +46,9 @@ export function clientsTabsFor(period?: string, role?: string | null, city = fal
   // «Сегодня» (02.12.2026): одна очередь дел на день — ответить, постоянники, вернуть, дожать — с перепиской рядом.
   // Первая вкладка раздела у тех, кто ведёт клиентов; у Земфиры — после её лидов.
   const today: SectionTab[] = works ? [{ href: "/clients/today", label: "Сегодня", match: ["/clients/today"] }] : [];
+  // «Квалификация» (11.12.2026): каждый день менеджеру — список из 20 человек базы на звонок и анкету; у владельца и
+  // РОПа здесь же — кто сколько сделал и что получилось. Стоит сразу за «Сегодня»: это ежедневная работа.
+  const qualify: SectionTab[] = manage || role === "manager" ? [{ href: "/clients/qualify", label: "Квалификация", match: ["/clients/qualify"] }] : [];
   const analytics = !leadgen && !city && { href: period ? `/clients/analytics?period=${period}` : "/clients/analytics", label: "Аналитика" };
   // «Люди» (02.12.2026) — один список вместо «Базы», «Клиентов» и «Постоянников». Виды: «Раздача» (переносы и раздача,
   // только владелец и РОП) и «Карточки» (список карточек клиентов с цифрами). У ролей без «Людей» (розница, бухгалтер)
@@ -76,5 +79,5 @@ export function clientsTabsFor(period?: string, role?: string | null, city = fal
   if (leadgen) return [...leads, ...today, ...people, ...talk];
   // Менеджеру, которому открыт «Обзвон базы» (`baseCaller.ts`), он стоит первым: это его главная работа.
   const outreach: SectionTab[] = caller && role === "manager" ? [{ href: "/clients/outreach", label: "Обзвон базы", match: ["/clients/outreach"] }] : [];
-  return [...outreach, ...today, ...people, ...talk, ...numbers, ...leads];
+  return [...outreach, ...today, ...qualify, ...people, ...talk, ...numbers, ...leads];
 }

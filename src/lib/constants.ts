@@ -75,6 +75,9 @@ export const SHEET_TABS = {
   WAYBILLS: "Waybills",
   // Приёмка фур в регионах (17.11.2026, `regionTruck.ts`): строка на позицию — сколько отгрузили и сколько принял город.
   REGION_RECEIPTS: "RegionReceipts",
+  // Квалификация клиентской базы (11.12.2026, `qualify.ts`): строка на звонок менеджера — кто это, что берёт, нужен ли
+  // он нам, забрал ли менеджер его себе. Только дописывается; состояние человека — последняя строка по его номеру.
+  QUALIFICATIONS: "Qualifications",
   // Модуль «Зарплата» (28.10.2026, владелец: «программа, которая ведёт табель учёта зп и считает её»; вместо
   // гугл-книги расчётной ведомости Rose Farm). Справочники постоянные, помесячное — отдельными вкладками;
   // все вкладки с приставкой Payroll, чтобы в таблице их было видно одним блоком. Ставки хранятся с датой начала:
@@ -776,6 +779,27 @@ export const SHEET_HEADERS: Record<string, string[]> = {
     "Accepted",
     "ByEmail",
     "Note",
+  ],
+  // Квалификация: `PersonKey` — последние 10 цифр телефона (тот же ключ человека, что в «Людях»). `Verdict`: fit /
+  // later / not_ours / no_answer. `Took` — «TRUE», если менеджер записал человека на себя; `PrevOwner` — чей он был.
+  [SHEET_TABS.QUALIFICATIONS]: [
+    "QualID",
+    "CreatedAt",
+    "PersonKey",
+    "ClientID",
+    "LeadID",
+    "Name",
+    "City",
+    "ManagerEmail",
+    "Verdict",
+    "ClientType",
+    "Flowers",
+    "Volume",
+    "Reason",
+    "Note",
+    "Took",
+    "PrevOwner",
+    "NextTouchAt",
   ],
   [SHEET_TABS.STOCK_MOVES]: [
     "MoveID",

@@ -131,6 +131,18 @@ export function outreachRef(entry: BaseEntry, leadById: Map<string, Lead>): { re
   return { ref: "", lead: null };
 }
 
+/** Что о человеке известно — строками для экрана звонка («Обзвон базы», «Квалификация»). */
+export function entryFacts(e: BaseEntry, opts: { nameOf: (email: string) => string; lineName: (line: string) => string; touched: boolean }): string[] {
+  const facts: string[] = [];
+  const owner = low(e.owner);
+  if (e.orders) facts.push(`Покупал у нас: заявок ${e.orders} на ${money(e.revenue)}, последний заказ ${dmy(e.lastOrderDay)}${e.soldBy && low(e.soldBy) !== owner ? ` (оформлял ${opts.nameOf(e.soldBy)})` : ""}.`);
+  if (e.pastOrders) facts.push(`В прошлой CRM заказов: ${e.pastOrders}.`);
+  if (e.lastInAt) facts.push(`Писал нам ${dmy(day(e.lastInAt))} на номер «${opts.lineName(e.lastInLine)}»${e.lastInText ? `: «${e.lastInText.replace(/\s+/g, " ").slice(0, 140)}»` : ""}.`);
+  else if (e.lastAt) facts.push(`Мы писали ему ${dmy(day(e.lastAt))}, ответа нет.`);
+  else if (e.firstSeen) facts.push(`Обращался ${dmy(e.firstSeen)}${opts.touched ? "." : ", с ним ещё не говорили."}`);
+  return facts;
+}
+
 /** Группа человека по состоянию базы: «мёртвые», которым можно звонить, — «Молчат в WhatsApp». */
 const natural = (e: BaseEntry): OutreachGroup => (e.priority === "dead" ? "mute" : (e.priority as OutreachGroup));
 
@@ -201,12 +213,7 @@ export function buildOutreachQueue(input: OutreachInput): OutreachQueue {
     const ownerName = e.pool ? "общий пул" : owner ? input.nameOf(owner) : "ничей";
     const foreign = !!owner && owner !== me && input.working.has(owner);
     const tags = [group === "due" ? "" : `${OUTREACH_LABELS[group]}: ${group === "mute" ? e.priorityWhy : (e.priorityWhy || BASE_PRIORITY_LABELS[e.priority])}`, foreign ? `менеджер: ${ownerName}` : owner === me ? "ваш" : ownerName].filter(Boolean);
-    const facts: string[] = [];
-    if (e.orders) facts.push(`Покупал у нас: заявок ${e.orders} на ${money(e.revenue)}, последний заказ ${dmy(e.lastOrderDay)}${e.soldBy && low(e.soldBy) !== owner ? ` (оформлял ${input.nameOf(e.soldBy)})` : ""}.`);
-    if (e.pastOrders) facts.push(`В прошлой CRM заказов: ${e.pastOrders}.`);
-    if (e.lastInAt) facts.push(`Писал нам ${dmy(day(e.lastInAt))} на номер «${input.lineName(e.lastInLine)}»${e.lastInText ? `: «${e.lastInText.replace(/\s+/g, " ").slice(0, 140)}»` : ""}.`);
-    else if (e.lastAt) facts.push(`Мы писали ему ${dmy(day(e.lastAt))}, ответа нет.`);
-    else if (e.firstSeen) facts.push(`Обращался ${dmy(e.firstSeen)}${all.length ? "." : ", с ним ещё не говорили."}`);
+    const facts = entryFacts(e, { nameOf: input.nameOf, lineName: input.lineName, touched: all.length > 0 });
     let warn = "";
     if (foreign && group === "hot") warn = `Сейчас переписывается с менеджером ${ownerName}${e.lastInAt ? ` (писал ${dmy(day(e.lastInAt))})` : ""}. Сначала договоритесь с ним, чтобы не звонить одному клиенту вдвоём.`;
     else if (foreign && group === "buy") warn = `Покупает у менеджера ${ownerName}: последний заказ ${dmy(e.lastOrderDay)}. Сначала договоритесь с ним.`;

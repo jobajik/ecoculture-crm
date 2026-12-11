@@ -732,6 +732,48 @@ UI UX Pro Max и попросил «предложить варианты улу
   1.11). Карточки клиентов не передаются: владелец человека прежний, «Передать» — по-прежнему дело РОПа;
 - проверено на копии сайта (`ui-demo`, в данных копии — «Наталья Ким» с флагом): четыре итога нажатием, 1280 и 390 px.
 
+**«Клиенты → Квалификация»: каждому менеджеру 20 человек в день** (11.12.2026, владелец: «С завтрашнего дня нужно
+выдавать в интерфейсе менеджеров по 20 клиентов, чтобы они звонили и делали квалификацию: понять, что за клиент, чем
+занимается и нужен ли он нам. Нам надо „подчистить“ клиентов. Сделай отдельную вкладку… если клиент готов работать с
+менеджером, сделай так, чтобы они могли его перевести к себе»). Правила — чистый `src/lib/qualify.ts`, чтение —
+`qualifyRunner.ts`, запись — `repo/qualify.ts`, страница и действие — `src/app/clients/qualify/`, экран —
+`QualifyBoard`, проверка — `check-qualify`, числа на живой базе — `scripts/qualify-show.ts`:
+
+- **кого выдаём** (`qualifyQueue`): сначала СВОИХ, потом свою долю НИЧЬИХ (хозяина нет или он с клиентами не работает —
+  `ownerState` не «ok»). Ничьи делятся между действующими менеджерами (`base.takers`) поровну и без пересечений — по
+  номеру телефона (`pickerOf`), двое одному не позвонят; ничьи из города, где посажен менеджер (Астана, Караганда), идут
+  только ему. Людей другого действующего менеджера не получает никто, кроме него. Не выдаём тех, с кем и так ясно
+  (`qualifySkip`): покупает (заказ за 30 дней) или заказывает регулярно, отказался, «СТОП», нет телефона
+  (`blockedWhy`), уже квалифицирован. Порядок: вернуть → дожать → идёт разговор → разбудить → архив → молчат; внутри —
+  кто больше покупал и кто свежее;
+- **список дня не хранится**: это те, с кем менеджер сегодня уже закончил, плюс первые из оставшихся, всего
+  `QualifyDaily` (настройка, по умолчанию 20). Он не «прыгает» после каждого звонка и одинаков с телефона и компьютера.
+  Сделал всё — «Взять ещё 10» (`?n=`, не больше 80);
+- **анкета кнопками**: кто это (тип точки, `CLIENT_TYPES` — тот же список, что в карточке, обязателен для «наш» и
+  «позже»), что берёт, сколько берёт, что ещё узнали; итог — «Наш клиент», «Наш, но позже» (день возврата), «Не наш»
+  (причина из списка `QUALIFY_NOT_OURS`), «Не дозвонился» (одно нажатие; выдадим завтра снова, третий раз — закрыт «не
+  выходит на связь»);
+- **что пишется** (`planQualify`, одной атомарной записью `commitQualification`): строка во вкладку `Qualifications`
+  (новая; ключ человека — последние 10 цифр телефона), касание в лид (звонок с итогом — виден в карточке человека),
+  стадия и следующий звонок лида, тип точки в карточку клиента и лид. «Не наш» закрывает лид отказом с причиной — база
+  сама уводит такого человека из очередей и рассылок (`baseClass.ts`). У клиента без лида лид заводится тут же;
+- **«записать на меня»** — галочка у вердикта «Наш клиент» (у ничьего стоит по умолчанию): менеджер ставится в карточку
+  клиента и в лид, в строке — `Took` и `PrevOwner`. Забрать можно только ничьего или своего: чужой в список не
+  попадает, а сервер проверяет это заново (`answerRefusal`, грабли 1.11) — правило «передать клиента может только РОП»
+  для клиентов действующих менеджеров осталось. Без галочки подходящий остаётся ничьим — владелец видит число таких со
+  ссылкой в «Раздачу»;
+- **исправление** — «Исправить» у записанного сегодня: новая строка, считается последняя; закрытый этой же записью лид
+  открывается снова;
+- **владелец и РОП** на той же вкладке: сколько базы ещё не разобрано и что получилось, по менеджерам — сегодня «N из
+  20», за 7 дней, наш / позже / не наш / не дозвонился, записал на себя, сколько осталось своих и ничьих; ниже — записи
+  с отбором по итогу. Вкладка стоит сразу за «Сегодня» (пунктов меню: владелец 49, РОП 33);
+- чтение `Qualifications` сбой за пустым списком НЕ прячет (грабли 1.14): «не прочиталось» значило бы «никто не
+  квалифицирован», и людей раздали бы заново. Новая вкладка заводится `npm run setup-sheet`;
+- «не наш» у человека С КАРТОЧКОЙ клиента и заказами в прошлом базу не меняет (покупатель «мёртвым» не бывает): он
+  остаётся в «Вернуть». Таких владелец видит в записях и выключает карточку сам;
+- проверено на копии сайта нажатиями: отказ без типа точки, пять итогов, «на меня» у ничьего (человек появился в
+  «Людях» менеджера), исправление, перезагрузка, сводка владельца; 1280 и 390 px.
+
 **Меньше пунктов меню: парные страницы — виды одной вкладки** (12.11.2026, владелец: «CRM перегружена — уменьши шум…
 давай за всё берись»). Вкладка раздела может содержать `views` (`src/lib/sectionViews.ts`: `tabOfViews`, `viewsFor`):
 в меню — один пункт, под шапкой страницы — переключатель (`SectionViews`, его рисует сам `PageHeader` по `tabs`).
@@ -810,7 +852,7 @@ office_retail, leadgen, agronomist): 11.11.2026 — ноль замечаний,
 Вкладки: `Users`, `Orders`, `OrderItems`, `Batches`, `Shipments`, `Writeoffs`, `PriceHistory`,
 `Varieties`, `Plans`, `ShipmentPlans`, `HarvestForecast`, `HarvestMix`, `Claims`, `MoneyLog`,
 `Clients`, `Settings`, `StaffTakeouts`, `Payments`, `Leads`, `LeadTouches`, `KaspiInvoices`, `WaMessages`,
-`LeadAnalyses`, `Broadcasts`, `BroadcastRecipients`, `WaStatuses`, `WaFiles`, `BotChats`, `BroadcastAnalyses`, `PointSales`, `PointWriteoffs`, `WaOrderDrafts`, `DebtReminders`, `BotPhotos`, `StockMoves`, `WaLines`, `AssistantLog`, `ClientHabits`, `RegionReceipts`, `Waybills` (а вкладки `Payroll*` и `Gh*` — во второй таблице, `PAYROLL_SPREADSHEET_ID`). Точный порядок колонок — `SHEET_HEADERS` в `src/lib/constants.ts`, он же источник
+`LeadAnalyses`, `Broadcasts`, `BroadcastRecipients`, `WaStatuses`, `WaFiles`, `BotChats`, `BroadcastAnalyses`, `PointSales`, `PointWriteoffs`, `WaOrderDrafts`, `DebtReminders`, `BotPhotos`, `StockMoves`, `WaLines`, `AssistantLog`, `ClientHabits`, `RegionReceipts`, `Waybills`, `Qualifications` (а вкладки `Payroll*` и `Gh*` — во второй таблице, `PAYROLL_SPREADSHEET_ID`). Точный порядок колонок — `SHEET_HEADERS` в `src/lib/constants.ts`, он же источник
 истины (см. грабли 1.1).
 
 Новые вкладки создаёт `npm run setup-sheet`: он дописывает недостающие листы и проставляет
@@ -4621,7 +4663,7 @@ src/
 `check-payment-stage`, `check-order-delete`, `check-action-refusals`, `check-sheet-cell`,
 `check-auth-role`, `check-cash-by-flower`, `check-payments`, `check-writeoff-bulk`,
 `check-integrity`, `check-order-stage`, `check-plan-overview`, `check-order-return`,
-`check-price-groups`, `check-client-analytics`, `check-stock-analytics`, `check-finance-analytics`, `check-leads`, `check-kaspi`, `check-payment-status`, `check-talks`, `check-calls`, `check-broadcasts`, `check-point`, `check-wa-automation`, `check-flower-sales`, `check-period-nav`, `check-bot-order`, `check-phone`, `check-bot-photos`, `check-office`, `check-batch-fix`, `check-bot-turn`, `check-wa-lines`, `check-auto-broadcast`, `check-staff-command`, `check-leads-bulk`, `check-payroll`, `check-payroll-work`, `check-greenhouse`, `check-intake`, `check-pickup`, `check-palette`, `check-form-feedback`, `check-today-queue`, `check-people`, `check-myday-retail`, `check-myday-agronomist`, `check-person-card`, `check-volume-discount`, `check-base-caller`.
+`check-price-groups`, `check-client-analytics`, `check-stock-analytics`, `check-finance-analytics`, `check-leads`, `check-kaspi`, `check-payment-status`, `check-talks`, `check-calls`, `check-broadcasts`, `check-point`, `check-wa-automation`, `check-flower-sales`, `check-period-nav`, `check-bot-order`, `check-phone`, `check-bot-photos`, `check-office`, `check-batch-fix`, `check-bot-turn`, `check-wa-lines`, `check-auto-broadcast`, `check-staff-command`, `check-leads-bulk`, `check-payroll`, `check-payroll-work`, `check-greenhouse`, `check-intake`, `check-pickup`, `check-palette`, `check-form-feedback`, `check-today-queue`, `check-people`, `check-myday-retail`, `check-myday-agronomist`, `check-person-card`, `check-volume-discount`, `check-base-caller`, `check-qualify`.
 
 - `check-planning` — роли РОПа и агронома, изоляция производств, упсерт без дублей, выход высшей;
 - `check-balance` — блоки направлений и целочисленное распределение остатка;
