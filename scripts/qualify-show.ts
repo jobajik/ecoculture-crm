@@ -44,7 +44,20 @@ async function main() {
     const s = summary.get(p.email);
     console.log(`${base.nameOf(p.email).padEnd(21)} ${(p.scope || "—").padEnd(12)} ${String(q.leftOwn).padStart(4)} ${String(q.leftFree).padStart(6)} ${String(Math.ceil((q.leftOwn + q.leftFree) / data.daily)).padStart(5)} ${String(s?.today ?? 0).padStart(9)} ${String(s?.week ?? 0).padStart(9)}`);
   }
-  console.log(`\nРоздано по менеджерам: ${given} из ${waiting}${given < waiting ? ` — ${waiting - given} стоят за менеджером, который людей не получает (не менеджер, выключен или «простаивает»)` : ""}`);
+  console.log(`\nРоздано по менеджерам: ${given} из ${waiting}${given < waiting ? ` — ${waiting - given} записаны на сотрудника, который список не получает:` : ""}`);
+  // Чьи это люди: хозяин работает с клиентами (поэтому человек не «ничей»), но он не менеджер — список ему не выдаётся.
+  const pickerSet = new Set(data.pickers.map((p) => p.email));
+  const stuck = new Map<string, number>();
+  for (const e of base.entries) {
+    if (states.get(e.key)?.final || qualifySkip(e, data.regulars, leadById)) continue;
+    const owner = (e.owner || "").trim().toLowerCase();
+    if (!owner || e.ownerState !== "ok" || pickerSet.has(owner)) continue;
+    stuck.set(owner, (stuck.get(owner) ?? 0) + 1);
+  }
+  for (const [owner, c] of Array.from(stuck.entries()).sort((x, y) => y[1] - x[1])) {
+    const u = base.users.find((x) => x.email.trim().toLowerCase() === owner);
+    console.log(`  ${base.nameOf(owner).padEnd(20)} ${(u ? `${u.role}${u.active ? "" : ", выключен"}${base.idle.has(owner) ? ", простаивает" : ""}` : "нет в сотрудниках").padEnd(28)} ${c}`);
+  }
   const first = data.pickers[0];
   if (first) {
     const q = qualifyQueue({ entries: base.entries, leads: base.leads, touches: [], clientTypeOf: () => "", me: first.email, today: base.today, regulars: data.regulars, rows: data.rows, pickers: data.pickers, count: 5, nameOf: base.nameOf, lineName: base.lineName });
