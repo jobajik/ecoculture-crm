@@ -706,6 +706,32 @@ UI UX Pro Max и попросил «предложить варианты улу
 - путь над заголовком у рассылок, постоянников, разбора разговоров и обзвона теперь «Клиенты / …» (`area="clients"`).
   Пунктов меню у владельца 48, у РОПа 32 — число не изменилось, изменился состав.
 
+**«Клиенты → Обзвон базы»: новому менеджеру — вся база одной очередью** (11.12.2026, владелец: «Добавил менеджера
+Наталью в CRM. Ей надо дать интерфейс для обзвона/написания всех клиентов кроме постоянников Ильяса, Эмиля и Ильгара и
+Бауыржана»). Обычный менеджер видит своих людей, а у нового их нет. Правила — чистый `src/lib/baseCaller.ts`, чтение —
+`baseCallerRunner.ts`, страница и действие — `src/app/clients/outreach/`, проверка — `check-base-caller`:
+
+- **кому открыт** — флаг `callBase` в настройке `ManagerProfiles` (`{"except": [почты]}` — чьих постоянников не трогать;
+  `managerProfile.ts`). Ставит `scripts/base-caller.ts <json> [--yes]` (`{"name":"Наталья","except":["Ильяс","Эмиль",
+  "Ильгар","Бауыржан|Бауржан"]}`; имена → почты среди действующих менеджеров, почты не печатает; без --yes — показ с
+  числами очереди; `"off": true` — закрыть). В пропуск идёт `session.user.caller` (`regionSeatOfEmail`, как склад региона);
+- **экран** — тот же `CallDesk`, что у «Обзвона»: человек, кнопка звонка, WhatsApp, что о нём известно (`facts`), метки
+  (`tags`), предупреждение (`warn`), итог одним нажатием. Сверху поиск и чипы групп. У неё это первая вкладка раздела
+  «Клиенты»; у владельца и РОПа — вид «Люди → Обзвон базы»: кто звонит, сколько в очереди по группам, кого не показываем
+  и почему, итоги звонков по дням за неделю;
+- **кого в очереди нет**: постоянников названных менеджеров (`protectedBy`: привычка из `buildHabits` — три заявки за
+  90 дней — у этого менеджера, или заказ за 30 дней, где он хозяин карточки или оформлял заявки); кому звонить нельзя
+  или некуда (`blockedWhy`: нет телефона, «СТОП», отказ, не наш клиент; «не отвечает на сообщения» и «нет WhatsApp» — НЕ
+  запрет, это запреты рассылок); кому она уже звонила сегодня или назначила другой день; кто ей же отказал;
+- **порядок**: её перезвоны на сегодня → «Вернуть» → «Дожать» → «Разбудить» → «Холодный архив» → «Молчат в WhatsApp» →
+  чужие живые разговоры и покупатели менеджеров НЕ из списка — в конце и с предупреждением «сначала договоритесь с …».
+  Группы — те же приоритеты, что в «Людях» (`basePriority.ts`), новых правил «кто есть кто» нет;
+- **итог** (`recordOutreachAction`) — та же раскладка, что у «Обзвона» (`planCall`, `touchRefusal`, `addTouch`), но право
+  другое: пишет и в чужой лид. У клиента без открытого лида лид заводится тут же (менеджер — хозяин карточки, нет его —
+  звонящая); ничей лид после первого итога становится её. Сервер заново проверяет флаг, постоянника и запрет (грабли
+  1.11). Карточки клиентов не передаются: владелец человека прежний, «Передать» — по-прежнему дело РОПа;
+- проверено на копии сайта (`ui-demo`, в данных копии — «Наталья Ким» с флагом): четыре итога нажатием, 1280 и 390 px.
+
 **Меньше пунктов меню: парные страницы — виды одной вкладки** (12.11.2026, владелец: «CRM перегружена — уменьши шум…
 давай за всё берись»). Вкладка раздела может содержать `views` (`src/lib/sectionViews.ts`: `tabOfViews`, `viewsFor`):
 в меню — один пункт, под шапкой страницы — переключатель (`SectionViews`, его рисует сам `PageHeader` по `tabs`).
@@ -4595,7 +4621,7 @@ src/
 `check-payment-stage`, `check-order-delete`, `check-action-refusals`, `check-sheet-cell`,
 `check-auth-role`, `check-cash-by-flower`, `check-payments`, `check-writeoff-bulk`,
 `check-integrity`, `check-order-stage`, `check-plan-overview`, `check-order-return`,
-`check-price-groups`, `check-client-analytics`, `check-stock-analytics`, `check-finance-analytics`, `check-leads`, `check-kaspi`, `check-payment-status`, `check-talks`, `check-calls`, `check-broadcasts`, `check-point`, `check-wa-automation`, `check-flower-sales`, `check-period-nav`, `check-bot-order`, `check-phone`, `check-bot-photos`, `check-office`, `check-batch-fix`, `check-bot-turn`, `check-wa-lines`, `check-auto-broadcast`, `check-staff-command`, `check-leads-bulk`, `check-payroll`, `check-payroll-work`, `check-greenhouse`, `check-intake`, `check-pickup`, `check-palette`, `check-form-feedback`, `check-today-queue`, `check-people`, `check-myday-retail`, `check-myday-agronomist`, `check-person-card`, `check-volume-discount`.
+`check-price-groups`, `check-client-analytics`, `check-stock-analytics`, `check-finance-analytics`, `check-leads`, `check-kaspi`, `check-payment-status`, `check-talks`, `check-calls`, `check-broadcasts`, `check-point`, `check-wa-automation`, `check-flower-sales`, `check-period-nav`, `check-bot-order`, `check-phone`, `check-bot-photos`, `check-office`, `check-batch-fix`, `check-bot-turn`, `check-wa-lines`, `check-auto-broadcast`, `check-staff-command`, `check-leads-bulk`, `check-payroll`, `check-payroll-work`, `check-greenhouse`, `check-intake`, `check-pickup`, `check-palette`, `check-form-feedback`, `check-today-queue`, `check-people`, `check-myday-retail`, `check-myday-agronomist`, `check-person-card`, `check-volume-discount`, `check-base-caller`.
 
 - `check-planning` — роли РОПа и агронома, изоляция производств, упсерт без дублей, выход высшей;
 - `check-balance` — блоки направлений и целочисленное распределение остатка;

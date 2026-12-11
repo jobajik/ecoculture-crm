@@ -8,7 +8,7 @@ import { tabOfViews, type SectionTab } from "@/lib/sectionViews";
  * У Земфиры первой стоит её доска лидов; у ролей без «Людей» (бухгалтер, розница) — «Клиенты», «Разговоры», «Лиды».
  * Месяц переносится в аналитику, если он уже выбран. `city` — менеджер, посаженный в город: без аналитики всей базы.
  */
-export function clientsTabsFor(period?: string, role?: string | null, city = false): SectionTab[] {
+export function clientsTabsFor(period?: string, role?: string | null, city = false, caller = false): SectionTab[] {
   // Маркетолог (12.11.2026): из раздела ему открыты только переписки и отчёт «С рекламы» — на просмотр. Это два
   // отдельных пункта его меню (`navLinks.ts`), поэтому вкладок под шапкой у него нет.
   if (role === "marketer") return [];
@@ -53,6 +53,8 @@ export function clientsTabsFor(period?: string, role?: string | null, city = fal
   const people = tabOfViews(works ? "Люди" : "Клиенты", [
     works && { href: "/clients/people", label: "Люди" },
     manage && { href: "/clients/base", label: "Раздача" },
+    // «Обзвон базы» (11.12.2026): у владельца и РОПа — кто звонит по всей базе, сколько людей в очереди и что сделано.
+    manage && { href: "/clients/outreach", label: "Обзвон базы" },
     !leadgen && { href: "/clients", label: works ? "Карточки" : "Список" },
     !works && analytics,
   ]);
@@ -72,5 +74,7 @@ export function clientsTabsFor(period?: string, role?: string | null, city = fal
     : [];
   // Земфира: свои лиды, очередь на день, её люди и переписка — больше ей в разделе ничего не нужно.
   if (leadgen) return [...leads, ...today, ...people, ...talk];
-  return [...today, ...people, ...talk, ...numbers, ...leads];
+  // Менеджеру, которому открыт «Обзвон базы» (`baseCaller.ts`), он стоит первым: это его главная работа.
+  const outreach: SectionTab[] = caller && role === "manager" ? [{ href: "/clients/outreach", label: "Обзвон базы", match: ["/clients/outreach"] }] : [];
+  return [...outreach, ...today, ...people, ...talk, ...numbers, ...leads];
 }

@@ -14,6 +14,8 @@ declare module "next-auth" {
       store?: string;
       /** Директор региона — подаёт заказ на фуру, видит деньги города (`regionTruck.ts`). */
       director?: boolean;
+      /** Менеджеру открыт «Обзвон базы» (`baseCaller.ts`, флаг `callBase` в профиле). */
+      caller?: boolean;
     } & DefaultSession["user"];
   }
 }
@@ -26,5 +28,6 @@ declare module "next-auth/jwt" {
     payrollDepartments?: string[];
     store?: string;
     director?: boolean;
+    caller?: boolean;
   }
 }

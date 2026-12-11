@@ -52,7 +52,7 @@ export default function SidebarMenu({ onNavigate }: { onNavigate?: () => void })
   if (!session) return null;
 
   const role = session.user?.role ?? "manager";
-  const links = navLinksFor(role, session.user?.payrollRole, session.user?.payrollDepartments, session.user?.farm ?? undefined, session.user?.store ?? undefined, session.user?.director === true);
+  const links = navLinksFor(role, session.user?.payrollRole, session.user?.payrollDepartments, session.user?.farm ?? undefined, session.user?.store ?? undefined, session.user?.director === true, session.user?.caller === true);
   const work = links.filter((l) => !l.other);
   const other = links.filter((l) => l.other);
   const initials = (session.user?.name ?? "?")

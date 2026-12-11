@@ -43,6 +43,8 @@ const U = [
   ["arman@demo.kz", "Арман Жумабеков", "manager", ""],
   ["bolat@demo.kz", "Болат Сериков", "manager", ""],
   ["saltanat@demo.kz", "Салтанат Абенова", "manager", ""],
+  // Обзвон базы (11.12.2026): новый менеджер без своих клиентов — ей открыта вся база, кроме постоянников троих.
+  ["natalya@demo.kz", "Наталья Ким", "manager", ""],
 ];
 tab("Users", U.map(([Email, Name, Role, Farm]) => ({ Email, Name, Role, Active: "TRUE", Farm })));
 const managers = ["ilyas@demo.kz", "emil@demo.kz", "ilgar@demo.kz"];
@@ -418,6 +420,7 @@ tab("Settings", [
       "saltanat@demo.kz": { city: "Астана", shipWeekday: 1, female: true },
       "arman@demo.kz": { city: "Караганда", shipWeekday: 2, director: true },
       "bolat@demo.kz": { city: "Семей", shipWeekday: 2, director: true },
+      "natalya@demo.kz": { female: true, callBase: { except: ["ilyas@demo.kz", "emil@demo.kz", "ilgar@demo.kz"] } },
     }),
   },
 ]);

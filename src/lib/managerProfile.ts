@@ -32,6 +32,12 @@ export interface ManagerProfile {
    * на фуру и видит заявки, оплаты и долги города. Правила — `regionTruck.ts`, назначает администратор в «Настройках».
    */
   director: boolean;
+  /**
+   * Обзвон всей базы (11.12.2026, владелец про нового менеджера Наталью: «ей надо дать интерфейс для обзвона/написания
+   * всех клиентов кроме постоянников Ильяса, Эмиля и Ильгара и Бауыржана»). Не `null` — менеджеру открыт экран
+   * «Обзвон базы» (`baseCaller.ts`); в списке — почты менеджеров, чьих постоянников он не трогает (может быть пустым).
+   */
+  callBase: string[] | null;
 }
 
 /** Дожим напористого продавца: через 3 ч и назавтра (у остальных номеров менеджеров — одно касание). */
@@ -89,9 +95,18 @@ export function parseManagerProfiles(raw: string | null | undefined): Record<str
       female: o.female === true,
       closer: o.closer === true,
       director: o.director === true,
+      callBase: parseCallBase(o.callBase),
     };
   }
   return out;
+}
+
+/** `"callBase": { "except": ["почта", …] }` (или `true` — без исключений); иначе экран обзвона базы не открыт. */
+function parseCallBase(v: unknown): string[] | null {
+  if (v === true) return [];
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const except = (v as { except?: unknown }).except;
+  return Array.isArray(except) ? Array.from(new Set(except.filter((x): x is string => typeof x === "string" && x.includes("@")).map((x) => x.trim().toLowerCase()))) : [];
 }
 
 export function profileOf(profiles: Record<string, ManagerProfile>, email: string | null | undefined): ManagerProfile | null {

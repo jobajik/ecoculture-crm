@@ -131,7 +131,8 @@ export default function CommandPalette() {
             session.user?.payrollDepartments,
             session.user?.farm ?? undefined,
             session.user?.store ?? undefined,
-            session.user?.director === true
+            session.user?.director === true,
+            session.user?.caller === true
           )
         ),
         query

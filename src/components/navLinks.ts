@@ -130,9 +130,9 @@ function greenhouseSections(role: string, farm: string | undefined, payrollRole:
 }
 
 /** Разделы роли — в порядке, в котором их открывают каждый день. */
-export function navLinksFor(role: string, payrollRole?: string, payrollDepartments?: string[], farm?: string, store?: string, director?: boolean): NavLink[] {
+export function navLinksFor(role: string, payrollRole?: string, payrollDepartments?: string[], farm?: string, store?: string, director?: boolean, caller?: boolean): NavLink[] {
   const city = role === "manager" && isRegionStore(store);
-  const links = baseLinksFor(role, city);
+  const links = baseLinksFor(role, city, role === "manager" && caller === true);
   // Менеджер, посаженный в город (Салтанат — Астана; с 17.11.2026 — директора регионов, `regionTruck.ts`), — раздел
   // своего города: остатки, фура, отгрузка, списание; у директора ещё оплаты и долги города.
   if (role === "manager" && isRegionStore(store)) {
@@ -147,15 +147,16 @@ export function navLinksFor(role: string, payrollRole?: string, payrollDepartmen
   return payroll.other ? [...work, ...other, payroll] : [...work, payroll, ...other];
 }
 
-function baseLinksFor(role: string, city = false): NavLink[] {
+function baseLinksFor(role: string, city = false, caller = false): NavLink[] {
   switch (role) {
     case "manager":
       // Менеджер города (22.11.2026, `cityScope.ts`): только своё — без аналитики хозяйства и остатков всех складов.
-      if (city) return [DAY, ORDERS, section("/clients", "Клиенты", clientsTabsFor(undefined, role, true)), section("/sales", "Продажи", salesTabsFor(role, true), ["/prices"])];
+      if (city) return [DAY, ORDERS, section("/clients", "Клиенты", clientsTabsFor(undefined, role, true, caller)), section("/sales", "Продажи", salesTabsFor(role, true), ["/prices"])];
       return [
         DAY,
         ORDERS,
-        section("/clients", "Клиенты", clientsTabsFor(undefined, role)),
+        // Менеджер с «Обзвоном базы» (11.12.2026, `baseCaller.ts`): пункт стоит первым в «Клиентах».
+        section("/clients", "Клиенты", clientsTabsFor(undefined, role, false, caller)),
         section("/sales", "Продажи", [...salesTabsFor(role), ...ANALYTICS(role), { href: "/warehouse/stock", label: "Сорта и ростовки" }], ["/analytics", "/prices", "/warehouse/stock"]),
       ];
     case "accountant":
