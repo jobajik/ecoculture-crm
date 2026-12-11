@@ -5,6 +5,7 @@ import { authOptions } from "@/lib/auth";
 import { farmLabel, isFarmBoundRole, ROLES } from "@/lib/constants";
 import PageHeader from "@/components/PageHeader";
 import KaspiAlert from "@/components/KaspiAlert";
+import MyDayCityStore from "@/components/myday/MyDayCityStore";
 import { Suspense } from "react";
 import { MISSING_FARM_MESSAGE, missingFarm } from "@/lib/access";
 import { newOrderLinksFor } from "@/lib/newOrder";
@@ -90,6 +91,12 @@ export default async function HomePage({ searchParams }: { searchParams?: { erro
         {(role === ROLES.ADMIN || role === ROLES.ACCOUNTANT) && (
           <Suspense fallback={null}>
             <KaspiAlert />
+          </Suspense>
+        )}
+        {/* Менеджер города ведёт и склад города: приёмка фуры, отгрузка, пересчёт — первым блоком его дня. */}
+        {role === ROLES.MANAGER && session.user?.store && (
+          <Suspense fallback={null}>
+            <MyDayCityStore user={{ role, email: user.email, store: session.user.store, director: session.user.director }} />
           </Suspense>
         )}
         <DayScreen user={user} />
