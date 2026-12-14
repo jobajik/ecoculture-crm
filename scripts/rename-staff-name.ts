@@ -20,6 +20,11 @@ dotenv.config();
  * Прежнее имя не склоняется, а новое склоняется (10.12.2026, «Нургуль» → «Салима»: «номер Нургуль» должен стать «номер
  * Салимы», а не «номер Салима») — родительный падеж задаётся явно: "genitive": ["Нургуль", "Салимы"]. Он ставится там,
  * где имя стоит после слов «номер», «WhatsApp», «помощник», «клиенты», «от», «у», «для»; в остальных местах — по forms.
+ *
+ * Имя записали не в том роде (14.12.2026: сотрудника зовут Салим, а 10.12 его записали «Салима» — владелец писал
+ * «поменяй имя на Салима», это родительный падеж): { "forms": { "Салима": "Салим", "Салимы": "Салима", "Салиме":
+ * "Салиму", "Салиму": "Салима", "Салимой": "Салимом" }, "genitive": ["Салимы", "Салима"] } — формы меняются одним
+ * проходом, новая форма повторно не переписывается. Род для ИИ — `manager-profile.ts` ({"email", "female": false}).
  */
 import { readFileSync } from "node:fs";
 import { commitAtomic, forgetReads, isPayrollTab, prefetchTables, readTable, SHEET_TABS, type WriteOp } from "../src/lib/sheets";
@@ -41,10 +46,16 @@ async function main() {
   // Слово целиком: перед и после — не буква (в JS \\b кириллицу не знает).
   const AFTER = "(номер|номера|номеру|номере|WhatsApp|помощник|помощника|клиент|клиента|клиенты|клиентов|от|у|для)";
   const explicit = Array.isArray(spec.genitive) && spec.genitive.length === 2 && spec.genitive[0] && spec.genitive[1] ? spec.genitive : null;
-  const swap = (text: string) => {
-    const first = explicit ? text.replace(new RegExp(`${AFTER} ${explicit[0]}(?![А-Яа-яЁёA-Za-z])`, "g"), `$1 ${explicit[1]}`) : text;
-    return forms.reduce((t, [from, to]) => t.replace(new RegExp(`(^|[^А-Яа-яЁёA-Za-z])${from}(?![А-Яа-яЁёA-Za-z])`, "g"), `$1${to}`), first);
-  };
+  // Все формы — ОДНИМ проходом: замена по очереди портила имя, когда новая форма совпадает с прежней другой формой
+  // (14.12.2026, «Салима» → «Салим»: «Салимы» → «Салима» тут же превращалось правилом «Салима» → «Салим» в «Салим»).
+  const byForm = new Map(forms);
+  const one = new RegExp(`(^|[^А-Яа-яЁёA-Za-z])(${forms.map(([f]) => f).join("|")})(?![А-Яа-яЁёA-Za-z])`, "g");
+  const afterWord = new RegExp(`(^|[^А-Яа-яЁёA-Za-z])${AFTER} $`);
+  const swap = (text: string) =>
+    text.replace(one, (_m, pre: string, word: string, offset: number) => {
+      const gen = explicit && word === explicit[0] && afterWord.test(text.slice(0, offset + pre.length));
+      return pre + (gen ? explicit![1] : byForm.get(word) ?? word);
+    });
   const genitive = explicit ?? forms.find(([f]) => /я$/.test(f));
 
   forgetReads();
