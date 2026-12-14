@@ -7,7 +7,7 @@
  * Запуск: npx tsx scripts/check-qualify.ts
  */
 import type { BaseEntry } from "../src/lib/baseClass";
-import { QUALIFY_POOL_PREFIX, addDays, answerRefusal, cleanAnswer, dailyCount, doneLabel, parseQualifyPool, pickEvenly, pickerOf, poolCandidates, poolsFromSettings, qualifyPoolValue, planQualify, qualifyComment, qualifyOwner, qualifyQueue, qualifySkip, qualifyStates, qualifySummary, type Picker, type Qualification, type QualifyAnswer } from "../src/lib/qualify";
+import { QUALIFY_POOL_PREFIX, managerTag, qualifyByDay, qualifyDayRecords, addDays, answerRefusal, cleanAnswer, dailyCount, doneLabel, parseQualifyPool, pickEvenly, pickerOf, poolCandidates, poolsFromSettings, qualifyPoolValue, planQualify, qualifyComment, qualifyOwner, qualifyQueue, qualifySkip, qualifyStates, qualifySummary, type Picker, type Qualification, type QualifyAnswer } from "../src/lib/qualify";
 import { touchRefusal } from "../src/lib/leads";
 import { canOpen } from "../src/lib/access";
 import { parseManagerProfiles } from "../src/lib/managerProfile";
@@ -209,6 +209,22 @@ const menu = navLinksFor("qualifier");
 check("в меню один пункт без вкладок", menu.map((l) => [l.href, l.label, l.subs.length]), [["/clients/qualify", "Квалификация", 0]]);
 const has = (links: ReturnType<typeof navLinksFor>) => links.some((l) => l.href === "/clients/qualify" || l.subs.some((t) => t.href === "/clients/qualify"));
 check("менеджеру вкладка есть; снятому с квалификации — нет; владельцу — есть", [has(navLinksFor("manager")), has(navLinksFor("manager", undefined, undefined, undefined, undefined, false, false, true)), has(navLinksFor("manager", undefined, undefined, undefined, "astana", true, false, true)), has(navLinksFor("admin"))], [true, false, false, true]);
+
+console.log("\n— Учёт по дням (14.12.2026) —");
+const ledger = [
+  row("P1", "no_answer", { createdAt: `${TODAY}T03:00:00.000Z` }),
+  row("P1", "fit", { createdAt: `${TODAY}T03:10:00.000Z`, took: true }),
+  row("P2", "not_ours", { createdAt: `${TODAY}T04:00:00.000Z` }),
+  row("P2", "later", { createdAt: `${TODAY}T04:30:00.000Z`, managerEmail: EMIL }),
+  row("P5", "fit", { createdAt: "2026-12-11T04:00:00.000Z" }),
+  row("P6", "no_answer", { createdAt: "2026-12-01T04:00:00.000Z" }),
+];
+const todayRecords = qualifyDayRecords(ledger, TODAY);
+check("записи дня: исправление заменяет первую запись, разные сотрудники по одному человеку — обе; свежие сверху", todayRecords.map((q) => [q.personKey, q.verdict, q.managerEmail]), [["P2", "later", EMIL], ["P2", "not_ours", ME], ["P1", "fit", ME]]);
+const days = qualifyByDay(ledger, TODAY, 3);
+check("учёт по дням: сегодня, вчера, позавчера — у каждого своё число, пустой день нулём", days.map((d) => [d.day, d.total, d.by[ME] ?? 0, d.by[EMIL] ?? 0]), [[TODAY, 3, 2, 1], ["2026-12-11", 1, 1, 0], ["2026-12-10", 0, 0, 0]]);
+check("учёт дня сходится со сводкой за этот день", [qualifySummary(ledger, [ME, EMIL], TODAY, 1).map((r) => r.today), qualifySummary(ledger, [ME], "2026-12-11", 1)[0].fit], [[2, 1], 1]);
+check("метка сотрудника для адреса: без почты, одна и та же у одной почты, разная у разных", [managerTag(ME).includes("@"), managerTag(ME) === managerTag(` ${ME.toUpperCase()} `), managerTag(ME) === managerTag(EMIL)], [false, true, false]);
 
 console.log(fails === 0 ? "\nВсе проверки прошли" : `\nПровалено: ${fails}`);
 process.exit(fails === 0 ? 0 : 1);

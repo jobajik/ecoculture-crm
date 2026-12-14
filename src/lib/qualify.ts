@@ -553,3 +553,42 @@ export function qualifySummary(rows: Qualification[], managers: string[], today:
   }
   return Array.from(by.values());
 }
+
+// --- Учёт по дням (14.12.2026, владелец: «ты обязан вести учёт по каждому записанному сегодня менеджером») ---------
+
+/** Записи дня: у каждого сотрудника по ПОСЛЕДНЕЙ записи на человека (исправление заменяет первую), свежие сверху. */
+export function qualifyDayRecords(rows: Qualification[], day: string): Qualification[] {
+  const last = new Map<string, Qualification>();
+  for (const q of rows) {
+    if (dayOf(q.createdAt) !== day) continue;
+    const k = `${low(q.managerEmail)}|${q.personKey}`;
+    const prev = last.get(k);
+    if (!prev || prev.createdAt < q.createdAt) last.set(k, q);
+  }
+  return Array.from(last.values()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export interface QualifyDayRow {
+  day: string;
+  total: number;
+  /** Почта сотрудника → сколько человек он записал в этот день. */
+  by: Record<string, number>;
+}
+
+/** Учёт по дням: за каждый из `days` дней до `today` включительно — сколько человек записал каждый сотрудник. */
+export function qualifyByDay(rows: Qualification[], today: string, days = 14): QualifyDayRow[] {
+  const out: QualifyDayRow[] = [];
+  for (let i = 0; i < days; i++) {
+    const day = addDays(today, -i);
+    const by: Record<string, number> = {};
+    const list = qualifyDayRecords(rows, day);
+    for (const q of list) by[low(q.managerEmail)] = (by[low(q.managerEmail)] ?? 0) + 1;
+    out.push({ day, total: list.length, by });
+  }
+  return out;
+}
+
+/** Короткая метка сотрудника для адреса страницы (`?m=`): почту в адрес не кладём. */
+export function managerTag(email: string): string {
+  return hash(low(email)).toString(36);
+}

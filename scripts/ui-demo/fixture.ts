@@ -425,8 +425,30 @@ for (let w = 1; w <= 5; w++) {
 }
 tab("HarvestForecast", fc);
 
-// Квалификация (11.12.2026): вкладка пустая — менеджеры копии заполняют её нажатиями.
-tab("Qualifications", []);
+// Квалификация (11.12.2026): сегодняшних записей нет — менеджеры копии заполняют её нажатиями. За прошлые дни —
+// постоянные записи для «Учёта по дням» (14.12.2026); номера выдуманные, в базе копии таких людей нет.
+{
+  const quals: Record<string, unknown>[] = [];
+  const who: [string, number][] = [["ilyas@demo.kz", 20], ["emil@demo.kz", 14], ["ilgar@demo.kz", 7], ["aidana@demo.kz", 46]];
+  const verdicts = ["fit", "no_answer", "not_ours", "later", "no_answer", "not_ours"];
+  for (let off = -3; off <= -1; off++) {
+    who.forEach(([email, count], w) => {
+      const made = Math.max(0, count + off * (w + 1));
+      for (let k = 0; k < made; k++) {
+        const verdict = verdicts[(k + w) % verdicts.length];
+        const good = verdict === "fit" || verdict === "later";
+        quals.push({
+          QualID: `QD${-off}${w}${k}`, CreatedAt: at(off, 5 + (k % 8), (k * 7) % 60), PersonKey: `77${String(10000000 + w * 100000 + -off * 1000 + k)}`, ClientID: "", LeadID: "",
+          Name: `${["Салон", "Цветы", "Флора", "Букет"][k % 4]} ${PEOPLE[(k + w * 3) % PEOPLE.length]}`, City: ["Алматы", "Шымкент", "Тараз", "Алматы"][k % 4], ManagerEmail: email, Verdict: verdict,
+          ClientType: good ? ["Розничный магазин", "Оптовик", "Флористический салон"][k % 3] : "", Flowers: good ? ["Роза", "Роза, Хризантема", "Эустома"][k % 3] : "", Volume: good ? ["до 100 шт. в неделю", "100–500 шт. в неделю"][k % 2] : "",
+          Reason: verdict === "not_ours" ? ["retail", "wrong", "supplier"][k % 3] : "", Note: good ? "Берёт у местных, готова попробовать нас" : verdict === "not_ours" ? "" : "", Took: verdict === "fit" && email !== "aidana@demo.kz" && k % 2 === 0 ? "TRUE" : "",
+          PrevOwner: "", NextTouchAt: verdict === "later" ? day(off + 14) : verdict === "fit" ? day(off + 2) : "",
+        });
+      }
+    });
+  }
+  tab("Qualifications", quals);
+}
 
 tab("Settings", [
   { Key: "BotEnabled", Value: "true" },
