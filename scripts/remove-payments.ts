@@ -4,7 +4,8 @@
  * нельзя (`removePaymentRefusal`) — это защита от случайной правки, а не запрет владельцу.
  *
  *   npx tsx scripts/remove-payments.ts <json> [--yes]
- *   json: { "client": ["Алымкулов"], "dates": ["2026-11-12", "2026-11-19"], "reason": "…", "from": "2026-11-01" }
+ *   json: { "client": ["Алымкулов"], "dates": ["2026-11-12", "2026-11-19"], "reason": "…", "from": "2026-11-01",
+ *           "expectCount": 2, "expectTotal": 6115800 }   (expect… — предохранитель: другое число или сумма — отказ)
  *
  * Клиент ищется по слову в имени заявки или карточки. Без --yes — показ: заявки клиента с `from`, все их платежи, и
  * какие из них попадают под дни (по ДНЮ ПЛАТЕЖА; отдельно помечены платежи, у которых на этот день приходится только
@@ -39,7 +40,7 @@ async function main() {
   const file = process.argv.slice(2).find((a) => !a.startsWith("--"));
   const yes = process.argv.includes("--yes");
   if (!file) throw new Error("Укажите файл JSON");
-  const spec = JSON.parse(readFileSync(file, "utf8").replace(/^﻿/, "")) as { client: string[] | string; dates: string[]; reason?: string; from?: string };
+  const spec = JSON.parse(readFileSync(file, "utf8").replace(/^﻿/, "")) as { client: string[] | string; dates: string[]; reason?: string; from?: string; expectCount?: number; expectTotal?: number };
   const words = (Array.isArray(spec.client) ? spec.client : [spec.client]).map((w) => w.trim().toLowerCase()).filter(Boolean);
   const dates = new Set((spec.dates || []).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)));
   if (!words.length || !dates.size) throw new Error("Нужны client (слово в имени) и dates (ГГГГ-ММ-ДД)");
@@ -72,6 +73,11 @@ async function main() {
   console.log(`\nПод дни ${Array.from(dates).map(dmy).join(", ")} попадают: ${targets.length} платеж(ей) на ${money(targets.reduce((s, p) => s + p.amount, 0))}${kaspi.length ? `; ещё ${kaspi.length} по счёту Kaspi на ${money(kaspi.reduce((s, p) => s + p.amount, 0))} — их не трогаю` : ""}`);
   if (!yes) return console.log("Только показ. Удалить: --yes");
   if (!targets.length) return console.log("Удалять нечего.");
+  // Предохранитель: удаляем ровно то, что владелец видел и подтвердил. Нашлось другое число или другая сумма — стоп.
+  const sum = Math.round(targets.reduce((x, p) => x + p.amount, 0));
+  if ((spec.expectCount !== undefined && spec.expectCount !== targets.length) || (spec.expectTotal !== undefined && Math.round(spec.expectTotal) !== sum)) {
+    throw new Error(`Ждали ${spec.expectCount ?? "?"} платеж(ей) на ${spec.expectTotal ?? "?"} ₸, а нашлось ${targets.length} на ${sum} ₸ — ничего не удалено`);
+  }
 
   await sleep(8000);
   const backup = await createBackup();
