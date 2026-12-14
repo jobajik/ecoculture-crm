@@ -8,7 +8,9 @@ import { tabOfViews, type SectionTab } from "@/lib/sectionViews";
  * У Земфиры первой стоит её доска лидов; у ролей без «Людей» (бухгалтер, розница) — «Клиенты», «Разговоры», «Лиды».
  * Месяц переносится в аналитику, если он уже выбран. `city` — менеджер, посаженный в город: без аналитики всей базы.
  */
-export function clientsTabsFor(period?: string, role?: string | null, city = false, caller = false): SectionTab[] {
+export function clientsTabsFor(period?: string, role?: string | null, city = false, caller = false, qualifyOff = false): SectionTab[] {
+  // «Квалификация клиентов» (14.12.2026, роль `qualifier` — Айдана): из всего сайта ей открыта одна страница, вкладок нет.
+  if (role === "qualifier") return [];
   // Маркетолог (12.11.2026): из раздела ему открыты только переписки и отчёт «С рекламы» — на просмотр. Это два
   // отдельных пункта его меню (`navLinks.ts`), поэтому вкладок под шапкой у него нет.
   if (role === "marketer") return [];
@@ -48,7 +50,8 @@ export function clientsTabsFor(period?: string, role?: string | null, city = fal
   const today: SectionTab[] = works ? [{ href: "/clients/today", label: "Сегодня", match: ["/clients/today"] }] : [];
   // «Квалификация» (11.12.2026): каждый день менеджеру — список из 20 человек базы на звонок и анкету; у владельца и
   // РОПа здесь же — кто сколько сделал и что получилось. Стоит сразу за «Сегодня»: это ежедневная работа.
-  const qualify: SectionTab[] = manage || role === "manager" ? [{ href: "/clients/qualify", label: "Квалификация", match: ["/clients/qualify"] }] : [];
+  // Менеджеру, которому квалификация не назначена (`qualify: false` в профиле), вкладка не показывается.
+  const qualify: SectionTab[] = manage || (role === "manager" && !qualifyOff) ? [{ href: "/clients/qualify", label: "Квалификация", match: ["/clients/qualify"] }] : [];
   const analytics = !leadgen && !city && { href: period ? `/clients/analytics?period=${period}` : "/clients/analytics", label: "Аналитика" };
   // «Люди» (02.12.2026) — один список вместо «Базы», «Клиентов» и «Постоянников». Виды: «Раздача» (переносы и раздача,
   // только владелец и РОП) и «Карточки» (список карточек клиентов с цифрами). У ролей без «Людей» (розница, бухгалтер)

@@ -132,7 +132,8 @@ export default function CommandPalette() {
             session.user?.farm ?? undefined,
             session.user?.store ?? undefined,
             session.user?.director === true,
-            session.user?.caller === true
+            session.user?.caller === true,
+            session.user?.qualifyOff === true
           )
         ),
         query

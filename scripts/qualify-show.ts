@@ -39,12 +39,20 @@ async function main() {
   let given = 0;
   console.log("\nМенеджер              город        свои  ничьи  дней   сегодня  за 7 дн.");
   for (const p of data.pickers) {
-    const q = qualifyQueue({ entries: base.entries, leads: base.leads, touches: [], clientTypeOf: () => "", me: p.email, today: base.today, regulars: data.regulars, rows: data.rows, pickers: data.pickers, count: 0, nameOf: base.nameOf, lineName: base.lineName });
+    const q = qualifyQueue({ entries: base.entries, leads: base.leads, touches: [], clientTypeOf: () => "", me: p.email, today: base.today, regulars: data.regulars, rows: data.rows, pickers: data.pickers, pools: data.poolOwner, count: 0, nameOf: base.nameOf, lineName: base.lineName });
     given += q.leftOwn + q.leftFree;
     const s = summary.get(p.email);
     console.log(`${base.nameOf(p.email).padEnd(21)} ${(p.scope || "—").padEnd(12)} ${String(q.leftOwn).padStart(4)} ${String(q.leftFree).padStart(6)} ${String(Math.ceil((q.leftOwn + q.leftFree) / data.daily)).padStart(5)} ${String(s?.today ?? 0).padStart(9)} ${String(s?.week ?? 0).padStart(9)}`);
   }
-  console.log(`\nРоздано по менеджерам: ${given} из ${waiting}${given < waiting ? ` — ${waiting - given} записаны на сотрудника, который список не получает:` : ""}`);
+  // Закреплённые пулы: у хозяина пула свой список и своё число в день; этих людей менеджерам не выдаём.
+  for (const pool of data.pools) {
+    const q = qualifyQueue({ entries: base.entries, leads: base.leads, touches: [], clientTypeOf: () => "", me: pool.email, today: base.today, regulars: data.regulars, rows: data.rows, pickers: data.pickers, pools: data.poolOwner, count: 0, nameOf: base.nameOf, lineName: base.lineName });
+    given += q.leftOwn + q.leftFree;
+    const s = qualifySummary(data.rows, [pool.email], base.today, 7).find((r) => r.email === pool.email);
+    console.log(`${base.nameOf(pool.email).padEnd(21)} ${"пул".padEnd(12)} ${String(q.leftOwn).padStart(4)} ${String(q.leftFree).padStart(6)} ${String(Math.ceil((q.leftOwn + q.leftFree) / pool.daily)).padStart(5)} ${String(s?.today ?? 0).padStart(9)} ${String(s?.week ?? 0).padStart(9)}   (в пуле ${pool.keys.length}, в день ${pool.daily})`);
+  }
+  if (data.off.length) console.log(`Квалификация выключена (список не получают): ${data.off.map((m) => base.nameOf(m)).join(", ")}`);
+  console.log(`\nРоздано по менеджерам: ${given} из ${waiting}${given < waiting ? ` — ${waiting - given} записаны на того, кто список не получает:` : ""}`);
   // Чьи это люди: хозяин работает с клиентами (поэтому человек не «ничей»), но он не менеджер — список ему не выдаётся.
   const pickerSet = new Set(data.pickers.map((p) => p.email));
   const stuck = new Map<string, number>();
@@ -60,7 +68,7 @@ async function main() {
   }
   const first = data.pickers[0];
   if (first) {
-    const q = qualifyQueue({ entries: base.entries, leads: base.leads, touches: [], clientTypeOf: () => "", me: first.email, today: base.today, regulars: data.regulars, rows: data.rows, pickers: data.pickers, count: 5, nameOf: base.nameOf, lineName: base.lineName });
+    const q = qualifyQueue({ entries: base.entries, leads: base.leads, touches: [], clientTypeOf: () => "", me: first.email, today: base.today, regulars: data.regulars, rows: data.rows, pickers: data.pickers, pools: data.poolOwner, count: 5, nameOf: base.nameOf, lineName: base.lineName });
     console.log(`\nПервые пять у менеджера «${base.nameOf(first.email)}» (имя, город, группа, чей):`);
     for (const i of q.items) console.log(`  ${i.name.slice(0, 30).padEnd(30)} ${(i.city || "—").slice(0, 14).padEnd(14)} ${i.group.padEnd(16)} ${i.ownerLabel}`);
   }

@@ -9,7 +9,7 @@ import { cleanStage, isClosedStage, leadChangesAfterTouch, touchRefusal } from "
 import { createLead, findLeadRow, listLeads } from "@/lib/repo/leads";
 import { leadsOfClient } from "@/lib/personCard";
 import { QUALIFY_MAX, answerRefusal, cleanAnswer, doneLabel, planQualify, qualifyOwner, qualifyQueue, qualifyStates, type QualifyAnswer } from "@/lib/qualify";
-import { loadQualifyData } from "@/lib/qualifyRunner";
+import { dailyFor, loadQualifyData, qualifyIsOff } from "@/lib/qualifyRunner";
 import { commitQualification } from "@/lib/repo/qualify";
 
 /**
@@ -24,14 +24,17 @@ async function qualifyActionInner(key: string, raw: Partial<Record<keyof Qualify
   const session = await getServerSession(authOptions);
   if (!session?.user?.email) throw new Error("Не авторизован");
   const email = session.user.email.trim().toLowerCase();
-  if (session.user.role !== ROLES.MANAGER) throw new Error("Квалификацию ведут менеджеры");
+  // Квалификацию ведут менеджеры и сотрудник с ролью «Квалификация клиентов» (14.12.2026): у него закреплённый пул.
+  const qualifier = session.user.role === ROLES.QUALIFIER;
+  if (session.user.role !== ROLES.MANAGER && !qualifier) throw new Error("Квалификацию ведут менеджеры");
   const personKey = String(key || "").replace(/\D/g, "").slice(-10);
   if (!personKey) throw new Error("Не понял, чей это итог, — обновите страницу");
 
   const today = localDayKey();
   const data = await loadQualifyData({ fresh: true });
   const { base } = data;
-  const size = Math.min(QUALIFY_MAX, Math.max(data.daily, Math.round(Number(count)) || 0));
+  if (qualifyIsOff(data, email)) throw new Error("Квалификация вам сейчас не назначена — обновите страницу");
+  const size = Math.min(QUALIFY_MAX, Math.max(dailyFor(data, email), Math.round(Number(count)) || 0));
   const queue = qualifyQueue({
     entries: base.entries,
     leads: base.leads,
@@ -43,6 +46,7 @@ async function qualifyActionInner(key: string, raw: Partial<Record<keyof Qualify
     regulars: data.regulars,
     rows: data.rows,
     pickers: data.pickers,
+    pools: data.poolOwner,
     count: size,
     nameOf: base.nameOf,
     lineName: base.lineName,
@@ -51,9 +55,11 @@ async function qualifyActionInner(key: string, raw: Partial<Record<keyof Qualify
   const entry = base.entries.find((e) => e.key === personKey);
   if (!item || !entry) throw new Error("Этого человека нет в вашем списке на сегодня — обновите страницу");
 
-  const whose = qualifyOwner(entry, email, data.pickers);
-  const answer = cleanAnswer(raw);
-  const refusal = answerRefusal(answer, { today, canTake: whose !== "other" });
+  const whose = qualifyOwner(entry, email, data.pickers, data.poolOwner);
+  // «Записать на меня» — только у менеджера: сотрудник квалификации клиентов не ведёт, подходящий остаётся ничьим,
+  // и раздаёт его владелец («Люди → Раздача»). Галочку у него не принимаем, что бы ни прислал браузер.
+  const answer = { ...cleanAnswer(raw), ...(qualifier ? { take: false } : {}) };
+  const refusal = answerRefusal(answer, { today, canTake: !qualifier && whose !== "other" });
   if (refusal) throw new Error(refusal);
 
   // Куда писать касание: открытый лид человека; у сегодняшней записи — её лид (его могли закрыть этой же записью, тогда

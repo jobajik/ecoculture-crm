@@ -38,6 +38,12 @@ export interface ManagerProfile {
    * «Обзвон базы» (`baseCaller.ts`); в списке — почты менеджеров, чьих постоянников он не трогает (может быть пустым).
    */
   callBase: string[] | null;
+  /**
+   * Квалификация базы (14.12.2026, владелец: «убери из квалификации Саята, Нуркадыра, Салима и Салтанат»): `false` —
+   * менеджеру список на квалификацию не выдаётся, вкладки у него нет, его доля ничьих людей расходится по остальным.
+   * Выключено только явным `"qualify": false`: у профиля без этого поля (и у менеджера без профиля) квалификация есть.
+   */
+  qualify: boolean;
 }
 
 /** Дожим напористого продавца: через 3 ч и назавтра (у остальных номеров менеджеров — одно касание). */
@@ -96,6 +102,7 @@ export function parseManagerProfiles(raw: string | null | undefined): Record<str
       closer: o.closer === true,
       director: o.director === true,
       callBase: parseCallBase(o.callBase),
+      qualify: o.qualify !== false,
     };
   }
   return out;

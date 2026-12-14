@@ -17,7 +17,8 @@ export async function GET() {
   }
 
   // Без роли (уволен, строку стёрли) и склад без производства — ничего не видят.
-  if (!session.user.role) return Response.json({ error: "Нет доступа" }, { status: 403 });
+  // Сотруднику квалификации (роль `qualifier`) из всего сайта открыт один экран — остатки ему не отдаём.
+  if (!session.user.role || session.user.role === "qualifier") return Response.json({ error: "Нет доступа" }, { status: 403 });
   if (missingFarm(session.user.role, session.user.farm)) {
     return Response.json({ error: MISSING_FARM_MESSAGE }, { status: 403 });
   }

@@ -44,6 +44,8 @@ export default async function HomePage({ searchParams }: { searchParams?: { erro
   if (role === ROLES.LEADGEN) redirect("/clients/leads");
   // Маркетолог: смотрит переписки, продажи и оплаты — главная со складом и заявками на день ему не нужна.
   if (role === ROLES.MARKETER) redirect("/clients/chats");
+  // «Квалификация клиентов» (14.12.2026): её работа — один экран со списком звонков.
+  if (role === ROLES.QUALIFIER) redirect("/clients/qualify");
   // «Только зарплата»: главной нет — сразу в раздел (без роли в модуле он сам объяснит, что доступа ещё нет).
   if (role === ROLES.PAYROLL) redirect("/payroll");
   if (missingFarm(role, session.user?.farm)) {

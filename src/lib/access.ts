@@ -105,7 +105,8 @@ export const ROLE_ACCESS: { prefix: string; roles: string[] }[] = [
   // видят итоги; менеджера без флага страница уводит в «Сегодня».
   { prefix: "/clients/outreach", roles: ["manager", "sales_head", "admin"] },
   // «Квалификация» (11.12.2026): список на день у менеджера, сводка у владельца и РОПа.
-  { prefix: "/clients/qualify", roles: ["manager", "sales_head", "admin"] },
+  // С 14.12.2026 — ещё роль «Квалификация клиентов» (Айдана): это единственная страница, которая ей открыта.
+  { prefix: "/clients/qualify", roles: ["manager", "sales_head", "admin", "qualifier"] },
   // «Сегодня» (02.12.2026): очередь дел на день с перепиской рядом. Те же, кому открыта «База».
   { prefix: "/clients/today", roles: ["manager", "sales_head", "admin", "leadgen"] },
   // Переписки WhatsApp по номерам (16.10.2026): какой номер кому виден — `chatAccess.ts`.

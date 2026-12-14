@@ -46,7 +46,7 @@ export const QUALIFY_VERDICT_LABELS: Record<QualifyVerdict, string> = {
 /** Сколько человек в день и сколько добавляет «Взять ещё». Число в день можно поменять настройкой `QualifyDaily`. */
 export const QUALIFY_DAILY = 20;
 export const QUALIFY_MORE = 10;
-export const QUALIFY_MAX = 80;
+export const QUALIFY_MAX = 160;
 export const QUALIFY_DAILY_SETTING = "QualifyDaily";
 /** После стольких «не дозвонился» человек закрыт как «не выходит на связь». */
 export const QUALIFY_NO_ANSWER_MAX = 3;
@@ -153,8 +153,53 @@ export function pickerOf(entry: Pick<BaseEntry, "key" | "city">, pickers: Picker
   return pool.length ? pool[hash(entry.key) % pool.length] : "";
 }
 
-/** Чей это человек для квалификации: свой, ничей в моей доле, ничей в чужой доле или другого менеджера. */
-export function qualifyOwner(entry: BaseEntry, me: string, pickers: Picker[]): "own" | "free" | "share" | "other" {
+/**
+ * Закреплённый пул (14.12.2026, владелец про Айдану: «дай ей пул из 2000 клиентов по 80 в день. Забери из базы у
+ * остальных… у Айданы должно быть ровно 2000»): список людей (ключи — номера), которых на квалификацию получает только
+ * один сотрудник, и его число в день. Лежит настройкой `QualifyPool:<почта>` — JSON `{"daily":80,"keys":"ключ,ключ,…"}`
+ * (ключи одной строкой: 2 000 номеров — это 22 тыс. знаков, в ячейку помещается до 50 тыс.).
+ */
+export const QUALIFY_POOL_PREFIX = "QualifyPool:";
+export interface QualifyPool {
+  email: string;
+  daily: number;
+  keys: string[];
+}
+export function parseQualifyPool(email: string, value: string | null | undefined): QualifyPool | null {
+  try {
+    const o = JSON.parse(value || "") as { daily?: unknown; keys?: unknown };
+    const keys = String(o?.keys ?? "").split(",").map((k) => k.replace(/\D/g, "").slice(-10)).filter((k) => k.length === 10);
+    if (!keys.length) return null;
+    return { email: low(email), daily: dailyCount(String(o?.daily ?? "")), keys: Array.from(new Set(keys)) };
+  } catch {
+    return null;
+  }
+}
+export function qualifyPoolValue(daily: number, keys: string[]): string {
+  return JSON.stringify({ daily, keys: keys.join(",") });
+}
+/** Все пулы из настроек: человек → чей он. Один человек в двух пулах — остаётся у первого. */
+export function poolsFromSettings(map: Record<string, string>): { pools: QualifyPool[]; ownerOf: Map<string, string> } {
+  const pools: QualifyPool[] = [];
+  const ownerOf = new Map<string, string>();
+  for (const key of Object.keys(map).sort()) {
+    if (!key.startsWith(QUALIFY_POOL_PREFIX)) continue;
+    const pool = parseQualifyPool(key.slice(QUALIFY_POOL_PREFIX.length), map[key]);
+    if (!pool) continue;
+    pools.push(pool);
+    for (const k of pool.keys) if (!ownerOf.has(k)) ownerOf.set(k, pool.email);
+  }
+  return { pools, ownerOf };
+}
+
+/**
+ * Чей это человек для квалификации: свой, ничей в моей доле, ничей в чужой доле или другого менеджера. Человек из
+ * закреплённого пула (`pools`: номер → почта) достаётся только хозяину пула — ни его менеджер, ни чья-то доля его не
+ * получают.
+ */
+export function qualifyOwner(entry: BaseEntry, me: string, pickers: Picker[], pools?: Map<string, string>): "own" | "free" | "share" | "other" {
+  const pooled = pools?.get(entry.key);
+  if (pooled) return pooled === low(me) ? "free" : "share";
   const owner = low(entry.owner);
   if (owner && owner === low(me)) return "own";
   if (owner && entry.ownerState === "ok") return "other";
@@ -172,6 +217,45 @@ export function qualifySkip(entry: BaseEntry, regulars: Map<string, string>, lea
 }
 
 const GROUP_ORDER: BasePriority[] = ["back", "press", "hot", "wake", "archive", "dead"];
+
+/** Порядок людей в очереди: группа (вернуть → … → молчат), кто больше покупал, кто свежее, имя. */
+function queueOrder(a: BaseEntry, b: BaseEntry): number {
+  const value = (e: BaseEntry) => e.revenue + e.pastOrders * 1000;
+  const fresh = (e: BaseEntry) => e.lastInAt || e.firstSeen || "";
+  return GROUP_ORDER.indexOf(a.priority) - GROUP_ORDER.indexOf(b.priority) || value(b) - value(a) || fresh(b).localeCompare(fresh(a)) || a.name.localeCompare(b.name, "ru") || a.key.localeCompare(b.key);
+}
+
+/**
+ * Кого можно закрепить в пул сотрудника `me`: НИЧЬИХ людей (хозяина нет или он с клиентами не работает), которых мы и
+ * так выдаём на квалификацию, с номером телефона, ещё не тронутых квалификацией и не стоящих в чужом пуле. Клиентов
+ * действующих менеджеров в пул не берём — это по-прежнему их люди. Порядок — как в очереди.
+ */
+export function poolCandidates(input: { entries: BaseEntry[]; leads: Lead[]; regulars: Map<string, string>; rows: Qualification[]; pools?: Map<string, string>; me: string }): BaseEntry[] {
+  const leadById = new Map(input.leads.map((l) => [l.leadId, l]));
+  const states = qualifyStates(input.rows);
+  const me = low(input.me);
+  return input.entries
+    .filter((e) => {
+      if (!/^\d{10}$/.test(e.key)) return false;
+      const pooled = input.pools?.get(e.key);
+      if (pooled && pooled !== me) return false;
+      if (low(e.owner) && e.ownerState === "ok") return false;
+      if (states.has(e.key)) return false;
+      return !qualifySkip(e, input.regulars, leadById);
+    })
+    .sort(queueOrder);
+}
+
+/**
+ * Взять `size` человек из отсортированного списка РАВНОМЕРНО (каждого N-го), а не первых: так пул — срез всей очереди
+ * (и «вернуть», и «архив» в той же пропорции), а у менеджеров из их долей уходит поровну, а не одни лучшие.
+ */
+export function pickEvenly<T>(sorted: T[], size: number): T[] {
+  const n = sorted.length;
+  if (size >= n) return [...sorted];
+  if (size <= 0) return [];
+  return sorted.filter((_, i) => Math.floor(((i + 1) * size) / n) > Math.floor((i * size) / n));
+}
 
 export interface QualifyItem {
   key: string;
@@ -216,6 +300,8 @@ export interface QualifyInput {
   regulars: Map<string, string>;
   rows: Qualification[];
   pickers: Picker[];
+  /** Закреплённые пулы: номер → почта того, кому человек закреплён. */
+  pools?: Map<string, string>;
   count: number;
   nameOf: (email: string) => string;
   lineName: (line: string) => string;
@@ -279,7 +365,7 @@ export function qualifyQueue(input: QualifyInput): QualifyQueue {
   const pending: { sort: [number, number, number, string, string]; e: BaseEntry; own: boolean }[] = [];
   for (const e of input.entries) {
     const mine = mineToday.get(e.key);
-    const whose = qualifyOwner(e, me, input.pickers);
+    const whose = qualifyOwner(e, me, input.pickers, input.pools);
     if (mine) {
       // Сегодняшний человек остаётся в списке до конца дня, что бы с ним ни стало после записи.
       if (outreachRef(e, leadById).ref || e.clientIds[0] || e.leadIds[0]) done.push({ at: mine.createdAt, item: item(e, whose === "own") });

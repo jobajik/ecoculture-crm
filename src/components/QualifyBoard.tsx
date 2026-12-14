@@ -51,7 +51,8 @@ const chip = (on: boolean) =>
  * справа человек — звонок, что о нём известно и анкета кнопками. После записи открывается следующий; список живёт
  * здесь, без перезагрузки страницы: каждое перечитывание — вся база из Google (грабли 1.17).
  */
-export default function QualifyBoard({ items, today, count, daily, leftOwn, leftFree }: { items: QualifyItem[]; today: string; count: number; daily: number; leftOwn: number; leftFree: number }) {
+/** `pool` — сотрудник квалификации с закреплённым пулом: клиентов на себя не записывает, «своих» и «ничьих» у него нет. */
+export default function QualifyBoard({ items, today, count, daily, leftOwn, leftFree, pool = false }: { items: QualifyItem[]; today: string; count: number; daily: number; leftOwn: number; leftFree: number; pool?: boolean }) {
   const [done, setDone] = useState<Record<string, Done>>(() => Object.fromEntries(items.filter((i) => i.done).map((i) => [i.key, i.done as Done])));
   const firstOpen = items.find((i) => !i.done)?.key ?? items[0]?.key ?? "";
   const [selected, setSelected] = useState(firstOpen);
@@ -107,7 +108,7 @@ export default function QualifyBoard({ items, today, count, daily, leftOwn, left
     setBusy(true);
     setError(null);
     try {
-      const res = unwrapValue(await qualifyAction(current.key, { verdict: v, clientType, flowers, volume, reason, note, take: v === "fit" && take && !current.own, date }, count));
+      const res = unwrapValue(await qualifyAction(current.key, { verdict: v, clientType, flowers, volume, reason, note, take: !pool && v === "fit" && take && !current.own, date }, count));
       const nextDone = { ...done, [current.key]: { verdict: res.verdict, label: res.label, took: res.took, clientId: res.clientId } };
       setDone(nextDone);
       setLast({ name: current.name, label: res.label });
@@ -183,7 +184,7 @@ export default function QualifyBoard({ items, today, count, daily, leftOwn, left
         </ol>
         {(leftOwn > 0 || leftFree > 0) && (
           <div className="px-4 py-3 border-t border-line-hairline text-xs text-ink-muted">
-            Дальше в очереди: ваших {leftOwn}, ничьих в вашей доле {leftFree}.
+            {pool ? `Дальше в вашем списке: ${leftOwn + leftFree}.` : `Дальше в очереди: ваших ${leftOwn}, ничьих в вашей доле ${leftFree}.`}
           </div>
         )}
       </div>
@@ -225,7 +226,7 @@ export default function QualifyBoard({ items, today, count, daily, leftOwn, left
                     {current.group}
                     {current.why ? `: ${current.why}` : ""}
                   </span>
-                  <span className={clsx("badge", current.own ? "bg-accent-soft text-accent" : "bg-surface-sunk text-ink-secondary")}>{current.own ? "ваш клиент" : current.ownerLabel}</span>
+                  {(current.own || current.ownerLabel) && <span className={clsx("badge", current.own ? "bg-accent-soft text-accent" : "bg-surface-sunk text-ink-secondary")}>{current.own ? "ваш клиент" : current.ownerLabel}</span>}
                   {current.city && <span className="badge bg-surface-sunk text-ink-secondary">{current.city}</span>}
                   {current.noAnswers > 0 && (
                     <span className="badge bg-status-warning/15 text-status-warning-ink">
@@ -363,7 +364,9 @@ export default function QualifyBoard({ items, today, count, daily, leftOwn, left
 
                 {verdict === "fit" && (
                   <div className="rounded-lg border border-line-hairline p-3 space-y-3 text-sm">
-                    {current.own ? (
+                    {pool ? (
+                      <p className="text-ink-secondary">Клиент подходит: руководитель увидит его в сводке и передаст менеджеру.</p>
+                    ) : current.own ? (
                       <p className="text-ink-secondary">Это ваш клиент — он остаётся за вами.</p>
                     ) : (
                       <label className="flex items-start gap-2.5 cursor-pointer">

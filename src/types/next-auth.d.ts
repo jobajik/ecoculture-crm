@@ -16,6 +16,8 @@ declare module "next-auth" {
       director?: boolean;
       /** Менеджеру открыт «Обзвон базы» (`baseCaller.ts`, флаг `callBase` в профиле). */
       caller?: boolean;
+      /** Менеджеру квалификация базы не выдаётся (`qualify.ts`, флаг `qualify: false` в профиле). */
+      qualifyOff?: boolean;
     } & DefaultSession["user"];
   }
 }
@@ -29,5 +31,6 @@ declare module "next-auth/jwt" {
     store?: string;
     director?: boolean;
     caller?: boolean;
+    qualifyOff?: boolean;
   }
 }

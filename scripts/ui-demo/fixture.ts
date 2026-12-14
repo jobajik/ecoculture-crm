@@ -45,6 +45,8 @@ const U = [
   ["saltanat@demo.kz", "Салтанат Абенова", "manager", ""],
   // Обзвон базы (11.12.2026): новый менеджер без своих клиентов — ей открыта вся база, кроме постоянников троих.
   ["natalya@demo.kz", "Наталья Ким", "manager", ""],
+  // Квалификация клиентов (14.12.2026): сотрудник с закреплённым пулом — из всего сайта ей открыт один экран.
+  ["aidana@demo.kz", "Айдана Сарсенова", "qualifier", ""],
 ];
 tab("Users", U.map(([Email, Name, Role, Farm]) => ({ Email, Name, Role, Active: "TRUE", Farm })));
 const managers = ["ilyas@demo.kz", "emil@demo.kz", "ilgar@demo.kz"];
@@ -389,6 +391,19 @@ for (let k = 0; k < 70; k++) {
   both("LBOTH2", 1, { ClientID: "", Stage: "offer" });
   both("LBOTH3", 2, { Origin: "ads", CreatedByEmail: "zemfira@demo.kz", HandedOverAt: at(-10, 6, 0), HandedOverBy: "zemfira@demo.kz" });
 }
+// Ничьи лиды для закреплённого пула квалификации (14.12.2026): без случайных чисел, номера постоянные. Тридцать из
+// сорока закреплены за Айданой (настройка `QualifyPool:` ниже), десять остаются в общих долях менеджеров.
+const poolKeys: string[] = [];
+for (let k = 0; k < 40; k++) {
+  const digits = `7059001${String(100 + k)}`;
+  if (k % 4 !== 3) poolKeys.push(digits);
+  leads.push({
+    ...leads[0], LeadID: `LPOOL${k + 1}`, CreatedAt: at(-20 - (k % 15), 6, 0), CreatedByEmail: "nina@demo.kz", Name: `${["Цветочный дом", "Лавка", "Оранжерея", "Флористика"][k % 4]} ${PEOPLE[k % PEOPLE.length]}`,
+    City: ["Алматы", "Шымкент", "Астана", "Тараз", "Алматы"][k % 5], ContactPerson: PEOPLE[(k + 3) % PEOPLE.length], Phone: `+7 ${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6, 8)} ${digits.slice(8)}`,
+    ClientType: "", Source: "Холодный звонок", Address: "", Note: k % 6 === 0 ? "Старая база: брали розу в прошлом сезоне" : "", ManagerEmail: "", Stage: k % 3 === 0 ? "contact" : "new", StageChangedAt: at(-20, 6, 0), NextTouchAt: "", LostReason: "",
+    ClientID: "", Campaign: "", Segment: "", History: "", FirstSeenAt: "", PastOrders: "", Origin: "", HandedOverAt: "", HandedOverBy: "",
+  });
+}
 tab("Leads", leads);
 tab("LeadTouches", touches);
 
@@ -420,12 +435,15 @@ tab("Settings", [
   {
     Key: "ManagerProfiles",
     Value: JSON.stringify({
-      "saltanat@demo.kz": { city: "Астана", shipWeekday: 1, female: true },
+      // Салтанат снята с квалификации (14.12.2026): вкладки у неё нет, её доля ничьих расходится по остальным.
+      "saltanat@demo.kz": { city: "Астана", shipWeekday: 1, female: true, qualify: false },
       "arman@demo.kz": { city: "Караганда", shipWeekday: 2, director: true },
       "bolat@demo.kz": { city: "Семей", shipWeekday: 2, director: true },
       "natalya@demo.kz": { female: true, callBase: { except: ["ilyas@demo.kz", "emil@demo.kz", "ilgar@demo.kz"] } },
     }),
   },
+  // Закреплённый пул квалификации: тридцать ничьих лидов, 80 в день (`qualify.ts`).
+  { Key: "QualifyPool:aidana@demo.kz", Value: JSON.stringify({ daily: 80, keys: poolKeys.join(",") }) },
 ]);
 // --- Теплицы (вторая таблица): срезка Есентая и приёмка Rose Farm за 60 дней — для «Цифр за период → Теплицы». Стоит
 // в самом конце: случайные числа отсюда не сдвигают остальные данные копии.

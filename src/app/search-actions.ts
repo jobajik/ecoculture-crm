@@ -12,6 +12,7 @@ import { canSearchClients, searchEverything, SEARCH_MIN_LENGTH, type SearchHit }
 import { canUseLeads } from "@/lib/leads";
 import { localDayKey } from "@/lib/timezone";
 import { cityLookup, cityScopeOf } from "@/lib/cityScope";
+import { canOpen } from "@/lib/access";
 
 /**
  * Общий поиск по сайту (Ctrl K): клиенты, заявки, лиды — одним запросом. Видимость — те же правила, что у страниц
@@ -24,11 +25,15 @@ async function searchActionInner(query: string): Promise<SearchHit[]> {
   const q = String(query ?? "").trim();
   if (q.length < SEARCH_MIN_LENGTH) return [];
   const role = session.user.role;
+  // Заявки в поиске — только тем, кому открыт сам раздел «Заявки» (14.12.2026): роли без него (квалификация клиентов,
+  // лиды с рекламы, агроном, «только зарплата») по номеру или имени находили чужие заявки с суммами.
+  const seesOrders = canOpen(role, "/orders", session.user.store);
+  if (!seesOrders && !canSearchClients(role) && !canUseLeads(role)) return [];
   const tabs: string[] = [SHEET_TABS.ORDERS, SHEET_TABS.ORDER_ITEMS, SHEET_TABS.CLIENTS];
   if (canUseLeads(role)) tabs.push(SHEET_TABS.LEADS);
   await prefetchTables(tabs);
   const [orders, clients, leads] = await Promise.all([
-    listOrdersWithItems(),
+    seesOrders ? listOrdersWithItems() : Promise.resolve([]),
     canSearchClients(role) ? listClients() : Promise.resolve([]),
     canUseLeads(role) ? listLeads() : Promise.resolve([]),
   ]);

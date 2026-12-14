@@ -7,8 +7,11 @@
  * Запуск: npx tsx scripts/check-qualify.ts
  */
 import type { BaseEntry } from "../src/lib/baseClass";
-import { addDays, answerRefusal, cleanAnswer, dailyCount, doneLabel, pickerOf, planQualify, qualifyComment, qualifyOwner, qualifyQueue, qualifySkip, qualifyStates, qualifySummary, type Picker, type Qualification, type QualifyAnswer } from "../src/lib/qualify";
+import { QUALIFY_POOL_PREFIX, addDays, answerRefusal, cleanAnswer, dailyCount, doneLabel, parseQualifyPool, pickEvenly, pickerOf, poolCandidates, poolsFromSettings, qualifyPoolValue, planQualify, qualifyComment, qualifyOwner, qualifyQueue, qualifySkip, qualifyStates, qualifySummary, type Picker, type Qualification, type QualifyAnswer } from "../src/lib/qualify";
 import { touchRefusal } from "../src/lib/leads";
+import { canOpen } from "../src/lib/access";
+import { parseManagerProfiles } from "../src/lib/managerProfile";
+import { navLinksFor } from "../src/components/navLinks";
 import type { Lead } from "../src/lib/types";
 
 let fails = 0;
@@ -172,6 +175,40 @@ const sum = qualifySummary(
 );
 check("человек, записанный дважды за день, считается раз — по последней записи; старше недели не в счёт", sum.find((r) => r.email === ME), { email: ME, today: 1, week: 2, fit: 1, later: 0, notOurs: 1, noAnswer: 0, took: 1 });
 check("менеджер без записей в сводке есть — нулями", sum.find((r) => r.email === SALT)?.week, 0);
+
+console.log("\n— Закреплённый пул и выключенная квалификация (14.12.2026) —");
+const AIDANA = "aidana@demo.kz";
+check("настройка пула: число в день и номера; мусор и пустой список — пула нет", [parseQualifyPool(AIDANA, qualifyPoolValue(80, ["7010000001", "7010000002", "7010000001"])), parseQualifyPool(AIDANA, "мусор"), parseQualifyPool(AIDANA, qualifyPoolValue(80, []))], [{ email: AIDANA, daily: 80, keys: ["7010000001", "7010000002"] }, null, null]);
+const settings = { [`${QUALIFY_POOL_PREFIX}${AIDANA}`]: qualifyPoolValue(80, [people.freePress.key, people.ownArchive.key]), QualifyDaily: "20" };
+const pooled = poolsFromSettings(settings);
+check("пулы из настроек: чей человек", [pooled.pools.length, pooled.ownerOf.get(people.freePress.key), pooled.ownerOf.get(people.freeWake.key) ?? null], [1, AIDANA, null]);
+check("человек из пула — только хозяину пула: ни менеджеру, в чьей он доле, ни даже своему менеджеру", [qualifyOwner(people.freePress, AIDANA, pickers, pooled.ownerOf), qualifyOwner(people.freePress, ME, pickers, pooled.ownerOf), qualifyOwner(people.ownArchive, ME, pickers, pooled.ownerOf)], ["free", "share", "share"]);
+check("без пула хозяину пула не достаётся никто: чужая доля и чужие клиенты", [qualifyOwner(people.freeWake, AIDANA, pickers, pooled.ownerOf), qualifyOwner(people.emils, AIDANA, pickers, pooled.ownerOf)], ["share", "other"]);
+const hers = qualifyQueue({ ...input, me: AIDANA, pools: pooled.ownerOf, count: 80 });
+check("список хозяина пула — только пул, «своих» в нём нет", [hers.items.map((i) => i.name).sort(), hers.items.some((i) => i.own)], [["Ничей: дожать", "Свой: архив"], false]);
+const mineAfter = qualifyQueue({ ...input, pools: pooled.ownerOf, count: 20 });
+check("у менеджера люди из пула из списка ушли, остальные на месте", [mineAfter.items.some((i) => ["Ничей: дожать", "Свой: архив"].includes(i.name)), mineAfter.items.some((i) => i.name === "Свой: вернуть")], [false, true]);
+const cand = poolCandidates({ entries: Object.values(people), leads: Array.from(leadById.values()), regulars, rows, me: AIDANA });
+check("в пул годятся только ничьи, которых квалификация ещё не касалась: клиенты менеджеров и начатые — нет", cand.map((e) => e.name), ["Ничей: дожать"]);
+check("человек из чужого пула в кандидаты не идёт, из своего — идёт", [poolCandidates({ entries: Object.values(people), leads: Array.from(leadById.values()), regulars, rows, me: AIDANA, pools: new Map([[people.freePress.key, "other@demo.kz"]]) }).length, poolCandidates({ entries: Object.values(people), leads: Array.from(leadById.values()), regulars, rows, me: AIDANA, pools: pooled.ownerOf }).length], [0, 1]);
+const ten = Array.from({ length: 10 }, (_, i) => i);
+check("равномерный срез: ровно столько, сколько просили, по всей длине списка", [pickEvenly(ten, 4), pickEvenly(ten, 10).length, pickEvenly(ten, 25).length, pickEvenly(ten, 0)], [[2, 4, 7, 9], 10, 10, []]);
+check("срез из 4 175 на 2 000 — ровно 2 000", pickEvenly(Array.from({ length: 4175 }, (_, i) => i), 2000).length, 2000);
+// Выключенный менеджер в `pickers` не попадает (`qualifyRunner.ts`): его доля ничьих расходится по остальным.
+const without = pickers.filter((p) => p.email !== SALT);
+check("менеджер города снят с квалификации — ничей из его города идёт общим менеджерам", [ME, EMIL].includes(pickerOf(astana, without)), true);
+check("снятому менеджеру ничьи не достаются, его собственные клиенты остаются его", [free.filter((e) => pickerOf(e, without) === SALT).length, qualifyOwner(entry({ owner: SALT, ownerState: "ok" }), ME, without)], [0, "other"]);
+check("профиль: квалификация выключена только явным false", [parseManagerProfiles(JSON.stringify({ "a@d.kz": { city: "Астана", qualify: false }, "b@d.kz": { city: "Астана" }, "c@d.kz": { qualify: "нет" } }))["a@d.kz"].qualify, parseManagerProfiles(JSON.stringify({ "b@d.kz": { city: "Астана" } }))["b@d.kz"].qualify, parseManagerProfiles(JSON.stringify({ "c@d.kz": { qualify: "нет" } }))["c@d.kz"].qualify], [false, true, true]);
+check("число в день до 160: пул на 80 в день принимается", [dailyCount("80"), dailyCount("160"), dailyCount("161")], [80, 160, 20]);
+
+console.log("\n— Роль «Квалификация клиентов»: открыта одна страница —");
+const closed = ["/orders", "/orders/new", "/clients", "/clients/x", "/clients/people", "/clients/today", "/clients/base", "/clients/outreach", "/clients/chats", "/clients/leads", "/clients/leads/x", "/clients/broadcasts", "/clients/analytics", "/sales", "/prices", "/finance", "/warehouse", "/warehouse/stock", "/office", "/region/astana", "/analytics", "/plans", "/forecast", "/admin", "/payroll", "/greenhouse", "/retail"];
+check("квалификация открыта", canOpen("qualifier", "/clients/qualify"), true);
+check("всё остальное закрыто", closed.filter((path) => canOpen("qualifier", path)), []);
+const menu = navLinksFor("qualifier");
+check("в меню один пункт без вкладок", menu.map((l) => [l.href, l.label, l.subs.length]), [["/clients/qualify", "Квалификация", 0]]);
+const has = (links: ReturnType<typeof navLinksFor>) => links.some((l) => l.href === "/clients/qualify" || l.subs.some((t) => t.href === "/clients/qualify"));
+check("менеджеру вкладка есть; снятому с квалификации — нет; владельцу — есть", [has(navLinksFor("manager")), has(navLinksFor("manager", undefined, undefined, undefined, undefined, false, false, true)), has(navLinksFor("manager", undefined, undefined, undefined, "astana", true, false, true)), has(navLinksFor("admin"))], [true, false, false, true]);
 
 console.log(fails === 0 ? "\nВсе проверки прошли" : `\nПровалено: ${fails}`);
 process.exit(fails === 0 ? 0 : 1);

@@ -6,7 +6,7 @@ import { authOptions } from "@/lib/auth";
 import { ROLES } from "@/lib/constants";
 import { listLeadTouches } from "@/lib/repo/leads";
 import { QUALIFY_MAX, QUALIFY_VERDICTS, QUALIFY_VERDICT_LABELS, doneLabel, qualifyQueue, qualifySkip, qualifyStates, qualifySummary, type QualifyVerdict } from "@/lib/qualify";
-import { loadQualifyData } from "@/lib/qualifyRunner";
+import { dailyFor, loadQualifyData, qualifyIsOff } from "@/lib/qualifyRunner";
 import { cityScopeOf } from "@/lib/cityScope";
 import { formatMoment } from "@/lib/formatDate";
 import PageHeader from "@/components/PageHeader";
@@ -32,20 +32,54 @@ export default async function QualifyPage({ searchParams }: { searchParams?: { n
   const role = session?.user?.role ?? "";
   const email = low(session?.user?.email ?? "");
   const manage = role === ROLES.ADMIN || role === ROLES.SALES_HEAD;
-  if (!manage && role !== ROLES.MANAGER) redirect("/clients");
+  // Роль «Квалификация клиентов» (14.12.2026, Айдана): эта страница — весь её сайт, список — закреплённый пул.
+  const qualifier = role === ROLES.QUALIFIER;
+  if (!manage && role !== ROLES.MANAGER && !qualifier) redirect("/clients");
   const city = cityScopeOf(session?.user) !== "";
-  const tabs = clientsTabsFor(undefined, role, city, session?.user?.caller === true);
+  const tabs = clientsTabsFor(undefined, role, city, session?.user?.caller === true, session?.user?.qualifyOff === true);
 
   const [data, touches] = await Promise.all([loadQualifyData(), listLeadTouches()]);
   const { base } = data;
   const typeOf = new Map(base.clients.map((c) => [c.clientId, c.clientType || ""]));
   const queueOf = (me: string, count: number) =>
-    qualifyQueue({ entries: base.entries, leads: base.leads, touches, clientTypeOf: (id) => typeOf.get(id) ?? "", me, today: base.today, regulars: data.regulars, rows: data.rows, pickers: data.pickers, count, nameOf: base.nameOf, lineName: base.lineName });
+    qualifyQueue({ entries: base.entries, leads: base.leads, touches, clientTypeOf: (id) => typeOf.get(id) ?? "", me, today: base.today, regulars: data.regulars, rows: data.rows, pickers: data.pickers, pools: data.poolOwner, count, nameOf: base.nameOf, lineName: base.lineName });
 
   // ---- Менеджер: список на сегодня ----
   if (!manage) {
-    const count = Math.min(QUALIFY_MAX, Math.max(data.daily, Math.round(Number(searchParams?.n)) || 0));
-    const queue = queueOf(email, count);
+    // Менеджер, которому квалификацию выключили (`qualify: false` в профиле): вкладки у него нет, старая ссылка — сюда.
+    if (qualifyIsOff(data, email)) {
+      return (
+        <div>
+          <PageHeader area="clients" title="Квалификация" tabs={tabs} />
+          <p className="card max-w-xl text-sm">
+            Квалификация вам сейчас не назначена: список на звонки не выдаётся. Ваши клиенты остаются за вами —{" "}
+            <Link href="/clients/today" className="text-accent hover:underline">
+              «Сегодня»
+            </Link>{" "}
+            и{" "}
+            <Link href="/clients/people" className="text-accent hover:underline">
+              «Люди»
+            </Link>{" "}
+            работают как раньше.
+          </p>
+        </div>
+      );
+    }
+    const daily = dailyFor(data, email);
+    const pool = data.pools.find((p) => p.email === email) ?? null;
+    const count = Math.min(QUALIFY_MAX, Math.max(daily, Math.round(Number(searchParams?.n)) || 0));
+    const found = queueOf(email, count);
+    // Сотруднику квалификации карточки клиентов и лидов закрыты — ссылок на них в списке нет; чей человек («ничей»,
+    // «общий пул») ей знать незачем: весь список закреплён за ней.
+    const queue = qualifier ? { ...found, items: found.items.map((i) => ({ ...i, cardHref: "", ownerLabel: "" })) } : found;
+    if (qualifier && !pool && queue.items.length === 0) {
+      return (
+        <div>
+          <PageHeader area="clients" title="Квалификация" tabs={tabs} />
+          <p className="card max-w-xl text-sm">Список клиентов вам ещё не назначен. Напишите руководителю — он закрепит за вами клиентов для звонков.</p>
+        </div>
+      );
+    }
     return (
       <div>
         <PageHeader
@@ -54,22 +88,26 @@ export default async function QualifyPage({ searchParams }: { searchParams?: { n
             <span className="inline-flex items-center gap-2">
               Квалификация
               <Hint>
-                Каждый день здесь {data.daily} человек из базы. Позвоните, отметьте кнопками, кто это и сколько берёт, и поставьте итог: наш клиент, наш, но
-                позже, не наш или не дозвонился. Сначала идут ваши клиенты, потом ничьи. Если ничей клиент готов работать с вами, оставьте галочку «записать
-                на меня».
+                Каждый день здесь {daily} человек из базы. Позвоните, отметьте кнопками, кто это и сколько берёт, и поставьте итог: наш клиент, наш, но
+                позже, не наш или не дозвонился.{" "}
+                {qualifier
+                  ? "Это клиенты, закреплённые за вами для звонков. Кто подходит, того руководитель передаст менеджеру."
+                  : "Сначала идут ваши клиенты, потом ничьи. Если ничей клиент готов работать с вами, оставьте галочку «записать на меня»."}
               </Hint>
             </span>
           }
           subtitle={`На сегодня ${n(queue.items.length)} · сделано ${n(queue.doneToday)}`}
           tabs={tabs}
         />
-        <QualifyBoard items={queue.items} today={base.today} count={count} daily={data.daily} leftOwn={queue.leftOwn} leftFree={queue.leftFree} />
+        <QualifyBoard items={queue.items} today={base.today} count={count} daily={daily} leftOwn={queue.leftOwn} leftFree={queue.leftFree} pool={qualifier} />
       </div>
     );
   }
 
   // ---- Владелец и РОП: кто сколько сделал и что получилось ----
-  const managers = data.pickers.map((p) => p.email);
+  // Строки сводки: менеджеры со списком, потом хозяева закреплённых пулов (Айдана — 80 в день из своих 2 000).
+  const poolOf = new Map(data.pools.map((p) => [p.email, p]));
+  const managers = [...data.pickers.map((p) => p.email), ...data.pools.map((p) => p.email).filter((m) => !data.pickers.some((p) => p.email === m))];
   const summary = qualifySummary(data.rows, managers, base.today, 7);
   const states = qualifyStates(data.rows);
   const leadById = new Map(base.leads.map((l) => [l.leadId, l]));
@@ -112,7 +150,8 @@ export default async function QualifyPage({ searchParams }: { searchParams?: { n
           <span className="inline-flex items-center gap-2">
             Квалификация
             <Hint>
-              Каждый менеджер каждый день получает {data.daily} человек из базы: сначала своих, потом свою долю ничьих. Он звонит и отмечает, кто это, сколько
+              Каждый менеджер каждый день получает {data.daily} человек из базы: сначала своих, потом свою долю ничьих. У сотрудника с закреплённым пулом —
+              свой список и своё число в день; людей из пула менеджерам не выдаём. Он звонит и отмечает, кто это, сколько
               берёт и нужен ли нам. «Не наш» уходит из очередей и рассылок, «наш» менеджер может записать на себя. Тех, кто покупает или заказывает
               регулярно, не выдаём — с ними всё ясно.
             </Hint>
@@ -165,10 +204,14 @@ export default async function QualifyPage({ searchParams }: { searchParams?: { n
                 const q = left.get(r.email);
                 return (
                   <tr key={r.email} className="border-t border-line-hairline">
-                    <td className="px-4 py-2 whitespace-nowrap">{base.nameOf(r.email)}</td>
+                    <td className="px-4 py-2 whitespace-nowrap">
+                      {base.nameOf(r.email)}
+                      {poolOf.has(r.email) && <span className="block text-xs text-ink-muted">свой пул: {n(poolOf.get(r.email)!.keys.length)} чел.</span>}
+                      {data.off.includes(r.email) && <span className="block text-xs text-ink-muted">список не выдаётся</span>}
+                    </td>
                     <td className="px-2 py-2 text-right tabular-nums">
-                      <b className={clsx(r.today >= data.daily ? "text-status-good-ink" : r.today === 0 ? "text-ink-muted font-normal" : "")}>{r.today}</b>
-                      <span className="text-ink-muted"> из {data.daily}</span>
+                      <b className={clsx(r.today >= dailyFor(data, r.email) ? "text-status-good-ink" : r.today === 0 ? "text-ink-muted font-normal" : "")}>{r.today}</b>
+                      <span className="text-ink-muted"> из {dailyFor(data, r.email)}</span>
                     </td>
                     <td className="px-2 py-2 text-right tabular-nums">{r.week || ""}</td>
                     <td className="px-2 py-2 text-right tabular-nums">{r.fit || ""}</td>
@@ -176,7 +219,7 @@ export default async function QualifyPage({ searchParams }: { searchParams?: { n
                     <td className="px-2 py-2 text-right tabular-nums">{r.notOurs || ""}</td>
                     <td className="px-2 py-2 text-right tabular-nums">{r.noAnswer || ""}</td>
                     <td className="px-2 py-2 text-right tabular-nums">{r.took || ""}</td>
-                    <td className="px-2 py-2 pr-4 text-right tabular-nums text-ink-secondary">{q ? `${n(q.leftOwn)} / ${n(q.leftFree)}` : ""}</td>
+                    <td className="px-2 py-2 pr-4 text-right tabular-nums text-ink-secondary">{!q ? "" : poolOf.has(r.email) ? `в пуле ${n(q.leftFree)}` : `${n(q.leftOwn)} / ${n(q.leftFree)}`}</td>
                   </tr>
                 );
               })}
