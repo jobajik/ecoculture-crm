@@ -139,7 +139,18 @@ export default async function QualifyPage({ searchParams }: { searchParams?: { n
   const qualified = totals.fit + totals.later + totals.notOurs + totals.silent;
   // Сколько ещё предстоит: люди, которых выдаём (не покупают, не отказались, есть телефон) и у кого вердикта нет.
   const waiting = base.entries.filter((e) => !states.get(e.key)?.final && !qualifySkip(e, data.regulars, leadById)).length;
-  const left = new Map(managers.map((m) => [m, queueOf(m, 0)]));
+  // Список КАЖДОГО на сегодня (15.12.2026, владелец: «ты не добавил клиентов для сегодняшнего обзвона?» — списки были
+  // выданы, но страница владельца показывала только сделанное, и утром в ней стояли одни нули). Считается тем же
+  // правилом, что экран сотрудника: с кем он сегодня уже закончил и первые из оставшихся, всего его число в день.
+  const issued = new Map(managers.map((m) => [m, queueOf(m, dailyFor(data, m))]));
+  // Сколько всего ещё предстоит сотруднику: ждущие в сегодняшнем списке и очередь за ним.
+  const left = new Map(
+    Array.from(issued.entries()).map(([m, q]) => {
+      const waitingNow = q.items.filter((i) => !i.done);
+      return [m, { leftOwn: q.leftOwn + waitingNow.filter((i) => i.own).length, leftFree: q.leftFree + waitingNow.filter((i) => !i.own).length }] as const;
+    })
+  );
+  const issuedTotal = Array.from(issued.values()).reduce((sum, q) => sum + q.items.length, 0);
   const filter = (QUALIFY_VERDICTS as string[]).includes(searchParams?.v ?? "") ? (searchParams?.v as QualifyVerdict) : "";
   const records = dayRecords.filter((q) => (!who || low(q.managerEmail) === who) && (!filter || q.verdict === filter));
   const href = (over: { d?: string; m?: string; v?: string }) => {
@@ -161,7 +172,6 @@ export default async function QualifyPage({ searchParams }: { searchParams?: { n
     ["Не наш", totals.notOurs + totals.silent, totals.silent ? `в том числе не выходит на связь: ${n(totals.silent)}` : "убраны из работы"],
   ];
   const dayTotal = dayRecords.length;
-  const dayNorm = managers.reduce((sum, m) => sum + dailyFor(data, m), 0);
 
   return (
     <div>
@@ -177,7 +187,7 @@ export default async function QualifyPage({ searchParams }: { searchParams?: { n
             </Hint>
           </span>
         }
-        subtitle={`Разобрано ${n(qualified)} · осталось ${n(waiting)} · ${isToday ? "сегодня" : dayFull} записано ${n(dayTotal)}${isToday ? ` из ${n(dayNorm)}` : ""}`}
+        subtitle={`Разобрано ${n(qualified)} · осталось ${n(waiting)} · ${isToday ? `на сегодня выдано ${n(issuedTotal)}, записано ${n(dayTotal)}` : `${dayFull} записано ${n(dayTotal)}`}`}
         tabs={tabs}
       />
 
@@ -215,14 +225,15 @@ export default async function QualifyPage({ searchParams }: { searchParams?: { n
       <div className="card !p-0 overflow-hidden mb-4">
         <div className="px-4 py-3 border-b border-line-hairline text-sm font-medium">
           По сотрудникам · {isToday ? "сегодня" : dayFull}
-          <span className="font-normal text-ink-muted"> · нажмите на имя, чтобы увидеть его записи за день</span>
+          <span className="font-normal text-ink-muted"> · нажмите на имя, чтобы увидеть {isToday ? "его список на сегодня и записи" : "его записи за день"}</span>
         </div>
         <div className="table-scroll">
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-xs text-ink-muted">
                 <th className="px-4 py-2 font-medium">Сотрудник</th>
-                <th className="px-2 py-2 font-medium text-right">За день</th>
+                {isToday && <th className="px-2 py-2 font-medium text-right">Выдано на сегодня</th>}
+                <th className="px-2 py-2 font-medium text-right">{isToday ? "Сделано" : "За день"}</th>
                 <th className="px-2 py-2 font-medium text-right">Наш</th>
                 <th className="px-2 py-2 font-medium text-right">Позже</th>
                 <th className="px-2 py-2 font-medium text-right">Не наш</th>
@@ -247,6 +258,7 @@ export default async function QualifyPage({ searchParams }: { searchParams?: { n
                       {poolOf.has(w.email) && <span className="block text-xs text-ink-muted">свой пул: {n(poolOf.get(w.email)!.keys.length)} чел.</span>}
                       {off && <span className="block text-xs text-ink-muted">список не выдаётся</span>}
                     </td>
+                    {isToday && <td className="px-2 py-2 text-right tabular-nums">{off ? "" : n(issued.get(w.email)?.items.length ?? 0)}</td>}
                     <td className="px-2 py-2 text-right tabular-nums whitespace-nowrap">
                       <b className={clsx(!off && r.today >= norm ? "text-status-good-ink" : r.today === 0 ? "text-ink-muted font-normal" : "")}>{r.today}</b>
                       {!off && <span className="text-ink-muted"> из {norm}</span>}
@@ -266,9 +278,66 @@ export default async function QualifyPage({ searchParams }: { searchParams?: { n
         </div>
       </div>
 
+      {isToday && who && issued.has(who) && (
+        <div className="card !p-0 overflow-hidden mb-4">
+          <div className="px-4 py-3 border-b border-line-hairline text-sm font-medium">
+            Список на сегодня · {base.nameOf(who)}: {n(issued.get(who)!.items.length)}
+            <span className="font-normal text-ink-muted">
+              {" "}
+              · позвонил {n(issued.get(who)!.items.filter((i) => i.done).length)}, ждут звонка {n(issued.get(who)!.items.filter((i) => !i.done).length)}
+            </span>
+          </div>
+          {issued.get(who)!.items.length === 0 ? (
+            <p className="px-4 py-6 text-sm text-ink-secondary">Выдавать некого: у сотрудника не осталось людей на квалификацию.</p>
+          ) : (
+            <div className="table-scroll">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-xs text-ink-muted">
+                    <th className="px-4 py-2 font-medium w-10">№</th>
+                    <th className="px-2 py-2 font-medium">Человек</th>
+                    <th className="px-2 py-2 font-medium">Телефон</th>
+                    <th className="px-2 py-2 font-medium">Группа</th>
+                    <th className="px-2 py-2 font-medium">Чей</th>
+                    <th className="px-2 py-2 pr-4 font-medium">Что сегодня</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {issued.get(who)!.items.map((i, k) => (
+                    <tr key={i.key} className="border-t border-line-hairline align-top">
+                      <td className="px-4 py-2 tabular-nums text-ink-muted">{k + 1}</td>
+                      <td className="px-2 py-2 min-w-[150px]">
+                        {i.cardHref ? (
+                          <Link href={i.cardHref} className="text-accent hover:underline">
+                            {i.name}
+                          </Link>
+                        ) : (
+                          i.name
+                        )}
+                        {i.city && <span className="block text-xs text-ink-muted">{i.city}</span>}
+                      </td>
+                      <td className="px-2 py-2 whitespace-nowrap tabular-nums text-ink-secondary">{i.phone}</td>
+                      <td className="px-2 py-2 min-w-[120px] text-ink-secondary">{i.group}</td>
+                      <td className="px-2 py-2 whitespace-nowrap text-ink-secondary">{poolOf.has(who) ? "из пула" : i.own ? "свой" : i.ownerLabel}</td>
+                      <td className="px-2 py-2 pr-4 min-w-[150px]">
+                        {i.done ? (
+                          <span className={i.done.verdict === "no_answer" ? "text-status-warning-ink" : ""}>{i.done.label.replace("записан на вас", "записал на себя")}</span>
+                        ) : (
+                          <span className="text-ink-muted">ждёт звонка{i.noAnswers ? ` · не дозвонились ${i.noAnswers} раз` : ""}</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center gap-2 mb-3">
         <h2 className="text-sm font-medium mr-1">
-          Записи за {isToday ? "сегодня" : dayFull}
+          Записано за {isToday ? "сегодня" : dayFull}
           {who ? ` · ${base.nameOf(who)}` : ""}: {n(records.length)}
         </h2>
         {who && (
@@ -291,7 +360,7 @@ export default async function QualifyPage({ searchParams }: { searchParams?: { n
       <div className="card !p-0 overflow-hidden mb-4">
         {records.length === 0 ? (
           <p className="px-4 py-6 text-sm text-ink-secondary">
-            {dayTotal === 0 ? (isToday ? "Сегодня записей пока нет. Они появятся, как только сотрудники начнут звонить по своим спискам." : "За этот день записей нет.") : "С таким отбором записей нет."}
+            {dayTotal === 0 ? (isToday ? `Сегодня ещё никто ничего не записал. Списки на сегодня выданы: ${n(issuedTotal)} человек — они стоят в таблице выше, нажмите на имя сотрудника, чтобы увидеть его список.` : "За этот день записей нет.") : "С таким отбором записей нет."}
           </p>
         ) : (
           <div className="table-scroll">
