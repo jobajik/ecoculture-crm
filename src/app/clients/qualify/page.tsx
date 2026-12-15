@@ -89,7 +89,7 @@ export default async function QualifyPage({ searchParams }: { searchParams?: { n
               Квалификация
               <Hint>
                 Каждый день здесь {daily} человек из базы. Позвоните, отметьте кнопками, кто это и сколько берёт, и поставьте итог: наш клиент, наш, но
-                позже, не наш или не дозвонился.{" "}
+                позже, не наш или не дозвонился. Отработали всех — внизу появится кнопка «Добавить ещё 20 клиентов».{" "}
                 {qualifier
                   ? "Это клиенты, закреплённые за вами для звонков. Кто подходит, того руководитель передаст менеджеру."
                   : "Сначала идут ваши клиенты, потом ничьи. Если ничей клиент готов работать с вами, оставьте галочку «записать на меня»."}
@@ -99,7 +99,8 @@ export default async function QualifyPage({ searchParams }: { searchParams?: { n
           subtitle={`На сегодня ${n(queue.items.length)} человек`}
           tabs={tabs}
         />
-        <QualifyBoard items={queue.items} today={base.today} count={count} daily={daily} leftOwn={queue.leftOwn} leftFree={queue.leftFree} pool={qualifier} />
+        {/* `key`: после «Добавить ещё 20» список приходит новый — экран начинает с первого неотработанного. */}
+        <QualifyBoard key={count} items={queue.items} today={base.today} count={count} daily={daily} leftOwn={queue.leftOwn} leftFree={queue.leftFree} pool={qualifier} />
       </div>
     );
   }

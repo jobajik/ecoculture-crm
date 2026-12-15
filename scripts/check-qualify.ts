@@ -7,7 +7,7 @@
  * Запуск: npx tsx scripts/check-qualify.ts
  */
 import type { BaseEntry } from "../src/lib/baseClass";
-import { QUALIFY_POOL_PREFIX, managerTag, qualifyByDay, qualifyDayRecords, addDays, answerRefusal, cleanAnswer, dailyCount, doneLabel, parseQualifyPool, pickEvenly, pickerOf, poolCandidates, poolsFromSettings, qualifyPoolValue, planQualify, qualifyComment, qualifyOwner, qualifyQueue, qualifySkip, qualifyStates, qualifySummary, type Picker, type Qualification, type QualifyAnswer } from "../src/lib/qualify";
+import { QUALIFY_MAX, QUALIFY_MORE, QUALIFY_POOL_PREFIX, managerTag, qualifyByDay, qualifyDayRecords, addDays, answerRefusal, cleanAnswer, dailyCount, doneLabel, parseQualifyPool, pickEvenly, pickerOf, poolCandidates, poolsFromSettings, qualifyPoolValue, planQualify, qualifyComment, qualifyOwner, qualifyQueue, qualifySkip, qualifyStates, qualifySummary, type Picker, type Qualification, type QualifyAnswer } from "../src/lib/qualify";
 import { touchRefusal } from "../src/lib/leads";
 import { canOpen } from "../src/lib/access";
 import { parseManagerProfiles } from "../src/lib/managerProfile";
@@ -199,6 +199,7 @@ const without = pickers.filter((p) => p.email !== SALT);
 check("менеджер города снят с квалификации — ничей из его города идёт общим менеджерам", [ME, EMIL].includes(pickerOf(astana, without)), true);
 check("снятому менеджеру ничьи не достаются, его собственные клиенты остаются его", [free.filter((e) => pickerOf(e, without) === SALT).length, qualifyOwner(entry({ owner: SALT, ownerState: "ok" }), ME, without)], [0, "other"]);
 check("профиль: квалификация выключена только явным false", [parseManagerProfiles(JSON.stringify({ "a@d.kz": { city: "Астана", qualify: false }, "b@d.kz": { city: "Астана" }, "c@d.kz": { qualify: "нет" } }))["a@d.kz"].qualify, parseManagerProfiles(JSON.stringify({ "b@d.kz": { city: "Астана" } }))["b@d.kz"].qualify, parseManagerProfiles(JSON.stringify({ "c@d.kz": { qualify: "нет" } }))["c@d.kz"].qualify], [false, true, true]);
+check("«Добавить ещё» добавляет 20, дневной предел — 160", [QUALIFY_MORE, QUALIFY_MAX], [20, 160]);
 check("число в день до 160: пул на 80 в день принимается", [dailyCount("80"), dailyCount("160"), dailyCount("161")], [80, 160, 20]);
 
 console.log("\n— Роль «Квалификация клиентов»: открыта одна страница —");

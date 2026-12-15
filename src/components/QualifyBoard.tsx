@@ -8,7 +8,7 @@ import { unwrapValue } from "@/lib/actionResult";
 import { CLIENT_TYPES } from "@/lib/constants";
 import { whatsappLink } from "@/lib/leads";
 import { formatDay, formatMoment } from "@/lib/formatDate";
-import { QUALIFY_FLOWERS, QUALIFY_MORE, QUALIFY_NOT_OURS, QUALIFY_NO_ANSWER_MAX, QUALIFY_VERDICT_LABELS, QUALIFY_VOLUMES, addDays, defaultDate, type QualifyItem, type QualifyVerdict } from "@/lib/qualify";
+import { QUALIFY_FLOWERS, QUALIFY_MAX, QUALIFY_MORE, QUALIFY_NOT_OURS, QUALIFY_NO_ANSWER_MAX, QUALIFY_VERDICT_LABELS, QUALIFY_VOLUMES, addDays, defaultDate, type QualifyItem, type QualifyVerdict } from "@/lib/qualify";
 import { FormError } from "./FormError";
 import Icon from "./Icon";
 
@@ -127,7 +127,15 @@ export default function QualifyBoard({ items, today, count, daily, leftOwn, left
     }
   }
 
-  const more = useMemo(() => Math.min(leftOwn + leftFree, QUALIFY_MORE), [leftOwn, leftFree]);
+  // «Добавить ещё 20»: сколько добавит кнопка — не больше, чем осталось в очереди и чем дневной предел.
+  const more = useMemo(() => Math.max(0, Math.min(leftOwn + leftFree, QUALIFY_MORE, QUALIFY_MAX - count)), [leftOwn, leftFree, count]);
+  const moreButton =
+    more > 0 ? (
+      <Link href={`/clients/qualify?n=${count + more}`} className="btn-primary inline-flex justify-center">
+        Добавить ещё {more} {more % 10 === 1 && more !== 11 ? "клиента" : "клиентов"}
+      </Link>
+    ) : null;
+  const noMore = leftOwn + leftFree === 0 ? "Больше людей в вашей очереди нет." : count >= QUALIFY_MAX ? `На сегодня это предел: ${QUALIFY_MAX} человек.` : "";
 
   if (items.length === 0) {
     return <p className="card text-sm text-ink-secondary">Людей для квалификации сейчас нет: ваши клиенты и ваша доля ничьих уже разобраны. Новые появятся здесь сами.</p>;
@@ -182,6 +190,8 @@ export default function QualifyBoard({ items, today, count, daily, leftOwn, left
             );
           })}
         </ol>
+        {/* Всех отработал — кнопка стоит и под списком: на телефоне сначала виден список, а не карточка справа. */}
+        {allDone && moreButton && <div className="px-4 py-3 border-t border-line-hairline flex">{moreButton}</div>}
         {(leftOwn > 0 || leftFree > 0) && (
           <div className="px-4 py-3 border-t border-line-hairline text-xs text-ink-muted">
             {pool ? `Дальше в вашем списке: ${leftOwn + leftFree}.` : `Дальше в очереди: ваших ${leftOwn}, ничьих в вашей доле ${leftFree}.`}
@@ -208,11 +218,8 @@ export default function QualifyBoard({ items, today, count, daily, leftOwn, left
           <div className="card space-y-2">
             <div className="text-lg font-bold">На сегодня всё: {doneCount} из {items.length}</div>
             <p className="text-sm text-ink-secondary">Завтра здесь будет новый список{daily ? ` из ${daily} человек` : ""}. Кому не дозвонились, вернутся в него сами.</p>
-            {more > 0 && (
-              <Link href={`/clients/qualify?n=${count + more}`} className="btn-secondary inline-flex">
-                Взять ещё {more}
-              </Link>
-            )}
+            {moreButton ? <p className="text-sm text-ink-secondary">Есть время — возьмите ещё: добавленные встанут в этот же список.</p> : noMore && <p className="text-sm text-ink-secondary">{noMore}</p>}
+            {moreButton}
           </div>
         )}
 

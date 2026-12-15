@@ -43,9 +43,13 @@ export const QUALIFY_VERDICT_LABELS: Record<QualifyVerdict, string> = {
   no_answer: "Не дозвонился",
 };
 
-/** Сколько человек в день и сколько добавляет «Взять ещё». Число в день можно поменять настройкой `QualifyDaily`. */
+/**
+ * Сколько человек в день и сколько добавляет кнопка «Добавить ещё 20 клиентов» (15.12.2026, владелец: «дай возможность
+ * менеджерам добавлять ещё 20 клиентов, если они отработали всех своих»; до этого кнопка добавляла 10 и на телефоне была
+ * не видна). Число в день можно поменять настройкой `QualifyDaily`; больше `QUALIFY_MAX` за день не выдаём.
+ */
 export const QUALIFY_DAILY = 20;
-export const QUALIFY_MORE = 10;
+export const QUALIFY_MORE = 20;
 export const QUALIFY_MAX = 160;
 export const QUALIFY_DAILY_SETTING = "QualifyDaily";
 /** После стольких «не дозвонился» человек закрыт как «не выходит на связь». */
