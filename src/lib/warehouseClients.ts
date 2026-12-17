@@ -20,6 +20,35 @@ import { FLOWER_TYPE_LABELS, flowerTypesForFarm } from "./constants";
 // ---------------------------------------------------------------------------
 
 export const WAREHOUSE_CLIENTS_SETTING = "WarehouseOrderClients";
+/**
+ * На кого склад вешает такую заявку (17.12.2026, владелец: «Разия, оформляя заявку, должна выбрать Салтанат директора, а
+ * не менеджера, и повесить заявку на неё»): в форме склада обязательное поле «Чья заявка», в нём — тот, кто ведёт
+ * клиента (менеджер карточки), с должностью из этой настройки: JSON `{"почта":"директор продаж"}`.
+ */
+export const WAREHOUSE_OWNERS_SETTING = "WarehouseOrderOwners";
+
+/** Должности из настройки: почта → «директор продаж». Мусор — пусто. */
+export function parseOwnerTitles(raw: string | null | undefined): Record<string, string> {
+  try {
+    const o = JSON.parse(raw || "{}") as Record<string, unknown>;
+    return Object.fromEntries(Object.entries(o).filter(([k, v]) => k.includes("@") && typeof v === "string" && v.trim()).map(([k, v]) => [k.trim().toLowerCase(), String(v).trim()]));
+  } catch {
+    return {};
+  }
+}
+
+/** Подпись в поле «Чья заявка»: «Салтанат Абенова — директор продаж». */
+export function ownerLabel(name: string, title: string | undefined): string {
+  return title ? `${name} — ${title}` : name;
+}
+
+/** Почему выбор «Чья заявка» не годится; пусто — годится. Заявка вешается только на того, кто ведёт клиента. */
+export function warehouseOwnerRefusal(chosen: string | null | undefined, cardManager: string | null | undefined): string {
+  const pick = (chosen || "").trim().toLowerCase();
+  if (!pick) return "Выберите, на кого заявка, — поле «Чья заявка»";
+  if (pick !== (cardManager || "").trim().toLowerCase()) return "Заявку этому клиенту вешают на того, кто его ведёт, — выберите его в поле «Чья заявка»";
+  return "";
+}
 
 /** Номера карточек из настройки: через запятую, пробел или с новой строки. */
 export function parseWarehouseClients(raw: string | null | undefined): string[] {

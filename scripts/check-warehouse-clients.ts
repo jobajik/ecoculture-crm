@@ -5,7 +5,7 @@
  *
  * Запуск: npx tsx scripts/check-warehouse-clients.ts
  */
-import { parseWarehouseClients, warehouseClientRefusal, warehouseClients, warehouseClientsValue } from "../src/lib/warehouseClients";
+import { ownerLabel, parseOwnerTitles, parseWarehouseClients, warehouseClientRefusal, warehouseClients, warehouseClientsValue, warehouseOwnerRefusal } from "../src/lib/warehouseClients";
 import { directionForCity } from "../src/lib/direction";
 
 let fails = 0;
@@ -37,6 +37,11 @@ check("нет производства в карточке сотрудника 
 check("чужой цветок — нельзя и назван", warehouseClientRefusal({ ...base, flowerTypes: ["rose", "chrysanthemum"] }), "В заявке есть хризантема — это цветок другого склада: его заводит свой зав. складом отдельной заявкой");
 check("зав. складом Есентая — хризантему можно, розу нельзя", [warehouseClientRefusal({ ...base, farm: "esentai", flowerTypes: ["chrysanthemum"] }), warehouseClientRefusal({ ...base, farm: "esentai", flowerTypes: ["rose"] }) !== ""], ["", true]);
 check("у клиента нет действующего менеджера — продажу записать не на кого", warehouseClientRefusal({ ...base, managerActive: false }).includes("нет действующего менеджера"), true);
+
+console.log("\n— Чья заявка —");
+check("подписи: почта в нижнем регистре, мусор — пусто", [parseOwnerTitles(JSON.stringify({ "Salt@D.kz": " директор продаж ", bad: "x", "a@d.kz": "" })), parseOwnerTitles("мусор")], [{ "salt@d.kz": "директор продаж" }, {}]);
+check("подпись в поле", [ownerLabel("Салтанат Абенова", "директор продаж"), ownerLabel("Ильяс", undefined)], ["Салтанат Абенова — директор продаж", "Ильяс"]);
+check("не выбрали — отказ; выбрали того, кто ведёт клиента, — можно; другого — отказ", [warehouseOwnerRefusal("", "salt@d.kz") !== "", warehouseOwnerRefusal(" SALT@d.kz ", "salt@d.kz"), warehouseOwnerRefusal("ilyas@d.kz", "salt@d.kz") !== ""], [true, "", true]);
 
 console.log("\n— Направление ставит сервер по городу —");
 check("Астана → направление «Астана», Алматы — без направления", [directionForCity("Астана"), directionForCity("Алматы")], ["Астана", ""]);

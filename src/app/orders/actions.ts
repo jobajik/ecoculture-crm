@@ -98,7 +98,7 @@ import { updateClient } from "@/lib/repo/clients";
 import { setOrderKaspiPhone } from "@/lib/repo/orders";
 import { FARM_LABELS } from "@/lib/constants";
 import { clientInScope } from "@/lib/cityScope";
-import { WAREHOUSE_CLIENTS_SETTING, parseWarehouseClients, warehouseClientRefusal } from "@/lib/warehouseClients";
+import { WAREHOUSE_CLIENTS_SETTING, parseWarehouseClients, warehouseClientRefusal, warehouseOwnerRefusal } from "@/lib/warehouseClients";
 import { settingsMap } from "@/lib/repo/broadcasts";
 import { directionForCity } from "@/lib/direction";
 
@@ -162,6 +162,9 @@ async function createOrderActionInner(
       managerActive: !!manager && manager.active && manager.role === ROLES.MANAGER,
     });
     if (whRefusal) throw new Error(whRefusal);
+    // Зав. складом сама выбирает, на кого заявка (поле «Чья заявка»), — и выбрать можно только того, кто ведёт клиента.
+    const ownerRefusal = warehouseOwnerRefusal(assignTo, owner);
+    if (ownerRefusal) throw new Error(ownerRefusal);
     warehouseFor = owner;
   }
 
@@ -228,7 +231,7 @@ async function createOrderActionInner(
       actorEmail: session.user.email,
       orderId,
       action: MONEY_LOG_ACTIONS.MANAGER_CONFIRMED,
-      details: warehouseFor ? "Подтверждена при оформлении · заявку завёл зав. складом, продажа записана на менеджера клиента" : "Подтверждена при оформлении",
+      details: warehouseFor ? "Подтверждена при оформлении · заявку завёл зав. складом и повесил на того, кто ведёт клиента" : "Подтверждена при оформлении",
       amountBefore: 0,
       amountAfter: 0,
     });

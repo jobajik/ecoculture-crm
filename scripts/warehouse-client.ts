@@ -7,6 +7,7 @@
  *   npx tsx scripts/warehouse-client.ts <json> [--yes]
  *
  * json: {"name":"Мейржан"}                       — добавить карточку в список (ищется по слову в названии или контакте)
+ *       {"name":"Мейржан","ownerTitle":"директор продаж"} — и подпись того, кто ведёт клиента, в поле «Чья заявка»
  *       {"name":"Мейржан","off":true}            — убрать из списка
  *       {"name":"Мейржан","create":{"name":"Мейржан","city":"Астана","manager":"Салтанат","contactPerson":"…",
  *         "paymentTerms":"По факту","paymentMethod":"Оплата по реквизитам","note":"…"}}
@@ -24,7 +25,7 @@ import { settingsMap } from "../src/lib/repo/broadcasts";
 import { saveSettings } from "../src/lib/repo/settings";
 import { listUsers } from "../src/lib/repo/users";
 import { forgetReads } from "../src/lib/sheets";
-import { WAREHOUSE_CLIENTS_SETTING, parseWarehouseClients, warehouseClientsValue } from "../src/lib/warehouseClients";
+import { WAREHOUSE_CLIENTS_SETTING, WAREHOUSE_OWNERS_SETTING, parseOwnerTitles, parseWarehouseClients, warehouseClientsValue } from "../src/lib/warehouseClients";
 
 const norm = (s: string | null | undefined) => (s || "").toLowerCase().replace(/ё/g, "е").trim();
 const tail = (phone: string | null | undefined) => (String(phone || "").replace(/\D/g, "") ? `…${String(phone).replace(/\D/g, "").slice(-4)}` : "без телефона");
@@ -47,6 +48,7 @@ async function main() {
   const ask = JSON.parse(readFileSync(file, "utf8").replace(/^\uFEFF/, "")) as {
     name?: string;
     off?: boolean;
+    ownerTitle?: string;
     create?: { name?: string; city?: string; manager?: string; contactPerson?: string; phone?: string; clientType?: string; paymentTerms?: string; paymentMethod?: string; note?: string };
   };
   const word = norm(ask.name);
@@ -94,8 +96,24 @@ async function main() {
     console.log(`\nКарточка: ${describe(id)}`);
   }
 
+  // Подпись того, кто ведёт клиента, в поле «Чья заявка» («Салтанат — директор продаж»).
+  const title = (ask.ownerTitle || "").trim();
+  if (!ask.off && title) {
+    const owner = (clients.find((c) => c.clientId === id)?.managerEmail || "").trim().toLowerCase();
+    if (!owner) throw new Error("У карточки нет того, кто ведёт клиента, — подписывать некого");
+    const titles = parseOwnerTitles(map[WAREHOUSE_OWNERS_SETTING]);
+    if (titles[owner] !== title) {
+      console.log(`Подпись в поле «Чья заявка»: ${nameOf(owner)} — ${title}`);
+      if (yes) {
+        await saveSettings({ [WAREHOUSE_OWNERS_SETTING]: JSON.stringify({ ...titles, [owner]: title }) });
+        const back = parseOwnerTitles((await settingsMap(true))[WAREHOUSE_OWNERS_SETTING])[owner];
+        console.log(`Подпись записана, проверка чтением: ${back === title ? "совпало" : "НЕ СОВПАЛО"}`);
+        if (back !== title) process.exit(1);
+      }
+    }
+  }
   const next = ask.off ? list.filter((x) => x !== id) : Array.from(new Set([...list, id]));
-  if (next.length === list.length && next.every((x) => list.includes(x))) return console.log(ask.off ? "В списке её и не было — менять нечего." : "Она уже в списке — менять нечего.");
+  if (next.length === list.length && next.every((x) => list.includes(x))) return console.log(ask.off ? "В списке её и не было — менять нечего." : yes ? "Она уже в списке." : "Она уже в списке. Только показ. Записать: --yes");
   console.log(ask.off ? "Будет убрана из списка." : "Будет добавлена в список: зав. складом сможет оформлять ей заявки своим цветком.");
   if (!yes) return console.log("Только показ. Записать: --yes");
   await saveSettings({ [WAREHOUSE_CLIENTS_SETTING]: warehouseClientsValue(next) });

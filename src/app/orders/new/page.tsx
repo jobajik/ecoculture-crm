@@ -47,7 +47,7 @@ import { settingsMap } from "@/lib/repo/broadcasts";
 import { canRepeatFrom, repeatFormItems } from "@/lib/repeatOrder";
 import { orderCode } from "@/lib/paymentStage";
 import { cityScopeOf, clientInScope } from "@/lib/cityScope";
-import { WAREHOUSE_CLIENTS_SETTING, parseWarehouseClients, warehouseClients } from "@/lib/warehouseClients";
+import { WAREHOUSE_CLIENTS_SETTING, WAREHOUSE_OWNERS_SETTING, ownerLabel, parseOwnerTitles, parseWarehouseClients, warehouseClients } from "@/lib/warehouseClients";
 
 export const dynamic = "force-dynamic";
 
@@ -314,6 +314,14 @@ export default async function NewOrderPage({
   const initialDate = draftHit?.draft.deliveryDate || preselectedDate || shipDay || (whClientForm ? today : addDaysToKey(today, 1));
   // Сорта в форме зав. складом — только её цветок: чужой сервер всё равно не примет.
   const ownTypes = whClientForm ? flowerTypesForFarm(whFarm) : null;
+  // «Чья заявка» у зав. складом: тот, кто ведёт клиента, с должностью («Салтанат — директор продаж»).
+  const ownerTitles = whClientForm ? parseOwnerTitles((await settingsMap())[WAREHOUSE_OWNERS_SETTING]) : {};
+  const whOwners = whClientForm
+    ? Array.from(new Set(options.map((c) => c.managerEmail).filter(Boolean))).map((email) => ({
+        email,
+        name: ownerLabel(nameByEmail.get(email) ?? users.find((u) => u.email.toLowerCase() === email)?.name ?? email, ownerTitles[email]),
+      }))
+    : undefined;
   const formVarieties = ownTypes ? Object.fromEntries(Object.entries(varieties).filter(([flower]) => ownTypes.includes(flower))) : varieties;
 
   // Направление из адреса — так РОП попадает сюда из раздела «Регионы», нажав
@@ -350,8 +358,8 @@ export default async function NewOrderPage({
       <PageHeader area="orders" title={whClientForm ? "Заявка клиенту" : presetDirection ? `Новая заявка — ${presetDirection}` : "Новая заявка"} />
       {whClientForm && (
         <div className="card mb-5 max-w-4xl text-sm">
-          Здесь клиенты, которым заявку оформляет склад. Продажа запишется на менеджера клиента, счёт клиенту выставит бухгалтер. После оформления заявка
-          появится в «Очереди на отгрузку» — отгружайте как обычно.
+          Здесь клиенты, которым заявку оформляет склад. В поле «Чья заявка» выберите того, кто ведёт клиента, — заявка и продажа будут на нём. Счёт
+          клиенту выставит бухгалтер. После оформления заявка появится в «Очереди на отгрузку» — отгружайте как обычно.
         </div>
       )}
       {draftHit && (
@@ -377,6 +385,7 @@ export default async function NewOrderPage({
           varieties={formVarieties}
           canCreateClient={!whClientForm}
           onlyTypes={ownTypes ?? undefined}
+          owners={whOwners}
           prices={priceMap}
           initialClient={preselected}
           initialDeliveryDate={initialDate}

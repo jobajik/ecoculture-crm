@@ -33,7 +33,13 @@ export default function OrderForm({
   shipDay = "",
   canCreateClient = true,
   onlyTypes,
+  owners,
 }: {
+  /**
+   * Зав. складом, заявка клиенту из списка (17.12.2026): обязательное поле «Чья заявка» — на кого её повесить. Список —
+   * те, кто ведёт клиентов этой формы; выбрать можно только того, кто ведёт выбранного клиента (сервер проверяет то же).
+   */
+  owners?: { email: string; name: string }[];
   /** Какие цветы можно добавить в заявку; не задано — все. */
   onlyTypes?: string[];
   /** Можно ли завести нового клиента прямо из формы. У зав. складом — нет: её клиенты назначены списком. */
@@ -141,6 +147,8 @@ export default function OrderForm({
     managers?.find((m) => m.email === (c?.managerEmail ?? "") && m !== managers[0])?.email ?? managers?.[0]?.email ?? "";
   const [assignTo, setAssignTo] = useState(managerOf(initialClient));
   const [assignTouched, setAssignTouched] = useState(false);
+  // «Чья заявка» у зав. складом — не подставляется: она выбирает сама.
+  const [ownerPick, setOwnerPick] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -149,6 +157,7 @@ export default function OrderForm({
     setError(null);
 
     if (!client) return setError("Выберите клиента из базы или заведите нового");
+    if (owners && !ownerPick) return setError("Выберите, на кого заявка, — поле «Чья заявка»");
     if (items.length === 0) return setError("Добавьте хотя бы одну позицию");
     for (const it of items) {
       if (!it.variety.trim()) return setError("У каждой позиции должен быть выбран сорт");
@@ -172,7 +181,7 @@ export default function OrderForm({
         confirmed,
         store: lockedStore ? lockedStore.code : officeStock || regionsWithStock.length > 0 ? store : "",
         draftId: draftId || undefined,
-        assignTo: managers ? assignTo : undefined,
+        assignTo: owners ? ownerPick : managers ? assignTo : undefined,
         items: items.map((it) => ({
           flowerType: it.flowerType,
           variety: it.variety.trim(),
@@ -203,12 +212,32 @@ export default function OrderForm({
               if (!directionTouched) setDirection(directionForCity(next?.city));
               if (!methodTouched) setPaymentMethod(methodOf(next));
               if (!assignTouched) setAssignTo(managerOf(next));
+              // Другой клиент — другой человек, который его ведёт: выбор «Чья заявка» начинается заново.
+              if (owners) setOwnerPick("");
               if (!storeTouched) setStore(storeFor(next));
               // Телефон доставки — нового клиента, а не набранный для прежнего.
               setClientPhone(next?.phone ?? "");
             }}
           />
         </div>
+        {owners && (
+          <div>
+            <label className="block">
+              <span className="label">Чья заявка *</span>
+              <select className="input" value={ownerPick} aria-required="true" onChange={(e) => setOwnerPick(e.target.value)}>
+                <option value="">— выберите —</option>
+                {owners
+                  .filter((o) => !client || o.email === (client.managerEmail || "").toLowerCase())
+                  .map((o) => (
+                    <option key={o.email} value={o.email}>
+                      {o.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <p className="text-xs text-ink-muted mt-1">На неё вешается заявка: продажа — ей, вести клиента дальше будет она.</p>
+          </div>
+        )}
         {managers && (
           <div>
             <label className="block">
