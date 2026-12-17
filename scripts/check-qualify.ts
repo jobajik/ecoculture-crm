@@ -199,6 +199,7 @@ const without = pickers.filter((p) => p.email !== SALT);
 check("менеджер города снят с квалификации — ничей из его города идёт общим менеджерам", [ME, EMIL].includes(pickerOf(astana, without)), true);
 check("снятому менеджеру ничьи не достаются, его собственные клиенты остаются его", [free.filter((e) => pickerOf(e, without) === SALT).length, qualifyOwner(entry({ owner: SALT, ownerState: "ok" }), ME, without)], [0, "other"]);
 check("профиль: квалификация выключена только явным false", [parseManagerProfiles(JSON.stringify({ "a@d.kz": { city: "Астана", qualify: false }, "b@d.kz": { city: "Астана" }, "c@d.kz": { qualify: "нет" } }))["a@d.kz"].qualify, parseManagerProfiles(JSON.stringify({ "b@d.kz": { city: "Астана" } }))["b@d.kz"].qualify, parseManagerProfiles(JSON.stringify({ "c@d.kz": { qualify: "нет" } }))["c@d.kz"].qualify], [false, true, true]);
+check("тип «Берёт для себя» принимается и пишется в касание; незнакомый тип — пусто", [cleanAnswer({ verdict: "fit", clientType: "Берёт для себя" }).clientType, cleanAnswer({ verdict: "fit", clientType: "Частник" }).clientType, answerRefusal(A({ verdict: "fit", clientType: "Берёт для себя" }), ctx), qualifyComment(A({ verdict: "later", clientType: "Берёт для себя" }))], ["Берёт для себя", "", "", "Квалификация: наш, но позже · берёт для себя"]);
 check("«Добавить ещё» добавляет 20, дневной предел — 160", [QUALIFY_MORE, QUALIFY_MAX], [20, 160]);
 check("число в день до 160: пул на 80 в день принимается", [dailyCount("80"), dailyCount("160"), dailyCount("161")], [80, 160, 20]);
 
