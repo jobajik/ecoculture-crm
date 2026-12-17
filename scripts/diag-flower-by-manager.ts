@@ -3,6 +3,9 @@
  * розам по менеджерам в неделю»). Только чтение.
  *
  *   npx tsx scripts/diag-flower-by-manager.ts [цветок=rose] [недель=8]
+ *   npx tsx scripts/diag-flower-by-manager.ts rose months [месяцев=3]   — по календарным месяцам («сколько роз продаёт
+ *                                                                          в месяц каждый менеджер»): полные месяцы и
+ *                                                                          отдельно текущий, неполный
  *
  * Недели — полные, с понедельника по воскресенье, до прошлого воскресенья включительно; текущая неполная неделя печатается
  * отдельно и в среднюю не идёт. Правила те же, что у рейтинга продаж: день — день оформления заявки (по Алматы),
@@ -31,14 +34,24 @@ const num = (n: number) => Math.round(n).toLocaleString("ru-RU");
 
 async function main() {
   const flower = process.argv[2] || "rose";
-  const weeksCount = Math.min(26, Math.max(1, Math.round(Number(process.argv[3])) || 8));
+  const byMonth = process.argv[3] === "months";
+  const weeksCount = byMonth ? Math.min(12, Math.max(1, Math.round(Number(process.argv[4])) || 3)) : Math.min(26, Math.max(1, Math.round(Number(process.argv[3])) || 8));
   const today = localDayKey();
   const weekday = (new Date(`${today}T12:00:00Z`).getUTCDay() + 6) % 7; // 0 — понедельник
-  const thisMonday = addDays(today, -weekday);
+  // Начало текущего отрезка (неделя или месяц): всё с этого дня — «текущий, неполный» и в среднюю не идёт.
+  const thisMonday = byMonth ? `${today.slice(0, 7)}-01` : addDays(today, -weekday);
+  const monthStart = (back: number) => {
+    const t = new Date(`${today.slice(0, 7)}-01T00:00:00Z`);
+    t.setUTCMonth(t.getUTCMonth() - back);
+    return t.toISOString().slice(0, 10);
+  };
   const weeks = Array.from({ length: weeksCount }, (_, i) => {
+    if (byMonth) return { from: monthStart(weeksCount - i), to: addDays(monthStart(weeksCount - i - 1), -1) };
     const from = addDays(thisMonday, -7 * (weeksCount - i));
     return { from, to: addDays(from, 6) };
   });
+  const unit = byMonth ? "мес" : "нед";
+  const head = (w: { from: string }) => (byMonth ? `${w.from.slice(5, 7)}.${w.from.slice(0, 4)}` : dm(w.from));
   await prefetchTables([SHEET_TABS.ORDERS, SHEET_TABS.ORDER_ITEMS, SHEET_TABS.USERS]);
   const [orders, users] = await Promise.all([listOrdersWithItems(), listUsers()]);
   const who = new Map(users.map((u) => [u.email.trim().toLowerCase(), u]));
@@ -87,14 +100,14 @@ async function main() {
     })
     .sort((a, b) => b.avgAmount - a.avgAmount);
 
-  console.log(`${FLOWER_TYPE_LABELS[flower] ?? flower}: продажи по менеджерам, ${weeksCount} полных недель ${dm(weeks[0].from)} – ${dm(weeks[weeksCount - 1].to)} (сегодня ${today})`);
-  console.log(`\n${"Менеджер".padEnd(22)} ${weeks.map((w) => dm(w.from).padStart(8)).join("")}   ${"в сред./нед".padStart(12)} ${"₸ в сред./нед".padStart(14)} ${"ср. цена".padStart(9)}  недель с продажами`);
-  for (const r of list) console.log(`${r.name.slice(0, 22).padEnd(22)} ${r.weeks.map((c) => (c.stems ? num(c.stems) : "·").padStart(8)).join("")}   ${num(r.avgStems).padStart(12)} ${num(r.avgAmount).padStart(14)} ${num(r.avgPrice).padStart(9)}  ${r.activeWeeks} из ${weeksCount}${r.role ? ` · ${r.role}` : ""}`);
+  console.log(`${FLOWER_TYPE_LABELS[flower] ?? flower}: продажи по менеджерам, ${weeksCount} полных ${byMonth ? "месяцев" : "недель"} ${dm(weeks[0].from)} – ${dm(weeks[weeksCount - 1].to)} (сегодня ${today})`);
+  console.log(`\n${"Менеджер".padEnd(22)} ${weeks.map((w) => head(w).padStart(9)).join("")}   ${`в сред./${unit}`.padStart(12)} ${`₸ в сред./${unit}`.padStart(14)} ${"ср. цена".padStart(9)}  отрезков с продажами`);
+  for (const r of list) console.log(`${r.name.slice(0, 22).padEnd(22)} ${r.weeks.map((c) => (c.stems ? num(c.stems) : "·").padStart(9)).join("")}   ${num(r.avgStems).padStart(12)} ${num(r.avgAmount).padStart(14)} ${num(r.avgPrice).padStart(9)}  ${r.activeWeeks} из ${weeksCount}${r.role ? ` · ${r.role}` : ""}`);
   const total = weeks.map((_, i) => list.reduce((s, r) => s + r.weeks[i].stems, 0));
   const totalAmount = list.reduce((s, r) => s + r.amount, 0);
   const totalStems = total.reduce((s, v) => s + v, 0);
-  console.log(`${"Все".padEnd(22)} ${total.map((v) => num(v).padStart(8)).join("")}   ${num(totalStems / weeksCount).padStart(12)} ${num(totalAmount / weeksCount).padStart(14)} ${num(totalStems ? totalAmount / totalStems : 0).padStart(9)}`);
-  console.log(`\nТекущая неделя с ${dm(thisMonday)} (неполная, в среднюю не идёт): ${list.filter((r) => r.now.stems).map((r) => `${r.name} ${num(r.now.stems)} шт. на ${num(r.now.amount)} ₸`).join("; ") || "продаж нет"}`);
+  console.log(`${"Все".padEnd(22)} ${total.map((v) => num(v).padStart(9)).join("")}   ${num(totalStems / weeksCount).padStart(12)} ${num(totalAmount / weeksCount).padStart(14)} ${num(totalStems ? totalAmount / totalStems : 0).padStart(9)}`);
+  console.log(`\n${byMonth ? "Текущий месяц" : "Текущая неделя"} с ${dm(thisMonday)} по ${dm(today)} (${byMonth ? "неполный" : "неполная"}, в среднюю не идёт): ${list.filter((r) => r.now.stems).map((r) => `${r.name} ${num(r.now.stems)} шт. на ${num(r.now.amount)} ₸`).join("; ") || "продаж нет"}`);
   console.log(`FLOWER_BY_MANAGER_JSON:${JSON.stringify({ flower, today, weeks, thisMonday, rows: list })}`);
 }
 
