@@ -31,7 +31,13 @@ export default function OrderForm({
   managers,
   today = "",
   shipDay = "",
+  canCreateClient = true,
+  onlyTypes,
 }: {
+  /** Какие цветы можно добавить в заявку; не задано — все. */
+  onlyTypes?: string[];
+  /** Можно ли завести нового клиента прямо из формы. У зав. складом — нет: её клиенты назначены списком. */
+  canCreateClient?: boolean;
   varieties: Record<string, string[]>;
   /** Действующий прайс: «цветок|сорт|градация» → цена. */
   prices?: Record<string, number>;
@@ -116,7 +122,7 @@ export default function OrderForm({
   const [paymentMethod, setPaymentMethod] = useState(methodOf(initialClient));
   const [methodTouched, setMethodTouched] = useState(false);
   const [items, setItems] = useState<DraftItem[]>(
-    initialItems && initialItems.length ? initialItems : [emptyItem(varieties, prices)]
+    initialItems && initialItems.length ? initialItems : [emptyItem(varieties, prices, onlyTypes)]
   );
   // «Согласовано с клиентом» — подтверждение сразу при оформлении. По живой
   // базе менеджер жал отдельную галочку в ту же минуту, то есть это был лишний
@@ -189,6 +195,7 @@ export default function OrderForm({
         <div className="sm:col-span-2">
           <span className="label" id="order-client-label">Клиент *</span>
           <ClientPicker
+            canCreate={canCreateClient}
             clients={clients}
             value={client}
             onChange={(next) => {
@@ -367,6 +374,7 @@ export default function OrderForm({
       </div>
 
       <OrderItemsEditor
+        onlyTypes={onlyTypes}
         varieties={varieties}
         prices={prices}
         items={items}

@@ -98,6 +98,9 @@ import { updateClient } from "@/lib/repo/clients";
 import { setOrderKaspiPhone } from "@/lib/repo/orders";
 import { FARM_LABELS } from "@/lib/constants";
 import { clientInScope } from "@/lib/cityScope";
+import { WAREHOUSE_CLIENTS_SETTING, parseWarehouseClients, warehouseClientRefusal } from "@/lib/warehouseClients";
+import { settingsMap } from "@/lib/repo/broadcasts";
+import { directionForCity } from "@/lib/direction";
 
 async function createOrderActionInner(
   withDraft: Omit<NewOrderInput, "managerEmail"> & { draftId?: string; assignTo?: string }
@@ -145,8 +148,21 @@ async function createOrderActionInner(
   }
   // Менеджер розницы продаёт и клиентам — мелкие заказы (просьба Асем,
   // решение владельца). Склад клиентам не продаёт.
+  // С 17.12.2026 есть исключение: клиенты из закрытого списка владельца (`warehouseClients.ts`) — цветок им уходит
+  // прямо со склада, заявку заводит зав. складом, а продажа пишется на менеджера карточки.
+  let warehouseFor = "";
   if (!shop && role === ROLES.WAREHOUSE) {
-    throw new Error("Эта роль оформляет заявки только на наши магазины");
+    const owner = (client.managerEmail || "").trim().toLowerCase();
+    const manager = owner ? (await listUsers()).find((u) => u.email.toLowerCase() === owner) : undefined;
+    const whRefusal = warehouseClientRefusal({
+      farm: session.user.farm ?? null,
+      client,
+      allowed: parseWarehouseClients((await settingsMap())[WAREHOUSE_CLIENTS_SETTING]),
+      flowerTypes: input.items.map((i) => i.flowerType),
+      managerActive: !!manager && manager.active && manager.role === ROLES.MANAGER,
+    });
+    if (whRefusal) throw new Error(whRefusal);
+    warehouseFor = owner;
   }
 
   // Направление отгрузки ставит МЕНЕДЖЕР САМ — так решил владелец. Раньше это
@@ -159,15 +175,16 @@ async function createOrderActionInner(
   // его не бывает вовсе (розница, склад), МОЛЧА отбрасывается, а не отвергается:
   // их формы про это поле не знают, но общий код заявки может его донести, и
   // отказ тогда упирался бы в поле, которого человек не видит.
-  const direction = directionFor(role, input.direction);
-  const refusal = directionRefusal({ role, direction, isShop: shop });
+  // Заявка зав. складом клиенту из списка: направление ставит сервер по городу карточки (у склада этого поля нет).
+  const direction = warehouseFor ? directionForCity(client.city) : directionFor(role, input.direction);
+  const refusal = warehouseFor ? "" : directionRefusal({ role, direction, isShop: shop });
   if (refusal) throw new Error(refusal);
 
   // РОП оформляет и клиентские заявки (02.10.2026, РОП: «добавь мне возможность
   // забивать заявки не только на регион»). На кого записать — выбирает в форме:
   // на себя или на менеджера (тогда продажа и бонус — менеджеру, и ведёт её он).
   // Почта проверяется по списку сотрудников: чужую подставить нельзя (грабли 1.11).
-  const managerEmail = await orderOwnerEmail(role, session.user.email, assignTo);
+  const managerEmail = warehouseFor || (await orderOwnerEmail(role, session.user.email, assignTo));
 
   // Вид оплаты — из закрытого списка; чужое значение молча становится пустым
   // («не знаю»), как и прочие закрытые списки: отказывать из-за подсказки
@@ -211,7 +228,7 @@ async function createOrderActionInner(
       actorEmail: session.user.email,
       orderId,
       action: MONEY_LOG_ACTIONS.MANAGER_CONFIRMED,
-      details: "Подтверждена при оформлении",
+      details: warehouseFor ? "Подтверждена при оформлении · заявку завёл зав. складом, продажа записана на менеджера клиента" : "Подтверждена при оформлении",
       amountBefore: 0,
       amountAfter: 0,
     });

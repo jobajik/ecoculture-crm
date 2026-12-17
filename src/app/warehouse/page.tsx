@@ -14,6 +14,8 @@ import { authOptions } from "@/lib/auth";
 import PageHeader from "@/components/PageHeader";
 import { WAREHOUSE_TABS } from "./tabs";
 import { isMainStore, isRegionStore, regionStoreForCity } from "@/lib/officeStore";
+import { WAREHOUSE_CLIENTS_SETTING, parseWarehouseClients } from "@/lib/warehouseClients";
+import { settingsMap } from "@/lib/repo/broadcasts";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +28,8 @@ export default async function WarehousePage() {
     listBatches(),
     getSettings(),
   ]);
+  // Клиенты, которым заявку оформляет зав. складом (`warehouseClients.ts`): кнопка «+ Заявка клиенту».
+  const clientOrders = session?.user?.role === "warehouse" && parseWarehouseClients((await settingsMap().catch(() => ({} as Record<string, string>)))[WAREHOUSE_CLIENTS_SETTING]).length > 0;
 
   // Зав. складом видит только заявки со своим цветком и только эти позиции.
   // Заявки офиса собирает склад офиса — здесь их нет (`officeStore.ts`).
@@ -71,6 +75,12 @@ export default async function WarehousePage() {
             <Link href="/orders/new?rub=1" className="btn-secondary">
               + Отгрузка в РФ (₽)
             </Link>
+            {/* Клиенты, которым заявку оформляет склад (`warehouseClients.ts`): кнопка есть, пока список не пуст. */}
+            {clientOrders && (
+              <Link href="/orders/new?for=client" className="btn-secondary">
+                + Заявка клиенту
+              </Link>
+            )}
             {/* Записанные отгрузки в РФ — посмотреть, поправить цену или количество, отменить (`rfEdit.ts`). */}
             <Link href="/orders?stage=rf" className="btn-ghost">
               Отгрузки в РФ

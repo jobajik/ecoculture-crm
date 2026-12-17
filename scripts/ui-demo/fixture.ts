@@ -110,6 +110,9 @@ const regionClients = [
 // Наши магазины Алматы — для «Моего дня» розницы. Номера постоянные: случайные сдвинули бы остальные данные копии.
 const almatyShops = ["Достык 27", "Абая 10", "Сейфуллина 498", "Жандосова 51", "Тимирязева 42"].map((a, i) => ({ ...clients[0], ClientID: `CSHOP${i + 1}`, Name: `Цветочник, ${a}`, City: "Алматы", ClientType: "Сеть магазинов", ContactPerson: "", ManagerEmail: "", Retail: "almaty", PaymentTerms: "", PaymentMethod: "", Note: "", Address: `Алматы, ${a}` }));
 clients.push(...regionCards, ...regionClients, ...almatyShops);
+// Клиент, которому заявку оформляет зав. складом (17.12.2026, `warehouseClients.ts`): клиент Салтанат, оплата по счёту.
+// Номер карточки постоянный — он стоит в настройке `WarehouseOrderClients` ниже.
+clients.push({ ...clients[1], ClientID: "CWHCLIENT1", Name: "Мейржан (Астана Гүл)", City: "Астана", ClientType: "Оптовик", ContactPerson: "Мейржан", ManagerEmail: "saltanat@demo.kz", PaymentTerms: "По факту", PaymentMethod: "Оплата по реквизитам", Phone: "+7 701 555 20 77", Note: "", Address: "" });
 tab("Clients", clients);
 
 // --- Партии ---
@@ -464,6 +467,8 @@ tab("Settings", [
       "natalya@demo.kz": { female: true, callBase: { except: ["ilyas@demo.kz", "emil@demo.kz", "ilgar@demo.kz"] } },
     }),
   },
+  // Клиенты, которым заявку оформляет зав. складом (`warehouseClients.ts`).
+  { Key: "WarehouseOrderClients", Value: "CWHCLIENT1" },
   // Закреплённый пул квалификации: тридцать ничьих лидов, 80 в день (`qualify.ts`).
   { Key: "QualifyPool:aidana@demo.kz", Value: JSON.stringify({ daily: 80, keys: poolKeys.join(",") }) },
 ]);
