@@ -7,6 +7,7 @@ import type { NudgeOffer } from "./botNudge";
 import type { PushLine } from "./salesPush";
 import type { Lead, LeadAnalysis, WaMessage } from "./types";
 import type { BasePriority } from "./basePriority";
+import { AUTO_MUTED_WHY } from "./autoMute";
 
 // ---------------------------------------------------------------------------
 // Автопилот рассылок (17.10.2026). Владелец: «Почему ты не делаешь рассылки автоматом сам? Почему надо
@@ -287,6 +288,8 @@ export interface ExclusionContext {
   priority?: Map<string, { group: BasePriority; why: string }>;
   /** Сюда складываются номера, пропущенные как «мёртвые», — чтобы план назвал число людей, а не число проверок. */
   deadSkipped?: Set<string>;
+  /** Номера людей менеджеров, у которых автоматика выключена (`autoMute.ts`): автопилот им не пишет ни с какого номера. */
+  noAuto?: Set<string>;
 }
 
 /** Причина пропуска «человек в группе „Мёртвые“» начинается с этих слов — по ним план считает, скольким не написали. */
@@ -308,6 +311,7 @@ export function commonExclusion(key: string, ctx: ExclusionContext, recentBroadc
   if (!key) return "нет мобильного";
   if (ctx.staff.has(key)) return "сотрудник";
   if (ctx.optedOut.has(key)) return "отписался";
+  if (ctx.noAuto?.has(key)) return AUTO_MUTED_WHY;
   const p = ctx.priority?.get(key);
   if (p?.group === "dead") {
     ctx.deadSkipped?.add(key);

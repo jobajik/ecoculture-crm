@@ -44,6 +44,12 @@ export interface ManagerProfile {
    * Выключено только явным `"qualify": false`: у профиля без этого поля (и у менеджера без профиля) квалификация есть.
    */
   qualify: boolean;
+  /**
+   * Автоматика бота (17.12.2026, владелец: «отключи рассылки ботом по Нуркадыру вообще»): `false` — с номера менеджера
+   * автопилот не пишет никому, а его клиентам и лидам автопилот и напоминания постоянникам не пишут ни с какого номера
+   * (`autoMute.ts`). Выключено только явным `"auto": false`.
+   */
+  auto: boolean;
 }
 
 /** Дожим напористого продавца: через 3 ч и назавтра (у остальных номеров менеджеров — одно касание). */
@@ -103,6 +109,7 @@ export function parseManagerProfiles(raw: string | null | undefined): Record<str
       director: o.director === true,
       callBase: parseCallBase(o.callBase),
       qualify: o.qualify !== false,
+      auto: o.auto !== false,
     };
   }
   return out;

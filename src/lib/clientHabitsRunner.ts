@@ -35,6 +35,7 @@ import { almatyHourOf } from "./officeStore";
 import { kickBroadcast } from "./autoBroadcastRunner";
 import { SITE } from "./broadcastSend";
 import { MANAGER_PROFILES_SETTING, nextShipDay, parseManagerProfiles, profileOf, shipDayLabel } from "./managerProfile";
+import { mutedManagers } from "./autoMute";
 import { stylesFrom, styledTexts, type StyledInput } from "./managerStyleRunner";
 import { buildHabits, habitDue, habitText, usualLabel, MIN_SEND_GAP_DAYS, type ClientHabit, type HabitOffer, type HabitOrder } from "./clientHabits";
 import type { WaMessage } from "./types";
@@ -350,7 +351,10 @@ export async function runClientHabits(opts: { send: boolean; today?: string; byE
     else e.skipped.push({ name: h.name, why: verdict.why });
     byManager.set(h.managerEmail, e);
   }
+  // Менеджеры, у которых автоматика выключена (`autoMute.ts`): их постоянникам сами не пишем.
+  const muted = mutedManagers(parseManagerProfiles(ctx.map[MANAGER_PROFILES_SETTING]));
   for (const [email, e] of byManager) {
+    if (muted.has((email || "").trim().toLowerCase())) continue;
     const { recipients, skipped, line, manager } = await habitRecipientsFor(ctx, email, e.due, "weekly");
     const res: HabitSendResult = { line, manager, mode: "weekly", sent: recipients.map((r) => ({ name: r.name, phone: r.phone, text: r.text, source: r.source })), skipped: [...e.skipped, ...skipped], broadcastId: "" };
     if (recipients.length && opts.send) res.broadcastId = await launchHabitBroadcast(ctx, { manager, line, mode: "weekly", recipients, byEmail: opts.byEmail });
@@ -407,9 +411,10 @@ export async function runHabitOverdue(opts: { send: boolean; today?: string; now
   }
   const results: HabitSendResult[] = [];
   let skippedAll = 0;
+  const muted = mutedManagers(parseManagerProfiles(ctx.map[MANAGER_PROFILES_SETTING]));
   for (const [email, e] of byManager) {
     skippedAll += e.skipped.length;
-    if (!e.due.length) continue;
+    if (!e.due.length || muted.has((email || "").trim().toLowerCase())) continue;
     const line = ctx.lines.find((l) => l.active && l.assistant !== "off" && l.managerEmail === email)?.code ?? "";
     if (!line) {
       results.push({ line, manager: firstName(ctx.users.find((u) => u.email === email)?.name || email), mode: "overdue", sent: [], skipped: e.due.map((h) => ({ name: h.name, why: "номер менеджера не подключён — сами не пишем" })), broadcastId: "" });
