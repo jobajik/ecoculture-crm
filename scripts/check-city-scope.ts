@@ -92,8 +92,8 @@ check("чужой лид своего города не виден — как и
 check("РОП видит всех", leads.filter((l) => canSeeLead("sales_head", "nina@x.kz", l, "astana")).length, 5);
 
 console.log("\n— Закрытые страницы —");
-const closed = ["/analytics", "/analytics/calendar", "/analytics?period=2026-11", "/warehouse/stock", "/clients/analytics", "/clients/broadcasts/new", "/sales/plan", "/sales/flowers", "/sales/day"];
-const open = ["/", "/orders", "/orders/new", "/orders/ORD-1", "/clients", "/clients/C1", "/clients/leads", "/clients/chats", "/clients/habits", "/sales", "/prices", "/region/astana", "/region/astana/truck/new", "/warehouse/ship/ORD-1", "/finance/claims"];
+const closed = ["/analytics", "/analytics/calendar", "/analytics?period=2026-11", "/clients/analytics", "/clients/broadcasts/new", "/sales/plan", "/sales/flowers", "/sales/day"];
+const open = ["/", "/orders", "/orders/new", "/orders/ORD-1", "/clients", "/clients/C1", "/clients/leads", "/clients/chats", "/clients/habits", "/sales", "/prices", "/region/astana", "/region/astana/truck/new", "/warehouse/stock", "/warehouse/stock?view=dates", "/warehouse/ship/ORD-1", "/finance/claims"];
 check("общие страницы хозяйства закрыты менеджеру города", closed.map((p) => canOpen("manager", p, "astana")), closed.map(() => false));
 check("…и открыты менеджеру без города, как раньше", closed.map((p) => canOpen("manager", p, "")), closed.map(() => true));
 check("свои страницы менеджеру города открыты", open.map((p) => canOpen("manager", p, "astana")), open.map(() => true));
@@ -101,7 +101,7 @@ check("«/sales» открыта, «/salesx» — не «/sales/plan»", [cityCl
 check("РОПу и админу город в пропуске ничего не закрывает", [canOpen("sales_head", "/analytics", "astana"), canOpen("admin", "/warehouse/stock", "astana")], [true, true]);
 check("зав. складом остатки открыты", canOpen("warehouse", "/warehouse/stock", ""), true);
 check("closedForCity — по человеку", [closedForCity(astana, "/analytics"), closedForCity(almaty, "/analytics"), closedForCity(astana, "/orders")], [true, false, false]);
-check("список закрытого — только общие страницы", CITY_CLOSED, ["/analytics", "/warehouse/stock", "/clients/analytics", "/clients/broadcasts", "/sales/plan", "/sales/flowers", "/sales/day"]);
+check("список закрытого — только общие страницы", CITY_CLOSED, ["/analytics", "/clients/analytics", "/clients/broadcasts", "/sales/plan", "/sales/flowers", "/sales/day"]);
 
 console.log("\n— Меню —");
 const hrefs = (links: ReturnType<typeof navLinksFor>) => links.flatMap((l) => [l.href, ...l.subs.flatMap((s) => [s.href, ...(((s as { views?: { href: string }[] }).views ?? []).map((v) => v.href))])]);

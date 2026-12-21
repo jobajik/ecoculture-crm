@@ -17,6 +17,12 @@ import { buildLeadRows, phoneKey } from "@/lib/leads";
 import { getLeaderboard } from "@/lib/leaderboard";
 import { localDayKey } from "@/lib/timezone";
 import { formatDay } from "@/lib/formatDate";
+import { listBatches } from "@/lib/repo/batches";
+import { getSettings } from "@/lib/repo/settings";
+import { getStockSnapshot, type StockSnapshot } from "@/lib/stock";
+import { REGION_STORES, inStore, isRegionStore, normalizeStore, regionStoreInfo } from "@/lib/officeStore";
+import { shelfNoteOf } from "@/lib/shelfLife";
+import StockAgeCard from "./StockAgeCard";
 import DayCard, { DayEmpty, DayGroup, DayRow } from "./DayCard";
 import Pill from "../Pill";
 import PlanProgress from "../PlanProgress";
@@ -45,6 +51,8 @@ async function loadManagerDay(user: DayUser): Promise<ManagerDay> {
     SHEET_TABS.ASSISTANT_LOG,
     SHEET_TABS.PLANS,
     SHEET_TABS.POINT_SALES,
+    SHEET_TABS.BATCHES,
+    SHEET_TABS.SETTINGS,
   ]);
   const [orders, clients, leads, touches, users, messages, log, lines, plans, pointDays] = await Promise.all([
     listOrdersWithItems(),
@@ -88,14 +96,63 @@ async function loadManagerDay(user: DayUser): Promise<ManagerDay> {
   return buildManagerDay({ email: user.email, today, now, chats, orders, leads: leadRows, leaderboard, assistantLog: log, lineCodes, formatDay });
 }
 
+/**
+ * «Сколько дней лежит» — тот же склад, что у владельца и Данияра на главной (17.12.2026, владелец: «показывать такой же
+ * сток, как у нас с Данияром, менеджерам — чтобы всегда видели по дням и прочее»). Менеджер в Алматы — основной склад и
+ * офис (то, чем торгуем отсюда) и строкой склады городов; менеджер, посаженный в город, — только склад своего города
+ * («каждый регион видит остатки только свои», `cityScope.ts`). Сбой чтения карточку не рисует: главная обязана открыться.
+ */
+interface ManagerStock {
+  snapshot: StockSnapshot;
+  shelfNote: string;
+  href: string;
+  /** Склад города менеджера, «» — Алматы. */
+  city: string;
+  regions: { code: string; label: string; stems: number }[];
+}
+
+async function loadManagerStock(user: DayUser): Promise<ManagerStock | null> {
+  try {
+    const [batches, settings] = await Promise.all([listBatches(), getSettings()]);
+    const seat = normalizeStore(user.store);
+    const city = isRegionStore(seat) ? seat : "";
+    const shown = city ? inStore(batches, city) : batches.filter((b) => !isRegionStore(b.store));
+    const snapshot = await getStockSnapshot(new Date(), { batches: shown, settings });
+    const regions = city
+      ? []
+      : REGION_STORES.map((r) => ({ code: r.code, label: r.label, stems: inStore(batches, r.code).reduce((s, b) => s + Math.max(0, b.quantityRemaining), 0) })).filter((r) => r.stems > 0);
+    return { snapshot, shelfNote: shelfNoteOf(settings), href: "/warehouse/stock?view=dates", city, regions };
+  } catch {
+    return null;
+  }
+}
+
 export default async function MyDayManager({ user }: { user: DayUser }) {
-  const day = await loadManagerDay(user);
+  const [day, stock] = await Promise.all([loadManagerDay(user), loadManagerStock(user)]);
+  const cityInfo = stock?.city ? regionStoreInfo(stock.city) : null;
   const own = `&manager=${encodeURIComponent(user.email)}`;
   const m = day.month;
 
   return (
     <div className="space-y-5">
       <p className="text-sm text-ink-secondary">{day.summary}</p>
+
+      {stock && (
+        <div>
+          <StockAgeCard buckets={stock.snapshot.ageBuckets} total={stock.snapshot.totalStems} href={stock.href} shelfNote={stock.shelfNote} />
+          <div className="mt-2 px-1 text-xs text-ink-muted flex flex-wrap gap-x-4 gap-y-1">
+            <span>{cityInfo ? `В карточке — склад ${cityInfo.genitive}.` : stock.regions.length > 0 ? "В карточке — основной склад и офис. На складах городов:" : "В карточке — основной склад и офис."}</span>
+            {stock.regions.map((r) => (
+              <span key={r.code} className="tabular-nums">
+                {r.label} <strong className="text-ink-secondary font-medium">{Math.round(r.stems).toLocaleString("ru-RU")} шт.</strong>
+              </span>
+            ))}
+            <Link href="/warehouse/stock?view=dates" className="text-accent font-medium hover:underline">
+              Сорта и ростовки по дням срезки →
+            </Link>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-3 items-start">
         <div className="xl:col-span-2 space-y-5 min-w-0">

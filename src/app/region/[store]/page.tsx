@@ -127,7 +127,7 @@ export default async function RegionStockPage({ params }: { params: { store: str
           </span>
           <span className="ml-auto py-3">
             <Hint>
-              Цветок приходит сюда приёмкой фуры: склад отгружает заказ «на опт», менеджер города подтверждает, сколько приехало. Отсюда отгружаются заявки
+              Цветок ложится сюда, как только склад отгрузит заказ «на опт» (с 17.12.2026; более ранние фуры — приёмкой). Не доехало — «Пересчёт» или «Списание». Отсюда отгружаются заявки
               клиентам города («Склад: {r.info.label}») — их оформляет менеджер города, бот или помощник его номера. Цифры расходятся с полкой — «Пересчёт».
             </Hint>
           </span>
@@ -135,7 +135,7 @@ export default async function RegionStockPage({ params }: { params: { store: str
         <OfficeStockTable
           rows={rowsForTable}
           gradeHeader={gradeColumnLabelFor(list.map((x) => x.flowerType))}
-          emptyText="На складе города пока пусто — цветок появится после приёмки фуры."
+          emptyText="На складе города пока пусто — цветок появится, когда склад отгрузит фуру."
         />
       </div>
     </div>

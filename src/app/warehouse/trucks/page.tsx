@@ -161,7 +161,7 @@ export default async function WarehouseTrucksPage() {
       <TruckLoadBoard groups={groups} stock={stock} positions={positions} cities={REGION_STORES.map((r) => ({ code: r.code, label: r.label }))} today={today} />
 
       <p className="text-xs text-ink-muted mt-5">
-        Отгруженное списывается с основного склада сразу и числится «в пути», пока менеджер города не подтвердит приёмку — тогда цветок ляжет на склад города. Что лежит в городах —{" "}
+        Отгруженный опт с основного склада сразу ложится на склад города, и менеджеры города продают из него; не доехало — город оформляет пересчётом. Заказы в магазины города и фуры, отгруженные до 17.12, город подтверждает приёмкой. Что лежит в городах —{" "}
         <Link href="/region" className="text-accent hover:underline">
           «Регионы»
         </Link>

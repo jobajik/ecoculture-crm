@@ -5,7 +5,8 @@ import { generateId } from "../id";
 import type { Shipment } from "../types";
 import { toBatch } from "./batches";
 import { shipmentPartsRefusal, statusAfterShipping } from "../shipRules";
-import { batchStoreRefusal } from "../officeStore";
+import { batchStoreRefusal, type MoveBatchRow } from "../officeStore";
+import { regionLandingOps } from "./regionLanding";
 import { toOrderItem } from "./orders";
 
 function toShipment(record: Record<string, string>): Shipment {
@@ -144,9 +145,24 @@ export async function createOrderShipments(input: {
     });
   }
 
-  // «Объём на город» в регион со своим складом: с 17.11.2026 цветок ложится на склад города НЕ здесь, а приёмкой — директор
-  // региона подтверждает, сколько приехало (`commitTruckReceipt`, `regionTruck.ts`). До этого (Астана, 02–16.11) приход
-  // писался тут же, в запросе отгрузки, и на складе города копилось то, чего там никто не видел.
+  // «Объём на город» в регион со своим складом: с 17.12.2026 отгруженное ложится на склад города тут же, в этом же
+  // запросе (`regionLandingOps`, правило — `landingParts` в `regionTruck.ts`). С 17.11 по 17.12 — только приёмкой, и её
+  // в городах не делали: менеджерам городов нечего было продавать.
+  {
+    const orderRec = orderTable.rows.map((row) => rowToRecord(SHEET_TABS.ORDERS, row)).find((r) => r.OrderID === input.orderId);
+    if (orderRec) {
+      const rows: MoveBatchRow[] = Array.from(batchRows.values()).map((b) => ({ ...toBatch(b.record), rowNumber: b.rowNumber }));
+      ops.push(
+        ...regionLandingOps({
+          orders: [{ orderId: input.orderId, kind: orderRec.Kind, direction: orderRec.Direction }],
+          parts: Array.from(taken.entries()).map(([batchId, quantity]) => ({ orderId: input.orderId, batchId, quantity })),
+          rows,
+          byEmail: input.warehouseEmail,
+          at: new Date().toISOString(),
+        })
+      );
+    }
+  }
 
   const orderIndex = orderTable.rows.findIndex(
     (row) => rowToRecord(SHEET_TABS.ORDERS, row).OrderID === input.orderId

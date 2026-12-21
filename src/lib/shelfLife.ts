@@ -49,3 +49,9 @@ export const STORAGE_STATUS_LABELS: Record<StorageStatus, string> = {
 export function flowerTypeLabel(flowerType: string): string {
   return FLOWER_TYPE_LABELS[flowerType] ?? flowerType;
 }
+
+/** «роза 7 · хризантема 18 · эустома 10 дн.» — сроки хранения из настроек, подсказка карточки «Сколько дней лежит». */
+export function shelfNoteOf(settings: { shelfLifeDays: Record<string, number> }, types: string[] = ["rose", "chrysanthemum", "chrysanthemum_rf", "eustoma"]): string {
+  const name: Record<string, string> = { rose: "роза", chrysanthemum: "хризантема", chrysanthemum_rf: "хризантема Rose Farm", eustoma: "эустома" };
+  return types.filter((t) => settings.shelfLifeDays[t]).map((t) => `${name[t] ?? t} ${settings.shelfLifeDays[t]}`).join(" · ") + " дн.";
+}

@@ -200,7 +200,7 @@ export default async function RegionsPage({ searchParams }: { searchParams?: { a
           </Link>
         </div>
         {matrix.length === 0 ? (
-          <p className="px-4 sm:px-5 py-5 text-sm text-ink-secondary">В городах сейчас ничего не лежит и не едет. Цветок появится здесь, когда склад отгрузит фуру, а менеджер города подтвердит приёмку.</p>
+          <p className="px-4 sm:px-5 py-5 text-sm text-ink-secondary">В городах сейчас ничего не лежит и не едет. Цветок появится здесь, когда склад отгрузит фуру.</p>
         ) : (
           <div className="table-scroll overflow-x-auto">
             <table className="w-full text-sm">

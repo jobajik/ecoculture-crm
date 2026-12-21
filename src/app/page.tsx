@@ -60,6 +60,7 @@ export default async function HomePage({ searchParams }: { searchParams?: { erro
     name: session.user?.name ?? "",
     role,
     farm: isFarmBoundRole(role) ? session.user?.farm ?? null : null,
+    store: role === ROLES.MANAGER ? session.user?.store ?? null : null,
   };
   const DayScreen =
     role === ROLES.MANAGER

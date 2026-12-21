@@ -339,7 +339,7 @@ export interface MoveWrites {
   /** Новые офисные партии (записи вкладки Batches). */
   appends: Record<string, unknown>[];
   /** По строке журнала на партию. */
-  moves: { fromBatchId: string; toBatchId: string; quantity: number; flowerType: string; variety: string; grade: string }[];
+  moves: { fromBatchId: string; toBatchId: string; quantity: number; flowerType: string; variety: string; grade: string; orderId?: string }[];
   error: string;
 }
 
@@ -433,7 +433,8 @@ export function moveWrites(input: {
  */
 export function regionArrivalWrites(input: {
   store: StoreCode;
-  taken: { batchId: string; quantity: number }[];
+  /** `orderId` — чья это отгрузка: переносится в строку журнала (одна запись может нести несколько заявок фуры). */
+  taken: { batchId: string; quantity: number; orderId?: string }[];
   rows: MoveBatchRow[];
   byEmail: string;
   newId: () => string;
@@ -475,7 +476,7 @@ export function regionArrivalWrites(input: {
         });
       }
     }
-    out.moves.push({ fromBatchId: from.batchId, toBatchId: toId, quantity: qty, flowerType: from.flowerType, variety: from.variety, grade: from.grade });
+    out.moves.push({ fromBatchId: from.batchId, toBatchId: toId, quantity: qty, flowerType: from.flowerType, variety: from.variety, grade: from.grade, ...(t.orderId ? { orderId: t.orderId } : {}) });
   }
   for (const r of input.rows) {
     const plus = added.get(r.rowNumber);

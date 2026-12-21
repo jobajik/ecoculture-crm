@@ -10,7 +10,11 @@
  */
 import {
   REGION_ACCEPT_FROM,
+  SHIP_LAND_PREFIX,
   buildTruckOrders,
+  landingParts,
+  landingStoreOf,
+  regionUnlandUpdates,
   cityClientOrders,
   cityMoney,
   nextTruckDay,
@@ -27,7 +31,7 @@ import {
   truckOrderRefusal,
   type ReceiptPlan,
 } from "../src/lib/regionTruck";
-import { REGION_STORES, isRegionStore, normalizeStore, regionStoreForCity, storeGenitive, storeLabel, shipStoreRefusal, storeOfRole } from "../src/lib/officeStore";
+import { REGION_STORES, regionArrivalWrites, isRegionStore, normalizeStore, regionStoreForCity, storeGenitive, storeLabel, shipStoreRefusal, storeOfRole } from "../src/lib/officeStore";
 import { parseManagerProfiles } from "../src/lib/managerProfile";
 import { regionTabsFor } from "../src/lib/regionTabs";
 import { navLinksFor } from "../src/components/navLinks";
@@ -345,6 +349,47 @@ check("деньги города: месяц — по дню оформлени�
   late: 170000,
   lateOrders: 2,
 });
+
+// --- Отгрузка ложится на склад города сразу (17.12.2026) ------------------------------------
+console.log("\n— Отгрузка объёма на город — сразу на склад города —");
+check("объём на Астану — склад Астаны", landingStoreOf({ kind: "region", direction: "Астана" }), "astana");
+check("…на Караганду — Караганды", landingStoreOf({ kind: "region", direction: "Караганда" }), "karaganda");
+check("клиентская заявка, РФ, Киргизия, пустое — не ложится", [landingStoreOf({ kind: "", direction: "Астана" }), landingStoreOf({ kind: "region", direction: "РФ" }), landingStoreOf({ kind: "region", direction: "Киргизия" }), landingStoreOf(null)], ["", "", "", ""]);
+const lp = landingParts({
+  orders: [
+    { orderId: "W1", kind: "region", direction: "Астана" },
+    { orderId: "W2", kind: "region", direction: "Семей" },
+    { orderId: "R1", kind: "", direction: "Астана" },
+  ],
+  parts: [
+    { orderId: "W1", batchId: "M1", quantity: 100 },
+    { orderId: "W1", batchId: "OF1", quantity: 10 },
+    { orderId: "W1", batchId: "AST1", quantity: 5 },
+    { orderId: "W1", batchId: "GONE", quantity: 5 },
+    { orderId: "W1", batchId: "M2", quantity: 0 },
+    { orderId: "W2", batchId: "M2", quantity: 40 },
+    { orderId: "R1", batchId: "M1", quantity: 30 },
+  ],
+  batchStore: (id) => ({ M1: "", M2: "", OF1: "office", AST1: "astana" } as Record<string, string>)[id],
+});
+check("ложится только опт и только с основного склада, по городам", lp, [
+  { store: "astana", parts: [{ orderId: "W1", batchId: "M1", quantity: 100 }] },
+  { store: "semey", parts: [{ orderId: "W2", batchId: "M2", quantity: 40 }] },
+]);
+const mrow = (batchId: string, rowNumber: number, store = "", sourceBatchId = "", quantityRemaining = 500) => ({ rowNumber, batchId, receivedAt: "2026-12-15T08:00:00", harvestDate: "2026-12-14", flowerType: "rose", variety: "Jumilia", grade: "60", quantityRemaining, store, sourceBatchId });
+const arr = regionArrivalWrites({ store: "astana", taken: [{ batchId: "M1", quantity: 100, orderId: "W1" }, { batchId: "M1", quantity: 20, orderId: "W3" }], rows: [mrow("M1", 2)], byEmail: "x", newId: () => "NEW" });
+check("номер заявки идёт в строку журнала, партия города одна на основную", [arr.moves.map((m) => m.orderId), arr.appends.length, arr.appends[0]?.QuantityRemaining], [["W1", "W3"], 1, 120]);
+const landedMove = { direction: "to_region", fromBatchId: "B1", quantity: 300, note: `${SHIP_LAND_PREFIX}: Астана · заявка ORD-K1`, createdAt: "2026-12-17T09:00:00.000Z" };
+check("легло при отгрузке — приёмки не ждёт", pendingReceipt({ order: ord, shipments: [ship("I1", "B1", 300)], moves: [landedMove], receipts: [] }), []);
+check("…а старая неподтверждённая отгрузка из другой партии ждёт по-прежнему", pendingReceipt({ order: ord, shipments: [ship("I1", "B1", 300), ship("I2", "B3", 400)], moves: [landedMove], receipts: [] }), [{ itemId: "I2", quantity: 400, parts: [{ batchId: "B3", quantity: 400 }] }]);
+const unland = regionUnlandUpdates({
+  store: "astana",
+  back: [{ batchId: "M1", quantity: 70 }, { batchId: "M2", quantity: 50 }],
+  landed: new Map([["M1", 100]]),
+  rows: [mrow("A1", 10, "astana", "M1", 40), mrow("A2", 11, "astana", "M1", 60), mrow("K1", 12, "karaganda", "M1", 500), mrow("A3", 13, "astana", "M2", 90)],
+});
+check("возврат снимает со склада города то, что легло из той же партии; не легло — не трогает", unland, [{ rowNumber: 10, quantityRemaining: 0 }, { rowNumber: 11, quantityRemaining: 30 }]);
+check("возврат больше, чем легло, — снимается только легло", regionUnlandUpdates({ store: "astana", back: [{ batchId: "M1", quantity: 300 }], landed: new Map([["M1", 50]]), rows: [mrow("A1", 10, "astana", "M1", 400)] }), [{ rowNumber: 10, quantityRemaining: 350 }]);
 
 if (fails > 0) {
   console.error(`\nНе прошло проверок: ${fails}`);

@@ -177,10 +177,11 @@ export function accessRuleFor(path: string): { prefix: string; roles: string[] }
 /**
  * Общие страницы хозяйства, закрытые менеджеру, посаженному в город (22.11.2026, владелец: «каждый регион должен видеть
  * остатки только свои, соответственно продажи, заявки и всё остальное»; правило — `cityScope.ts`). Свои цифры у него —
- * в разделе города. Коды городов продублированы здесь: модуль работает в middleware и ни от чего не зависит
+ * в разделе города. «Сорта и ростовки» (`/warehouse/stock`) с 17.12.2026 ему открыты, но только склад его города (владелец:
+ * «показывать такой же сток, как у нас с Данияром, менеджерам — чтобы всегда видели по дням»). Коды городов продублированы здесь: модуль работает в middleware и ни от чего не зависит
  * (`check-city-scope` сверяет список с `REGION_STORES`).
  */
-export const CITY_CLOSED: string[] = ["/analytics", "/warehouse/stock", "/clients/analytics", "/clients/broadcasts", "/sales/plan", "/sales/flowers", "/sales/day"];
+export const CITY_CLOSED: string[] = ["/analytics", "/clients/analytics", "/clients/broadcasts", "/sales/plan", "/sales/flowers", "/sales/day"];
 export const CITY_STORE_CODES: string[] = ["astana", "karaganda", "semey", "ust_kamenogorsk"];
 
 const pathUnder = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`) || path.startsWith(`${prefix}?`);
