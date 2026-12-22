@@ -9,7 +9,7 @@ import type { WaMessage } from "./types";
 /**
  * Подключение номера Земфиры (второй инстанс Green API): проверить QR, прописать адрес
  * уведомлений `…/api/whatsapp/webhook?line=leads` с токеном рабочего номера и, по желанию,
- * дописать переписку за последние дни (до 3). Зовут скрипт `whatsapp-setup-leads.ts` (с ПК)
+ * дописать переписку за последние дни (до 14). Зовут скрипт `whatsapp-setup-leads.ts` (с ПК)
  * и страница `/api/whatsapp/leads-setup` (админ из браузера — 15.10.2026, владелец был не
  * дома: ключи вписал прямо в Vercel). Ключи не возвращает — только «есть / нет».
  */
@@ -31,7 +31,8 @@ export async function setupLeadsLine(site: string, importDays = 0): Promise<stri
 
 /**
  * Подключить любую линию (номер Земфиры или номер менеджера, 16.10.2026): состояние, адрес уведомлений
- * `…/api/whatsapp/webhook?line=<код>` с общим токеном и, по желанию, переписка за последние дни (до 3).
+ * `…/api/whatsapp/webhook?line=<код>` с общим токеном и, по желанию, переписка за последние дни (до 14 — 22.12.2026: номер
+ * Земфиры неделю был отключён, а журнал Green API эту неделю помнил).
  */
 export async function setupLine(cfg: GreenConfig, line: string, site: string, importDays = 0): Promise<string[]> {
   const out: string[] = [];
@@ -47,7 +48,7 @@ export async function setupLine(cfg: GreenConfig, line: string, site: string, im
   await configureWebhook(cfg, hook, token);
   out.push(`Уведомления: ${hook} — прописано (заработает в течение 5 минут).`);
 
-  const days = Math.min(3, Math.max(0, importDays));
+  const days = Math.min(14, Math.max(0, importDays));
   if (!days || state !== "authorized") return out;
   const minutes = days * 1440;
   const get = async (method: string) => {

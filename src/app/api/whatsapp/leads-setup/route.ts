@@ -29,7 +29,9 @@ export async function GET(request: Request) {
       const offset = Number(new URL(request.url).searchParams.get("offset")) || 0;
       return text(["Номер Земфиры — история чатов", "", ...(await pullLeadsHistory(45000, offset))].join("\n"));
     }
-    return text(["Номер Земфиры — подключение", "", ...(await setupLeadsLine(SITE, 3))].join("\n"));
+    // ?days=N — переписка за столько дней (по умолчанию 3, до 14): номер был отключён, журнал Green API помнит.
+    const days = Number(new URL(request.url).searchParams.get("days")) || 3;
+    return text(["Номер Земфиры — подключение", "", ...(await setupLeadsLine(SITE, days))].join("\n"));
   } catch (err) {
     return text(`Не получилось: ${err instanceof Error ? err.message : err}\nОбновите страницу через минуту.`, 500);
   }

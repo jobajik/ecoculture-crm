@@ -93,13 +93,14 @@ const notes = parseNotes(
   ] },
   d.chats
 );
-check("ответ ИИ: лишнее отброшено", notes.map((n) => [n.buyer, n.topics, n.wants]), [["wholesale", ["price"], "магазин, спросил цену"], ["unclear", ["minimum"], "оптовик"]]);
+check("ответ ИИ: лишнее отброшено", notes.map((n) => [n.buyer, n.topics, n.wants]), [["wholesale", ["price"], "Магазин, спросил цену"], ["unclear", ["minimum"], "Оптовик"]]);
 check("мусор вместо ответа", parseNotes("x", d.chats), []);
 
 const text = zemfiraParts(d, notes, { site: "https://s" }).join("\n\n");
 const has = (s: string) => text.includes(s);
 check("числа в тексте", [has("*4 человека*"), has("впервые: *2*"), has("Ждут ответа: 1"), has("Ильгар 1"), has("на *50"), has("цены, прайс: 1")], [true, true, true, true, true, true]);
 check("полных номеров в тексте нет", /\d{9,}/.test(text), false);
+check("номер в имени карточки прячется", zemfiraParts(buildZemfiraDay({ ...base, clients: [{ phoneKeys: ["7010000001"], name: "Земфира (77010000001)" }] }), [], { site: "" }).join("\n").includes("*Земфира (…0001)*"), true);
 check("без ИИ — слова клиента", zemfiraParts(d, [], { site: "https://s" }).join("\n").includes("«Город Самарканд»"), true);
 check("отключён — первой строкой", zemfiraParts(d, [], { site: "https://s", lineOff: true })[0].includes("сейчас отключён"), true);
 check("молчание названо", zemfiraParts(g, [], { site: "https://s" })[0].includes("Отчёт неполный"), true);
