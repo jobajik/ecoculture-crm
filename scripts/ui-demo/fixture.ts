@@ -43,6 +43,10 @@ const U = [
   ["arman@demo.kz", "Арман Жумабеков", "manager", ""],
   ["bolat@demo.kz", "Болат Сериков", "manager", ""],
   ["saltanat@demo.kz", "Салтанат Абенова", "manager", ""],
+  // Обзвон базы (11.12.2026): новый менеджер без своих клиентов — ей открыта вся база, кроме постоянников троих.
+  ["natalya@demo.kz", "Наталья Ким", "manager", ""],
+  // Квалификация клиентов (14.12.2026): сотрудник с закреплённым пулом — из всего сайта ей открыт один экран.
+  ["aidana@demo.kz", "Айдана Сарсенова", "qualifier", ""],
 ];
 tab("Users", U.map(([Email, Name, Role, Farm]) => ({ Email, Name, Role, Active: "TRUE", Farm })));
 const managers = ["ilyas@demo.kz", "emil@demo.kz", "ilgar@demo.kz"];
@@ -106,6 +110,9 @@ const regionClients = [
 // Наши магазины Алматы — для «Моего дня» розницы. Номера постоянные: случайные сдвинули бы остальные данные копии.
 const almatyShops = ["Достык 27", "Абая 10", "Сейфуллина 498", "Жандосова 51", "Тимирязева 42"].map((a, i) => ({ ...clients[0], ClientID: `CSHOP${i + 1}`, Name: `Цветочник, ${a}`, City: "Алматы", ClientType: "Сеть магазинов", ContactPerson: "", ManagerEmail: "", Retail: "almaty", PaymentTerms: "", PaymentMethod: "", Note: "", Address: `Алматы, ${a}` }));
 clients.push(...regionCards, ...regionClients, ...almatyShops);
+// Клиент, которому заявку оформляет зав. складом (17.12.2026, `warehouseClients.ts`): клиент Салтанат, оплата по счёту.
+// Номер карточки постоянный — он стоит в настройке `WarehouseOrderClients` ниже.
+clients.push({ ...clients[1], ClientID: "CWHCLIENT1", Name: "Мейржан", City: "Астана", ClientType: "Оптовик", ContactPerson: "Мейржан", ManagerEmail: "saltanat@demo.kz", PaymentTerms: "По факту", PaymentMethod: "Оплата по реквизитам", Phone: "+7 701 555 20 77", Note: "", Address: "" });
 tab("Clients", clients);
 
 // --- Партии ---
@@ -387,6 +394,19 @@ for (let k = 0; k < 70; k++) {
   both("LBOTH2", 1, { ClientID: "", Stage: "offer" });
   both("LBOTH3", 2, { Origin: "ads", CreatedByEmail: "zemfira@demo.kz", HandedOverAt: at(-10, 6, 0), HandedOverBy: "zemfira@demo.kz" });
 }
+// Ничьи лиды для закреплённого пула квалификации (14.12.2026): без случайных чисел, номера постоянные. Тридцать из
+// сорока закреплены за Айданой (настройка `QualifyPool:` ниже), десять остаются в общих долях менеджеров.
+const poolKeys: string[] = [];
+for (let k = 0; k < 40; k++) {
+  const digits = `7059001${String(100 + k)}`;
+  if (k % 4 !== 3) poolKeys.push(digits);
+  leads.push({
+    ...leads[0], LeadID: `LPOOL${k + 1}`, CreatedAt: at(-20 - (k % 15), 6, 0), CreatedByEmail: "nina@demo.kz", Name: `${["Цветочный дом", "Лавка", "Оранжерея", "Флористика"][k % 4]} ${PEOPLE[k % PEOPLE.length]}`,
+    City: ["Алматы", "Шымкент", "Астана", "Тараз", "Алматы"][k % 5], ContactPerson: PEOPLE[(k + 3) % PEOPLE.length], Phone: `+7 ${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6, 8)} ${digits.slice(8)}`,
+    ClientType: "", Source: "Холодный звонок", Address: "", Note: k % 6 === 0 ? "Старая база: брали розу в прошлом сезоне" : "", ManagerEmail: "", Stage: k % 3 === 0 ? "contact" : "new", StageChangedAt: at(-20, 6, 0), NextTouchAt: "", LostReason: "",
+    ClientID: "", Campaign: "", Segment: "", History: "", FirstSeenAt: "", PastOrders: "", Origin: "", HandedOverAt: "", HandedOverBy: "",
+  });
+}
 tab("Leads", leads);
 tab("LeadTouches", touches);
 
@@ -408,6 +428,31 @@ for (let w = 1; w <= 5; w++) {
 }
 tab("HarvestForecast", fc);
 
+// Квалификация (11.12.2026): сегодняшних записей нет — менеджеры копии заполняют её нажатиями. За прошлые дни —
+// постоянные записи для «Учёта по дням» (14.12.2026); номера выдуманные, в базе копии таких людей нет.
+{
+  const quals: Record<string, unknown>[] = [];
+  const who: [string, number][] = [["ilyas@demo.kz", 20], ["emil@demo.kz", 14], ["ilgar@demo.kz", 7], ["aidana@demo.kz", 46]];
+  const verdicts = ["fit", "no_answer", "not_ours", "later", "no_answer", "not_ours"];
+  for (let off = -3; off <= -1; off++) {
+    who.forEach(([email, count], w) => {
+      const made = Math.max(0, count + off * (w + 1));
+      for (let k = 0; k < made; k++) {
+        const verdict = verdicts[(k + w) % verdicts.length];
+        const good = verdict === "fit" || verdict === "later";
+        quals.push({
+          QualID: `QD${-off}${w}${k}`, CreatedAt: at(off, 5 + (k % 8), (k * 7) % 60), PersonKey: `77${String(10000000 + w * 100000 + -off * 1000 + k)}`, ClientID: "", LeadID: "",
+          Name: `${["Салон", "Цветы", "Флора", "Букет"][k % 4]} ${PEOPLE[(k + w * 3) % PEOPLE.length]}`, City: ["Алматы", "Шымкент", "Тараз", "Алматы"][k % 4], ManagerEmail: email, Verdict: verdict,
+          ClientType: good ? ["Розничный магазин", "Оптовик", "Флористический салон"][k % 3] : "", Flowers: good ? ["Роза", "Роза, Хризантема", "Эустома"][k % 3] : "", Volume: good ? ["до 100 шт. в неделю", "100–500 шт. в неделю"][k % 2] : "",
+          Reason: verdict === "not_ours" ? ["retail", "wrong", "supplier"][k % 3] : "", Note: good ? "Берёт у местных, готова попробовать нас" : verdict === "not_ours" ? "" : "", Took: verdict === "fit" && email !== "aidana@demo.kz" && k % 2 === 0 ? "TRUE" : "",
+          PrevOwner: "", NextTouchAt: verdict === "later" ? day(off + 14) : verdict === "fit" ? day(off + 2) : "",
+        });
+      }
+    });
+  }
+  tab("Qualifications", quals);
+}
+
 tab("Settings", [
   { Key: "BotEnabled", Value: "true" },
   { Key: "WaybillAuto", Value: "on" },
@@ -415,11 +460,18 @@ tab("Settings", [
   {
     Key: "ManagerProfiles",
     Value: JSON.stringify({
-      "saltanat@demo.kz": { city: "Астана", shipWeekday: 1, female: true },
+      // Салтанат снята с квалификации (14.12.2026): вкладки у неё нет, её доля ничьих расходится по остальным.
+      "saltanat@demo.kz": { city: "Астана", shipWeekday: 1, female: true, qualify: false },
       "arman@demo.kz": { city: "Караганда", shipWeekday: 2, director: true },
       "bolat@demo.kz": { city: "Семей", shipWeekday: 2, director: true },
+      "natalya@demo.kz": { female: true, callBase: { except: ["ilyas@demo.kz", "emil@demo.kz", "ilgar@demo.kz"] } },
     }),
   },
+  // Клиенты, которым заявку оформляет зав. складом (`warehouseClients.ts`).
+  { Key: "WarehouseOrderClients", Value: "CWHCLIENT1" },
+  { Key: "WarehouseOrderOwners", Value: JSON.stringify({ "saltanat@demo.kz": "директор продаж" }) },
+  // Закреплённый пул квалификации: тридцать ничьих лидов, 80 в день (`qualify.ts`).
+  { Key: "QualifyPool:aidana@demo.kz", Value: JSON.stringify({ daily: 80, keys: poolKeys.join(",") }) },
 ]);
 // --- Теплицы (вторая таблица): срезка Есентая и приёмка Rose Farm за 60 дней — для «Цифр за период → Теплицы». Стоит
 // в самом конце: случайные числа отсюда не сдвигают остальные данные копии.

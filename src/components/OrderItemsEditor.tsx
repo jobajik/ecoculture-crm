@@ -44,13 +44,16 @@ export interface DraftItem {
 /** Пустая позиция с подставленной ценой из прайса. */
 export function emptyItem(
   varieties: Record<string, string[]>,
-  prices: Record<string, number>
+  prices: Record<string, number>,
+  /** Если цветок ограничен (заявка зав. складом клиенту — только её цветок), первая позиция — первый разрешённый. */
+  onlyTypes?: string[]
 ): DraftItem {
-  const variety = varieties.rose?.[0] ?? "";
-  const grade = getGradesFor("rose")[0] ?? "";
-  const price = priceFromMap(prices, "rose", variety, grade);
+  const type = (onlyTypes && onlyTypes.length ? (onlyTypes.includes("rose") ? "rose" : onlyTypes[0]) : "rose") as FlowerType;
+  const variety = varieties[type]?.[0] ?? "";
+  const grade = getGradesFor(type)[0] ?? "";
+  const price = priceFromMap(prices, type, variety, grade);
   return {
-    flowerType: "rose",
+    flowerType: type,
     variety,
     grade,
     quantity: "",
@@ -70,9 +73,10 @@ function gradesForRow(flowerType: FlowerType, variety: string): string[] {
 export function nextItem(
   prev: DraftItem | undefined,
   varieties: Record<string, string[]>,
-  prices: Record<string, number>
+  prices: Record<string, number>,
+  onlyTypes?: string[]
 ): DraftItem {
-  if (!prev || !prev.variety) return emptyItem(varieties, prices);
+  if (!prev || !prev.variety) return emptyItem(varieties, prices, onlyTypes);
   const grades = gradesForRow(prev.flowerType, prev.variety);
   const at = grades.indexOf(prev.grade);
   const grade = (at >= 0 ? grades[at + 1] : undefined) ?? grades[0] ?? "";
@@ -98,7 +102,10 @@ export default function OrderItemsEditor({
   onChange,
   stock,
   showPrice = true,
+  onlyTypes,
 }: {
+  /** Какие цветы можно выбрать; не задано — все. Сервер проверяет то же (грабли 1.11). */
+  onlyTypes?: string[];
   varieties: Record<string, string[]>;
   /** Действующий прайс: «цветок|сорт|градация» → цена. */
   prices: Record<string, number>;
@@ -188,7 +195,7 @@ export default function OrderItemsEditor({
         <h2 className="font-medium">Позиции заявки</h2>
         <button
           type="button"
-          onClick={() => onChange([...items, nextItem(items[items.length - 1], varieties, prices)])}
+          onClick={() => onChange([...items, nextItem(items[items.length - 1], varieties, prices, onlyTypes)])}
           className="btn-secondary !py-1"
         >
           + Добавить позицию
@@ -215,7 +222,7 @@ export default function OrderItemsEditor({
                   value={it.flowerType}
                   onChange={(e) => changeFlowerType(idx, e.target.value as FlowerType)}
                 >
-                  {Object.keys(FLOWER_TYPE_LABELS).map((value) => (
+                  {Object.keys(FLOWER_TYPE_LABELS).filter((value) => !onlyTypes || onlyTypes.includes(value)).map((value) => (
                     <option key={value} value={value}>
                       {flowerPickLabel(value)}
                     </option>

@@ -1,5 +1,5 @@
 /** Проверка расчёта «Сорта и ростовки на складе» (`src/lib/stockMatrix.ts`). Запуск: npx tsx scripts/check-stock-matrix.ts */
-import { EARLIER, NO_DATE, buildStockMatrix, daysAgo, harvestDayOf } from "../src/lib/stockMatrix";
+import { EARLIER, NO_DATE, buildStockMatrix, daysAgo, harvestDayOf, stockPageStore } from "../src/lib/stockMatrix";
 import type { Batch } from "../src/lib/types";
 
 let failed = 0;
@@ -62,6 +62,14 @@ check("Rose Farm — роза, эустома и своя хризантема, 
 
 check("возраст срезки", daysAgo("2026-11-11", today) === 1 && daysAgo("2026-11-12", today) === 0 && daysAgo("", today) === 0);
 check("пустой склад не роняет расчёт", buildStockMatrix({ batches: [], today }).total === 0);
+
+console.log("\n— Чей склад на странице (17.12.2026) —");
+check("менеджер города видит только свой город, выбора нет", JSON.stringify(stockPageStore({ role: "manager", cityScope: "astana", requested: "" })) === JSON.stringify({ code: "astana", locked: true }));
+check("…и по ссылке на чужой склад — всё равно свой", stockPageStore({ role: "manager", cityScope: "astana", requested: "all" }).code === "astana");
+check("менеджер без города выбирает склад сам", JSON.stringify(stockPageStore({ role: "manager", cityScope: "", requested: "office" })) === JSON.stringify({ code: "office", locked: false }));
+check("зав. складом — основной склад", stockPageStore({ role: "warehouse", cityScope: "", requested: "astana" }).code === "");
+const astana = buildStockMatrix({ batches: [...batches, b("rose", "Jumilia", "60", 55, "2026-11-10", "astana")], today, store: "astana" });
+check("склад города считается отдельно", astana.total === 55, String(astana.total));
 
 console.log(failed ? `\nПровалено: ${failed}` : "\nВсё сходится.");
 process.exit(failed ? 1 : 0);

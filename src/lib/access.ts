@@ -101,6 +101,12 @@ export const ROLE_ACCESS: { prefix: string; roles: string[] }[] = [
   { prefix: "/clients/base", roles: ["manager", "sales_head", "admin", "leadgen"] },
   // «Люди» (02.12.2026): общий список людей по группам. Те же, кому открыта «База».
   { prefix: "/clients/people", roles: ["manager", "sales_head", "admin", "leadgen"] },
+  // «Обзвон базы» (11.12.2026, `baseCaller.ts`): менеджер с флагом в профиле звонит по всей базе, владелец и РОП
+  // видят итоги; менеджера без флага страница уводит в «Сегодня».
+  { prefix: "/clients/outreach", roles: ["manager", "sales_head", "admin"] },
+  // «Квалификация» (11.12.2026): список на день у менеджера, сводка у владельца и РОПа.
+  // С 14.12.2026 — ещё роль «Квалификация клиентов» (Айдана): это единственная страница, которая ей открыта.
+  { prefix: "/clients/qualify", roles: ["manager", "sales_head", "admin", "qualifier"] },
   // «Сегодня» (02.12.2026): очередь дел на день с перепиской рядом. Те же, кому открыта «База».
   { prefix: "/clients/today", roles: ["manager", "sales_head", "admin", "leadgen"] },
   // Переписки WhatsApp по номерам (16.10.2026): какой номер кому виден — `chatAccess.ts`.
@@ -171,10 +177,11 @@ export function accessRuleFor(path: string): { prefix: string; roles: string[] }
 /**
  * Общие страницы хозяйства, закрытые менеджеру, посаженному в город (22.11.2026, владелец: «каждый регион должен видеть
  * остатки только свои, соответственно продажи, заявки и всё остальное»; правило — `cityScope.ts`). Свои цифры у него —
- * в разделе города. Коды городов продублированы здесь: модуль работает в middleware и ни от чего не зависит
+ * в разделе города. «Сорта и ростовки» (`/warehouse/stock`) с 17.12.2026 ему открыты, но только склад его города (владелец:
+ * «показывать такой же сток, как у нас с Данияром, менеджерам — чтобы всегда видели по дням»). Коды городов продублированы здесь: модуль работает в middleware и ни от чего не зависит
  * (`check-city-scope` сверяет список с `REGION_STORES`).
  */
-export const CITY_CLOSED: string[] = ["/analytics", "/warehouse/stock", "/clients/analytics", "/clients/broadcasts", "/sales/plan", "/sales/flowers", "/sales/day"];
+export const CITY_CLOSED: string[] = ["/analytics", "/clients/analytics", "/clients/broadcasts", "/sales/plan", "/sales/flowers", "/sales/day"];
 export const CITY_STORE_CODES: string[] = ["astana", "karaganda", "semey", "ust_kamenogorsk"];
 
 const pathUnder = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`) || path.startsWith(`${prefix}?`);

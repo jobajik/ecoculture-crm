@@ -7,6 +7,7 @@ import { planWholeOrderShipment } from "../shipRules";
 import { priceFor, type PriceRow } from "../priceList";
 import type { Client } from "../types";
 import { toBatch } from "./batches";
+import { landingStoreOf, regionUnlandUpdates } from "../regionTruck";
 import { buildNewOrder, toOrder, toOrderItem } from "./orders";
 
 export interface ReturnResult {
@@ -101,6 +102,7 @@ export async function commitReturn(input: {
   const touchedBatches = new Set<string>();
   const journalRows = shipTable.rows.map((row) => rowToRecord(SHEET_TABS.SHIPMENTS, row));
   const journal: Record<string, unknown>[] = [];
+  const returnedParts: { batchId: string; quantity: number }[] = [];
 
   for (const line of plan.lines.filter((l) => l.fromShipped > 0)) {
     const own = journalRows
@@ -119,6 +121,7 @@ export async function commitReturn(input: {
       }
       remaining.set(p.batchId, (remaining.get(p.batchId) ?? 0) + p.quantity);
       touchedBatches.add(p.batchId);
+      returnedParts.push({ batchId: p.batchId, quantity: p.quantity });
       journal.push({
         ShipmentID: generateId("SHIP"),
         CreatedAt: now,
@@ -200,6 +203,25 @@ export async function commitReturn(input: {
 
     ops.push({ kind: "append", tab: SHEET_TABS.ORDERS, records: [built.orderRecord] });
     ops.push({ kind: "append", tab: SHEET_TABS.ORDER_ITEMS, records: built.itemRecords });
+  }
+
+  // «Объём на город»: вернули в основные партии — со склада города снимаем то, что туда легло (17.12.2026: отгрузка
+  // ложится на склад города сразу, `regionLandingOps`). Иначе стебли задвоились бы — и на основном, и в городе.
+  const landStore = landingStoreOf(head);
+  if (landStore && returnedParts.length > 0) {
+    const moves = await readTable(SHEET_TABS.STOCK_MOVES, { fresh: true }).catch(() => null);
+    if (!moves) throw new Error("Не прочитался журнал перемещений — повторите через минуту");
+    const landed = new Map<string, number>();
+    for (const row of moves.rows) {
+      const m = rowToRecord(SHEET_TABS.STOCK_MOVES, row);
+      if (m.Direction !== "to_region" || !(m.Note || "").includes(input.orderId)) continue;
+      const from = (m.FromBatchID || "").trim();
+      landed.set(from, (landed.get(from) ?? 0) + sheetNumber(m.Quantity));
+    }
+    const rows = Array.from(batchRows.values()).map((b) => ({ ...toBatch(b.record), rowNumber: b.rowNumber }));
+    for (const u of regionUnlandUpdates({ store: landStore, back: returnedParts, landed, rows })) {
+      ops.push({ kind: "update", tab: SHEET_TABS.BATCHES, rowNumber: u.rowNumber, changes: { QuantityRemaining: u.quantityRemaining } });
+    }
   }
 
   for (const batchId of touchedBatches) {

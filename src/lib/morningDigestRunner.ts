@@ -51,7 +51,8 @@ export async function buildMorningDigestParts(now: Date = new Date()): Promise<s
     listUsers(),
   ]);
   const today = localDayKey(now);
-  const inStock = batches.filter((b) => b.quantityRemaining > 0);
+  // Только склад теплицы — основной, без офиса и городов (22.12.2026, владелец: «скидывай стоки по теплице только»).
+  const inStock = inStore(batches, "").filter((b) => b.quantityRemaining > 0);
   const infos = inStock.map((b) => computeBatchStorageInfo(b, settings, now));
   const expiredStems = infos.filter((i) => i.status === "critical").reduce((s, i) => s + i.batch.quantityRemaining, 0);
   // Склад по цветкам: всего и сколько из этого дольше срока хранения.

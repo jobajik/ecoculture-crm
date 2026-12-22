@@ -58,7 +58,10 @@ export default function ClientPicker({
   clients,
   value,
   onChange,
+  canCreate = true,
 }: {
+  /** Показывать ли «+ Новый клиент». */
+  canCreate?: boolean;
   clients: ClientOption[];
   value: ClientOption | null;
   onChange: (client: ClientOption | null) => void;
@@ -291,13 +294,11 @@ export default function ClientPicker({
       )}
       {/* Розница сюда не заходит вовсе — у неё своя форма (RetailOrderForm) со
           списком магазинов: заводить точки из заявки нельзя. */}
-      <button
-        type="button"
-        onClick={() => setCreating(true)}
-        className="btn-secondary !py-1.5 text-sm"
-      >
-        + Новый клиент
-      </button>
+      {canCreate && (
+        <button type="button" onClick={() => setCreating(true)} className="btn-secondary !py-1.5 text-sm">
+          + Новый клиент
+        </button>
+      )}
     </div>
   );
 }

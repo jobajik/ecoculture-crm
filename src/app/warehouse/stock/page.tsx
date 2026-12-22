@@ -6,12 +6,11 @@ import { MISSING_FARM_MESSAGE, missingFarm } from "@/lib/access";
 import { farmLabel, flowerPickLabelPlural, formatGrade, isChrysanthemum } from "@/lib/constants";
 import { REGION_STORES, STORE_LABELS, type StoreCode } from "@/lib/officeStore";
 import { localDayKey } from "@/lib/timezone";
-import { EARLIER, NO_DATE, buildStockMatrix, daysAgo, type FlowerMatrix } from "@/lib/stockMatrix";
+import { EARLIER, NO_DATE, buildStockMatrix, daysAgo, stockPageStore, type FlowerMatrix } from "@/lib/stockMatrix";
 import PageHeader from "@/components/PageHeader";
 import KpiTile from "@/components/KpiTile";
 import { WAREHOUSE_TABS } from "../tabs";
-import { redirect } from "next/navigation";
-import { cityHomeIfClosed } from "@/lib/repo/cityScopeGate";
+import { cityScopeOf } from "@/lib/cityScope";
 
 export const dynamic = "force-dynamic";
 
@@ -46,9 +45,8 @@ const STORES: { code: string; store: StoreCode | "all"; label: string }[] = [
  */
 export default async function StockMatrixPage({ searchParams }: { searchParams: Record<string, string | string[] | undefined> }) {
   const session = await getServerSession(authOptions);
-  // Менеджеру, посаженному в город, эта страница закрыта: цифры всей компании — не его (`cityScope.ts`).
-  const cityHome = cityHomeIfClosed(session?.user);
-  if (cityHome) redirect(cityHome);
+  // Менеджер, посаженный в город, видит только склад своего города (`stockPageStore`): цифры всей компании — не его.
+  const cityScope = cityScopeOf(session?.user);
   const role = session?.user?.role ?? "";
   const ownFarm = role === "warehouse" ? session?.user?.farm ?? null : null;
   const tabs = role === "admin" || role === "warehouse" ? WAREHOUSE_TABS : undefined;
@@ -64,7 +62,8 @@ export default async function StockMatrixPage({ searchParams }: { searchParams: 
 
   const today = localDayKey();
   const view = one(searchParams.view) === "dates" ? "dates" : "";
-  const storeCode = role === "warehouse" ? "" : STORES.some((s) => s.code === one(searchParams.store)) ? one(searchParams.store) : "";
+  const requested = STORES.some((s) => s.code === one(searchParams.store)) ? one(searchParams.store) : "";
+  const { code: storeCode, locked } = stockPageStore({ role, cityScope, requested });
   const store = STORES.find((s) => s.code === storeCode)!.store;
   const date = DAY.test(one(searchParams.date)) ? one(searchParams.date) : "";
   const from = date || (DAY.test(one(searchParams.from)) ? one(searchParams.from) : "");
@@ -97,7 +96,7 @@ export default async function StockMatrixPage({ searchParams }: { searchParams: 
     <div>
       <PageHeader
         area="stock"
-        title={`Сорта и ростовки на складе${ownFarm ? ` · ${farmLabel(ownFarm)}` : ""}`}
+        title={`Сорта и ростовки на складе${ownFarm ? ` · ${farmLabel(ownFarm)}` : cityScope ? ` · ${STORE_LABELS[cityScope]}` : ""}`}
         tabs={tabs}
       />
 
@@ -111,7 +110,7 @@ export default async function StockMatrixPage({ searchParams }: { searchParams: 
               По датам срезки
             </Link>
           </div>
-          {role !== "warehouse" && (
+          {!locked && (
             <div className={ROW}>
               {STORES.map((s) => (
                 <Link key={s.code} href={q({ store: s.code })} className={pill(s.code === storeCode)}>

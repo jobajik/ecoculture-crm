@@ -51,11 +51,14 @@ export default function CallDesk({
   counts,
   today,
   callsToday,
+  record: recordAction = recordCallAction,
 }: {
   items: QueueItem[];
   counts: { due: number; fresh: number; later: number };
   today: string;
   callsToday: number;
+  /** Чем записывать итог: у «Обзвона базы» своё действие (`outreach/actions.ts`) с теми же входом и ответом. */
+  record?: typeof recordCallAction;
 }) {
   const router = useRouter();
   // Очередь считается из присланной сервером: минус уже записанные здесь, а
@@ -101,7 +104,7 @@ export default function CallDesk({
     setError(null);
     try {
       const res = unwrapValue(
-        await recordCallAction(current.leadId, {
+        await recordAction(current.ref ?? current.leadId, {
           outcome: outcome.key,
           comment,
           date: date || defaultDateFor(outcome.key, today),
@@ -193,8 +196,13 @@ export default function CallDesk({
                       {current.nextTouchAt && current.nextTouchAt < today ? `обещали перезвонить ${formatDay(current.nextTouchAt)}` : "перезвон на сегодня"}
                     </span>
                   ) : (
-                    <span className="badge bg-surface-sunk text-ink-secondary">ещё не звонили</span>
+                    !current.tags && <span className="badge bg-surface-sunk text-ink-secondary">ещё не звонили</span>
                   )}
+                  {current.tags?.map((t) => (
+                    <span key={t} className="badge bg-surface-sunk text-ink-secondary">
+                      {t}
+                    </span>
+                  ))}
                   {current.segment && (
                     <span className={clsx("badge", current.pastOrders > 0 ? "bg-accent-soft text-accent" : "bg-surface-sunk text-ink-secondary")}>
                       {current.segment}
@@ -209,9 +217,11 @@ export default function CallDesk({
                   {current.city && <span className="badge bg-surface-sunk text-ink-secondary">{current.city}</span>}
                 </div>
               </div>
-              <Link href={`/clients/leads/${current.leadId}`} className="text-sm text-accent hover:underline whitespace-nowrap">
-                Карточка →
-              </Link>
+              {(current.cardHref ?? `/clients/leads/${current.leadId}`) && (
+                <Link href={current.cardHref ?? `/clients/leads/${current.leadId}`} className="text-sm text-accent hover:underline whitespace-nowrap">
+                  Карточка →
+                </Link>
+              )}
             </div>
 
             <div className="flex flex-wrap gap-2">
@@ -226,6 +236,21 @@ export default function CallDesk({
               )}
             </div>
             {current.contactPerson && <p className="text-sm">Контакт: {current.contactPerson}</p>}
+
+            {current.warn && (
+              <p role="note" className="rounded-lg border border-status-warning/50 bg-status-warning/10 px-3 py-2 text-sm text-status-warning-ink">
+                {current.warn}
+              </p>
+            )}
+            {current.facts && current.facts.length > 0 && (
+              <ul className="rounded-lg bg-surface-plane px-3 py-2 text-sm space-y-1">
+                {current.facts.map((f) => (
+                  <li key={f} className="break-words">
+                    {f}
+                  </li>
+                ))}
+              </ul>
+            )}
 
             {(current.history || current.note) && (
               <div className="rounded-lg bg-surface-plane px-3 py-2 text-sm space-y-1">

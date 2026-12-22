@@ -5,6 +5,7 @@ import { authOptions } from "@/lib/auth";
 import { farmLabel, isFarmBoundRole, ROLES } from "@/lib/constants";
 import PageHeader from "@/components/PageHeader";
 import KaspiAlert from "@/components/KaspiAlert";
+import MyDayCityStore from "@/components/myday/MyDayCityStore";
 import { Suspense } from "react";
 import { MISSING_FARM_MESSAGE, missingFarm } from "@/lib/access";
 import { newOrderLinksFor } from "@/lib/newOrder";
@@ -43,6 +44,8 @@ export default async function HomePage({ searchParams }: { searchParams?: { erro
   if (role === ROLES.LEADGEN) redirect("/clients/leads");
   // Маркетолог: смотрит переписки, продажи и оплаты — главная со складом и заявками на день ему не нужна.
   if (role === ROLES.MARKETER) redirect("/clients/chats");
+  // «Квалификация клиентов» (14.12.2026): её работа — один экран со списком звонков.
+  if (role === ROLES.QUALIFIER) redirect("/clients/qualify");
   // «Только зарплата»: главной нет — сразу в раздел (без роли в модуле он сам объяснит, что доступа ещё нет).
   if (role === ROLES.PAYROLL) redirect("/payroll");
   if (missingFarm(role, session.user?.farm)) {
@@ -57,6 +60,7 @@ export default async function HomePage({ searchParams }: { searchParams?: { erro
     name: session.user?.name ?? "",
     role,
     farm: isFarmBoundRole(role) ? session.user?.farm ?? null : null,
+    store: role === ROLES.MANAGER ? session.user?.store ?? null : null,
   };
   const DayScreen =
     role === ROLES.MANAGER
@@ -90,6 +94,12 @@ export default async function HomePage({ searchParams }: { searchParams?: { erro
         {(role === ROLES.ADMIN || role === ROLES.ACCOUNTANT) && (
           <Suspense fallback={null}>
             <KaspiAlert />
+          </Suspense>
+        )}
+        {/* Менеджер города ведёт и склад города: приёмка фуры, отгрузка, пересчёт — первым блоком его дня. */}
+        {role === ROLES.MANAGER && session.user?.store && (
+          <Suspense fallback={null}>
+            <MyDayCityStore user={{ role, email: user.email, store: session.user.store, director: session.user.director }} />
           </Suspense>
         )}
         <DayScreen user={user} />

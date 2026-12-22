@@ -16,6 +16,7 @@ import {
   type WaOrderDraft,
 } from "../src/lib/waOrder";
 import { dueDateOf, planReminders, reminderText, termDays } from "../src/lib/debtReminder";
+import { oursOnly, regionStockLines } from "../src/lib/officeStore";
 import { digestNumbers, digestParts, digestPhones, digestText, salesByFarm } from "../src/lib/morningDigest";
 
 let fails = 0;
@@ -267,7 +268,7 @@ check("итог компании", [farms[0].amount, farms[1].stems], [25000, 65
 const sText = digestText({ ...fInput, stock: [{ flowerType: "rose", stems: 5000, expired: 300 }, { flowerType: "chrysanthemum", stems: 8000, expired: 0 }] }).replace(/[\u00a0\u202f]/g, " ");
 check(
   "текст: блоки компаний и склада",
-  [sText.includes("*Rose Farm:*"), sText.includes("• Пожарка: 200 шт. — *50 000 ₸*"), sText.includes("*Склад сейчас:*"), sText.includes("*Rose Farm*\nРоза: *5 000 шт.*\nдольше срока: 300 шт."), sText.includes("*Есентай Агро Хим*\nХризантема: *8 000 шт.*\n\n*Сегодня к отгрузке")],
+  [sText.includes("*Rose Farm:*"), sText.includes("• Пожарка: 200 шт. — *50 000 ₸*"), sText.includes("*Склад теплицы сейчас:*"), sText.includes("*Rose Farm*\nРоза: *5 000 шт.*\nдольше срока: 300 шт."), sText.includes("*Есентай Агро Хим*\nХризантема: *8 000 шт.*\n\n*Сегодня к отгрузке")],
   [true, true, true, true, true]
 );
 
@@ -275,7 +276,11 @@ check(
 const parts = digestParts({ ...fInput, stock: [{ flowerType: "rose", stems: 5000, expired: 300 }] });
 check("сводка — два сообщения", parts.length, 2);
 check("первое: заголовок и компании, без склада", [parts[0].startsWith("*Доброе утро! Сводка Ecoculture"), parts[0].includes("*Rose Farm:*"), parts[0].includes("Склад")], [true, true, false]);
-check("второе: склад, долги, ссылка", [parts[1].startsWith("*Склад сейчас:*"), parts[1].includes("*Долги:*"), parts[1].endsWith("crm-ecoculture.kz")], [true, true, true]);
+check("второе: склад, долги, ссылка", [parts[1].startsWith("*Склад теплицы сейчас:*"), parts[1].includes("*Долги:*"), parts[1].endsWith("crm-ecoculture.kz")], [true, true, true]);
+// 22.12.2026: сводка складывала склады городов с нашим и расходилась с главной CRM.
+const mixed = [{ store: "", quantityRemaining: 100 }, { store: "office", quantityRemaining: 20 }, { store: "astana", quantityRemaining: 700 }, { store: "astana", quantityRemaining: -5 }, { store: "karaganda", quantityRemaining: 50 }];
+check("наш склад — основной и офис, города отдельно", [oursOnly(mixed).reduce((s, b) => s + b.quantityRemaining, 0), regionStockLines(mixed).map((r) => `${r.label}:${r.stems}`)], [120, ["Астана:700", "Караганда:50"]]);
+check("в сводке нет строки о городах — только теплица", parts[1].includes("городов"), false);
 check("без склада второе начинается с отгрузки", digestParts(fInput)[1].startsWith("*Сегодня к отгрузке:*"), true);
 check("текст напоминания — Ecoculture слитно", reminderText(a, []).includes("от Ecoculture:"), true);
 

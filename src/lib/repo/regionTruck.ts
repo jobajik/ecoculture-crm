@@ -17,6 +17,7 @@ import {
   type TruckShipRow,
 } from "../regionTruck";
 import { toBatch } from "./batches";
+import { regionLandingOps } from "./regionLanding";
 import { buildNewOrder, toOrder, toOrderItem, type NewOrderInput } from "./orders";
 import { listClients } from "./clients";
 import { ORDER_KINDS, ORDER_STATUSES } from "../constants";
@@ -319,6 +320,21 @@ export async function commitTruckLoad(input: {
     if (Object.keys(change).length > 0) ops.push({ kind: "update", tab: SHEET_TABS.ORDERS, rowNumber: o.rowNumber, changes: change });
   }
   if (journal.length > 0) ops.push({ kind: "append", tab: SHEET_TABS.SHIPMENTS, records: journal });
+
+  // Опт («объём на город») ложится на склад города в этом же запросе (17.12.2026, `regionLandingOps`); магазины города —
+  // по-прежнему приёмкой. Новая заявка склада — тоже «объём на город».
+  ops.push(
+    ...regionLandingOps({
+      orders: [
+        ...live.map((o) => ({ orderId: o.order.orderId, kind: o.kind === "wholesale" ? ORDER_KINDS.REGION : "", direction: o.order.direction })),
+        ...(newOrderId ? [{ orderId: newOrderId, kind: ORDER_KINDS.REGION, direction: info.label }] : []),
+      ],
+      parts: journal.map((j) => ({ orderId: String(j.OrderID), batchId: String(j.BatchID), quantity: Number(j.Quantity) })),
+      rows: batchRows.map((r) => ({ ...r.batch, rowNumber: r.rowNumber })),
+      byEmail: input.byEmail,
+      at: now,
+    })
+  );
 
   await commitAtomic(ops);
   return {

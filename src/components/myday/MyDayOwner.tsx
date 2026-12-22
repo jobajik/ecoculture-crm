@@ -18,7 +18,7 @@ import { getSalesSnapshot } from "@/lib/salesAnalytics";
 import { getFinanceSnapshot } from "@/lib/finance";
 import { getStockSnapshot } from "@/lib/stock";
 import { paceOf } from "@/lib/planOverview";
-import { REGION_STORES, inStore, isRegionStore } from "@/lib/officeStore";
+import { oursOnly, regionStockLines } from "@/lib/officeStore";
 import { localDayKey } from "@/lib/timezone";
 import { ROLES } from "@/lib/constants";
 import { moneyExact, shortMoney } from "@/lib/formatNumber";
@@ -67,13 +67,13 @@ export default async function MyDayOwner({ user }: { user: DayUser }) {
 
   // «Сколько дней лежит» — то, чем торгуем отсюда: основной склад и офис. Склады городов — отдельной строкой: их остаток
   // ведут директора регионов, и лежащий там цветок не должен красить наш склад «дольше срока».
-  const ours = batches.filter((b) => !isRegionStore(b.store));
+  const ours = oursOnly(batches);
   const [sales, finance, stock] = await Promise.all([
     getSalesSnapshot(month, now, { orders, users, plans }),
     getFinanceSnapshot("month", undefined, now, { orders, users, payments }),
     getStockSnapshot(now, { batches: ours, settings }),
   ]);
-  const regions = REGION_STORES.map((r) => ({ code: r.code, label: r.label, stems: inStore(batches, r.code).reduce((s, b) => s + Math.max(0, b.quantityRemaining), 0) })).filter((r) => r.stems > 0);
+  const regions = regionStockLines(batches);
 
   const day = buildOwnerDay({
     today,

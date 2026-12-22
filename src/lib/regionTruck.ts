@@ -368,6 +368,72 @@ export function pendingReceipt(input: {
   return out;
 }
 
+// --- Отгрузка ложится на склад города сразу (17.12.2026) -------------------------------
+
+/**
+ * Владелец: «после отгрузки на регионы цветка зав. складами — чтобы это садилось на стоки регионов, и менеджеры делали
+ * заявки именно по этим остаткам». С 17.11 по 17.12.2026 опт ложился на склад города только приёмкой, и в городах её не
+ * делали: в Астане с 16.11 не приняли ни одной фуры, остаток города в CRM отставал от полок на десятки тысяч стеблей, а
+ * менеджеру города продавать было не из чего. Теперь отгрузка «объёма на город» (`isRegionOrder` + город склада по
+ * направлению) кладёт стебли на склад города в том же атомарном запросе — как было у Астаны до 17.11. Строка журнала
+ * перемещений несёт номер заявки и НЕ начинается с `RECEIPT_MOVE_PREFIX`, поэтому `pendingReceipt` считает такую
+ * отгрузку уже лежащей на складе: «в пути» её нет, принимать нечего. Недостачу город оформляет пересчётом или списанием.
+ * Магазины города (розница) по-прежнему принимаются приёмкой — это не склад города. Уезжает только с основного склада.
+ */
+export const SHIP_LAND_PREFIX = "Отгрузка на склад города";
+
+/** Склад города, куда ляжет отгрузка этой заявки; «» — заявка не «объём на город» с городским складом. */
+export function landingStoreOf(order: { kind?: string | null; direction?: string | null } | null | undefined): StoreCode {
+  if (!order || !isRegionOrder({ kind: order.kind ?? "" })) return "";
+  return regionStoreForCity(cleanDirection(order.direction ?? ""));
+}
+
+/** Части отгрузки, которые ложатся на склад города: только с основного склада, только у «объёма на город». */
+export function landingParts(input: {
+  orders: { orderId: string; kind?: string | null; direction?: string | null }[];
+  parts: { orderId: string; batchId: string; quantity: number }[];
+  /** Склад партии по номеру; партии нет — undefined. */
+  batchStore: (batchId: string) => string | null | undefined;
+}): { store: StoreCode; parts: { orderId: string; batchId: string; quantity: number }[] }[] {
+  const storeOf = new Map(input.orders.map((o) => [o.orderId, landingStoreOf(o)]));
+  const byStore = new Map<StoreCode, { orderId: string; batchId: string; quantity: number }[]>();
+  for (const p of input.parts) {
+    const store = storeOf.get(p.orderId) ?? "";
+    if (!store || !(p.quantity > 0)) continue;
+    const from = input.batchStore(p.batchId);
+    if (from === undefined || normalizeStore(from) !== "") continue;
+    byStore.set(store, [...(byStore.get(store) ?? []), p]);
+  }
+  return Array.from(byStore.entries()).map(([store, parts]) => ({ store, parts }));
+}
+
+/**
+ * Возврат по «объёму на город» (склад поправил отгрузку): стебли вернулись в основные партии — значит со склада города
+ * снимаем столько же, сколько по этой заявке туда ЛЕГЛО из той же партии (`landed`: сумма строк журнала перемещений с
+ * номером заявки — отгрузкой или приёмкой) и сколько там ещё лежит. Не легло (ждало приёмки) — снимать нечего.
+ */
+export function regionUnlandUpdates(input: {
+  store: StoreCode;
+  back: { batchId: string; quantity: number }[];
+  landed: Map<string, number>;
+  rows: { batchId: string; rowNumber: number; store: string; sourceBatchId: string; quantityRemaining: number }[];
+}): { rowNumber: number; quantityRemaining: number }[] {
+  const want = new Map<string, number>();
+  for (const b of input.back) if (b.quantity > 0) want.set(b.batchId, (want.get(b.batchId) ?? 0) + b.quantity);
+  const out: { rowNumber: number; quantityRemaining: number }[] = [];
+  for (const [source, qty] of want) {
+    let left = Math.min(qty, input.landed.get(source) ?? 0);
+    for (const r of input.rows) {
+      if (left <= 0) break;
+      if (normalizeStore(r.store) !== input.store || r.sourceBatchId !== source || r.quantityRemaining <= 0) continue;
+      const take = Math.min(r.quantityRemaining, left);
+      out.push({ rowNumber: r.rowNumber, quantityRemaining: r.quantityRemaining - take });
+      left -= take;
+    }
+  }
+  return out;
+}
+
 export interface ReceiptLineInput {
   itemId: string;
   /** Сколько, по мнению формы, ждёт приёмки — сверяется с сервером: склад мог дописать отгрузку. */

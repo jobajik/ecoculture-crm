@@ -101,6 +101,23 @@ export function regionStoreForCity(city: string | null | undefined): StoreCode {
 
 export const isRegionStore = (store: string | null | undefined) => REGION_STORES.some((r) => r.code === normalizeStore(store));
 
+/**
+ * «Наш склад» — основной и офис, то, чем торгуем отсюда. Одно правило на главную, утреннюю сводку и отчёты (22.12.2026:
+ * сводка складывала ещё и склады городов и расходилась с CRM). Склады городов — отдельной строкой (`regionStockLines`).
+ */
+export function oursOnly<T extends { store?: string | null }>(batches: T[]): T[] {
+  return batches.filter((b) => !isRegionStore(b.store));
+}
+
+/** Сколько лежит на складах городов по CRM; пустые города не показываем. */
+export function regionStockLines(batches: { store?: string | null; quantityRemaining: number }[]): { code: StoreCode; label: string; stems: number }[] {
+  return REGION_STORES.map((r) => ({
+    code: r.code,
+    label: r.label,
+    stems: batches.reduce((s, b) => s + (normalizeStore(b.store) === r.code ? Math.max(0, b.quantityRemaining) : 0), 0),
+  })).filter((r) => r.stems > 0);
+}
+
 export function storeLabel(store: string | null | undefined): string {
   return STORE_LABELS[normalizeStore(store)];
 }
@@ -339,7 +356,7 @@ export interface MoveWrites {
   /** Новые офисные партии (записи вкладки Batches). */
   appends: Record<string, unknown>[];
   /** По строке журнала на партию. */
-  moves: { fromBatchId: string; toBatchId: string; quantity: number; flowerType: string; variety: string; grade: string }[];
+  moves: { fromBatchId: string; toBatchId: string; quantity: number; flowerType: string; variety: string; grade: string; orderId?: string }[];
   error: string;
 }
 
@@ -433,7 +450,8 @@ export function moveWrites(input: {
  */
 export function regionArrivalWrites(input: {
   store: StoreCode;
-  taken: { batchId: string; quantity: number }[];
+  /** `orderId` — чья это отгрузка: переносится в строку журнала (одна запись может нести несколько заявок фуры). */
+  taken: { batchId: string; quantity: number; orderId?: string }[];
   rows: MoveBatchRow[];
   byEmail: string;
   newId: () => string;
@@ -475,7 +493,7 @@ export function regionArrivalWrites(input: {
         });
       }
     }
-    out.moves.push({ fromBatchId: from.batchId, toBatchId: toId, quantity: qty, flowerType: from.flowerType, variety: from.variety, grade: from.grade });
+    out.moves.push({ fromBatchId: from.batchId, toBatchId: toId, quantity: qty, flowerType: from.flowerType, variety: from.variety, grade: from.grade, ...(t.orderId ? { orderId: t.orderId } : {}) });
   }
   for (const r of input.rows) {
     const plus = added.get(r.rowNumber);

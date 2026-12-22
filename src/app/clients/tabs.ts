@@ -8,7 +8,9 @@ import { tabOfViews, type SectionTab } from "@/lib/sectionViews";
  * У Земфиры первой стоит её доска лидов; у ролей без «Людей» (бухгалтер, розница) — «Клиенты», «Разговоры», «Лиды».
  * Месяц переносится в аналитику, если он уже выбран. `city` — менеджер, посаженный в город: без аналитики всей базы.
  */
-export function clientsTabsFor(period?: string, role?: string | null, city = false): SectionTab[] {
+export function clientsTabsFor(period?: string, role?: string | null, city = false, caller = false, qualifyOff = false): SectionTab[] {
+  // «Квалификация клиентов» (14.12.2026, роль `qualifier` — Айдана): из всего сайта ей открыта одна страница, вкладок нет.
+  if (role === "qualifier") return [];
   // Маркетолог (12.11.2026): из раздела ему открыты только переписки и отчёт «С рекламы» — на просмотр. Это два
   // отдельных пункта его меню (`navLinks.ts`), поэтому вкладок под шапкой у него нет.
   if (role === "marketer") return [];
@@ -46,6 +48,10 @@ export function clientsTabsFor(period?: string, role?: string | null, city = fal
   // «Сегодня» (02.12.2026): одна очередь дел на день — ответить, постоянники, вернуть, дожать — с перепиской рядом.
   // Первая вкладка раздела у тех, кто ведёт клиентов; у Земфиры — после её лидов.
   const today: SectionTab[] = works ? [{ href: "/clients/today", label: "Сегодня", match: ["/clients/today"] }] : [];
+  // «Квалификация» (11.12.2026): каждый день менеджеру — список из 20 человек базы на звонок и анкету; у владельца и
+  // РОПа здесь же — кто сколько сделал и что получилось. Стоит сразу за «Сегодня»: это ежедневная работа.
+  // Менеджеру, которому квалификация не назначена (`qualify: false` в профиле), вкладка не показывается.
+  const qualify: SectionTab[] = manage || (role === "manager" && !qualifyOff) ? [{ href: "/clients/qualify", label: "Квалификация", match: ["/clients/qualify"] }] : [];
   const analytics = !leadgen && !city && { href: period ? `/clients/analytics?period=${period}` : "/clients/analytics", label: "Аналитика" };
   // «Люди» (02.12.2026) — один список вместо «Базы», «Клиентов» и «Постоянников». Виды: «Раздача» (переносы и раздача,
   // только владелец и РОП) и «Карточки» (список карточек клиентов с цифрами). У ролей без «Людей» (розница, бухгалтер)
@@ -53,6 +59,8 @@ export function clientsTabsFor(period?: string, role?: string | null, city = fal
   const people = tabOfViews(works ? "Люди" : "Клиенты", [
     works && { href: "/clients/people", label: "Люди" },
     manage && { href: "/clients/base", label: "Раздача" },
+    // «Обзвон базы» (11.12.2026): у владельца и РОПа — кто звонит по всей базе, сколько людей в очереди и что сделано.
+    manage && { href: "/clients/outreach", label: "Обзвон базы" },
     !leadgen && { href: "/clients", label: works ? "Карточки" : "Список" },
     !works && analytics,
   ]);
@@ -72,5 +80,7 @@ export function clientsTabsFor(period?: string, role?: string | null, city = fal
     : [];
   // Земфира: свои лиды, очередь на день, её люди и переписка — больше ей в разделе ничего не нужно.
   if (leadgen) return [...leads, ...today, ...people, ...talk];
-  return [...today, ...people, ...talk, ...numbers, ...leads];
+  // Менеджеру, которому открыт «Обзвон базы» (`baseCaller.ts`), он стоит первым: это его главная работа.
+  const outreach: SectionTab[] = caller && role === "manager" ? [{ href: "/clients/outreach", label: "Обзвон базы", match: ["/clients/outreach"] }] : [];
+  return [...outreach, ...today, ...qualify, ...people, ...talk, ...numbers, ...leads];
 }

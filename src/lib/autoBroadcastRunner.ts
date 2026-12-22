@@ -41,6 +41,7 @@ import { genitiveName, isManagerLine } from "./waLines";
 import { harvestDayOf } from "./stockMatrix";
 import { almatyHourOf } from "./officeStore";
 import { MANAGER_PROFILES_SETTING, nextShipDay, parseManagerProfiles, profileOf, shipDayLabel } from "./managerProfile";
+import { mutedLineCodes, mutedManagers, mutedPeople } from "./autoMute";
 import { copySpecValue, holidayFacts, segmentByLastOrder, senderOf, type CopyScenario, type CopySegment } from "./broadcastCopy";
 import {
   AUTO_AUTHOR,
@@ -180,7 +181,11 @@ export async function buildAutoPlan(now: Date = new Date()): Promise<BuiltPlan> 
   });
   const priority = new Map((base?.entries ?? []).map((e) => [e.key, { group: e.priority, why: e.priorityWhy }]));
   const deadSkipped = new Set<string>();
+  // Менеджеры, у которых автоматика выключена (`autoMute.ts`): их людям не пишем, с их номеров не пишем.
+  const muted = mutedManagers(parseManagerProfiles(map[MANAGER_PROFILES_SETTING]));
+  const mutedLines = mutedLineCodes(muted, lines);
   const ctx: ExclusionContext = {
+    noAuto: mutedPeople(muted, clients, leads),
     priority,
     deadSkipped,
     now,
@@ -235,7 +240,7 @@ export async function buildAutoPlan(now: Date = new Date()): Promise<BuiltPlan> 
   if (cfg.rules.leads) {
     const lineOf = new Map(lines.map((l) => [l.code, l]));
     const lineOk = (line: string) =>
-      line === "" ? !!greenConfig() : line === LEADS_LINE ? !!greenLeadsConfig() : isManagerLine(line) ? !!managerLineConfig(lineOf.get(line)) : false;
+      mutedLines.has(line) ? false : line === "" ? !!greenConfig() : line === LEADS_LINE ? !!greenLeadsConfig() : isManagerLine(line) ? !!managerLineConfig(lineOf.get(line)) : false;
     const zemfira = users.find((u) => u.active && u.role === "leadgen");
     const managerOfLine = (line: string) =>
       line === LEADS_LINE ? firstName(zemfira?.name || "") : isManagerLine(line) ? firstName(userName.get((lineOf.get(line)?.managerEmail || "").toLowerCase()) || "") : "";

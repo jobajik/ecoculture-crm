@@ -56,7 +56,7 @@ export interface DigestInput {
   pointDays: { date: string; kaspi: number; cash: number }[];
   attention: AttentionItem[];
   names: Record<string, string>;
-  /** Остаток склада сейчас по цветкам. Пусто — блока «Склад» нет. */
+  /** Остаток склада теплицы (основной, без офиса и городов) по цветкам. Пусто — блока «Склад» нет. */
   stock?: DigestStock[];
   /** «Распродаём в первую очередь» (`salesPush.ts`) — готовые строки. Пусто — блока нет. */
   push?: string[];
@@ -242,7 +242,7 @@ export function digestParts(input: DigestInput): string[] {
   if (input.stock && input.stock.length) {
     // Каждый цветок — своим абзацем (владелец, 01.10: одной строкой на компанию
     // «роза …, из них …; эустома …» читалось тяжело).
-    lines.push("*Склад сейчас:*");
+    lines.push("*Склад теплицы сейчас:*");
     for (const farm of FARM_ORDER) {
       const rows = input.stock.filter((x) => getFarmFor(x.flowerType) === farm && x.stems > 0);
       if (!rows.length) continue;

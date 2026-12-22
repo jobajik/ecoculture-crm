@@ -32,7 +32,7 @@ import {
 import { listWaMessages } from "./repo/talks";
 import { GreenError, greenLeadsConfig, sendFileByUrl, sendText, type GreenConfig } from "./greenApi";
 import { checkGreenChannel } from "./greenChannel";
-import { lineConfig } from "./repo/waLines";
+import { lineConfig, listWaLines } from "./repo/waLines";
 import { MAX_CAPTION, greenFailureKind, greenFileName } from "./greenOut";
 import { publicFileUrl, safeFileName } from "./waFileSign";
 import { ROTATION_FILE, flowersInText, isSpecialFile } from "./botPhotos";
@@ -46,6 +46,8 @@ import { ORDER_STATUSES } from "./constants";
 import { copyDone, copyGist, copyOutcome, parseCopySpec } from "./broadcastCopy";
 import { writeCopy } from "./broadcastCopyRunner";
 import { OPT_OUT_LINE } from "./broadcast";
+import { AUTO_MUTED_WHY, mutedLineCodes, mutedManagers } from "./autoMute";
+import { MANAGER_PROFILES_SETTING, parseManagerProfiles } from "./managerProfile";
 
 // ---------------------------------------------------------------------------
 // Отправка рассылки — один шаг «следующее сообщение». Зовут страница рассылки
@@ -245,6 +247,16 @@ export async function sendNextBroadcastMessage(broadcastId: string): Promise<Sen
     writes.push(recipientUpdate(next.rowNumber, { Status: "skipped", Error: "отписался" }));
     await commitAtomic(writes);
     return result({ waitSeconds: 1, note: "" });
+  }
+  // Менеджер выключил автоматику (`autoMute.ts`): рассылка, собранная автопилотом до этого, его людям и с его номера
+  // уже не уходит. Рассылку, которую попросил человек (автор — почта сотрудника), это не трогает.
+  if (b.auto && !(b.createdByEmail || "").includes("@")) {
+    const muted = mutedManagers(parseManagerProfiles(settings[MANAGER_PROFILES_SETTING]));
+    if (muted.size && (muted.has((next.managerEmail || "").trim().toLowerCase()) || mutedLineCodes(muted, await listWaLines().catch(() => [])).has(b.line || ""))) {
+      writes.push(recipientUpdate(next.rowNumber, { Status: "skipped", Error: AUTO_MUTED_WHY }));
+      await commitAtomic(writes);
+      return result({ waitSeconds: 1, note: "" });
+    }
   }
   // Автопилот: с человеком заговорили после утреннего плана — заготовленный текст ему уже не к месту.
   if (b.auto) {

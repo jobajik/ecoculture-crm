@@ -76,9 +76,11 @@ export const authOptions: AuthOptions = {
       token.payrollDepartments = next.payrollDepartments ?? [];
       // Склад региона менеджера (Салтанат — «Астана», `officeStore.ts`): для меню и прав склада.
       // С 17.11.2026 там же — директор ли он региона (`regionTruck.ts`).
-      const seat = next.role === "manager" ? await regionSeatOfEmail(email) : { store: "", director: false };
+      const seat = next.role === "manager" ? await regionSeatOfEmail(email) : { store: "", director: false, caller: false, qualifyOff: false };
       token.store = seat.store;
       token.director = seat.director;
+      token.caller = seat.caller;
+      token.qualifyOff = seat.qualifyOff;
       return token;
     },
     async session({ session, token }) {
@@ -93,6 +95,8 @@ export const authOptions: AuthOptions = {
         session.user.payrollDepartments = (token.payrollDepartments as string[]) ?? [];
         session.user.store = (token.store as string) ?? "";
         session.user.director = token.director === true;
+        session.user.caller = token.caller === true;
+        session.user.qualifyOff = token.qualifyOff === true;
       }
       return session;
     },

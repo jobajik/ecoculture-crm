@@ -1,6 +1,7 @@
 import { listOrdersWithItems } from "./repo/orders";
 import { decimal, percent } from "./formatNumber";
 import { listBatches } from "./repo/batches";
+import { oursOnly } from "./officeStore";
 import { listWriteoffs } from "./repo/writeoffs";
 import { listStaffTakeouts } from "./repo/staffTakeouts";
 import { isCompanyUse } from "./staffTakeout";
@@ -756,7 +757,8 @@ export async function getAnalyticsSummary(
     .sort((a, b) => flowerRank(a.flowerType) - flowerRank(b.flowerType));
 
   // --- Склад сейчас --------------------------------------------------------
-  const activeBatches = batches.filter((b) => b.quantityRemaining > 0);
+  // Основной склад и офис: склады городов — не «наш склад» (`oursOnly`), их остаток ведут города.
+  const activeBatches = oursOnly(batches).filter((b) => b.quantityRemaining > 0);
   const storageInfos = activeBatches.map((b) => computeBatchStorageInfo(b, settings, now));
   const stockStems = activeBatches.reduce((s, b) => s + b.quantityRemaining, 0);
   const stockAvgAge =

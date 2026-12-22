@@ -26,14 +26,16 @@ export async function regionStoreOfEmail(email: string | null | undefined): Prom
 }
 
 /** Где посажен сотрудник: склад региона и директор ли он там. Сбой таблицы — «никуда» (грабли 1.10). */
-export async function regionSeatOfEmail(email: string | null | undefined): Promise<{ store: StoreCode; director: boolean }> {
-  if (!email) return { store: "", director: false };
+export async function regionSeatOfEmail(email: string | null | undefined): Promise<{ store: StoreCode; director: boolean; caller: boolean; qualifyOff: boolean }> {
+  if (!email) return { store: "", director: false, caller: false, qualifyOff: false };
   try {
     const p = profileOf(await managerProfiles(), email);
     const store = regionStoreForCity(p?.city);
-    return { store, director: !!store && p?.director === true };
+    // `caller` — менеджеру открыт «Обзвон базы» (`baseCaller.ts`): пункт меню берётся отсюда же.
+    // `qualifyOff` — менеджеру квалификация базы не выдаётся (`qualify.ts`): пункта меню у него нет.
+    return { store, director: !!store && p?.director === true, caller: !!p && p.callBase !== null, qualifyOff: !!p && p.qualify === false };
   } catch {
-    return { store: "", director: false };
+    return { store: "", director: false, caller: false, qualifyOff: false };
   }
 }
 

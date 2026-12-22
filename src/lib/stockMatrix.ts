@@ -168,3 +168,15 @@ export function buildStockMatrix(input: StockMatrixInput): StockMatrix {
       .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)),
   };
 }
+
+/**
+ * Какой склад показать на «Сортах и ростовках» (17.12.2026, владелец: «показывать такой же сток, как у нас с Данияром,
+ * менеджерам — чтобы всегда видели по дням и прочее»). Зав. складом — только основной (свой цветок); менеджер,
+ * посаженный в город, — только склад своего города («каждый регион видит остатки только свои», `cityScope.ts`), выбор
+ * склада ему не показывается; остальные выбирают сами (`requested` — код из адреса, проверенный страницей).
+ */
+export function stockPageStore(input: { role: string; cityScope: string; requested: string }): { code: string; locked: boolean } {
+  if (input.role === "warehouse") return { code: "", locked: true };
+  if (input.cityScope) return { code: input.cityScope, locked: true };
+  return { code: input.requested, locked: false };
+}

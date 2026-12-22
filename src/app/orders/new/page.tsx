@@ -47,6 +47,7 @@ import { settingsMap } from "@/lib/repo/broadcasts";
 import { canRepeatFrom, repeatFormItems } from "@/lib/repeatOrder";
 import { orderCode } from "@/lib/paymentStage";
 import { cityScopeOf, clientInScope } from "@/lib/cityScope";
+import { WAREHOUSE_CLIENTS_SETTING, WAREHOUSE_OWNERS_SETTING, ownerLabel, parseOwnerTitles, parseWarehouseClients, warehouseClients } from "@/lib/warehouseClients";
 
 export const dynamic = "force-dynamic";
 
@@ -71,6 +72,8 @@ export default async function NewOrderPage({
     draft?: string;
     /** «Повторить заявку»: позиции берутся из этой заявки, цены — по текущему прайсу. */
     from?: string;
+    /** `client` — зав. складом оформляет заявку клиенту из разрешённого списка (`warehouseClients.ts`). */
+    for?: string;
   };
 }) {
   const session = await getServerSession(authOptions);
@@ -98,7 +101,11 @@ export default async function NewOrderPage({
   // Отгрузка в РФ с ценами в рублях (`rub=1`): заявка и отгрузка одним шагом, заводит склад (`rubShipment.ts`).
   const rubForm = canFillRegionOrders(role) && searchParams?.rub === "1";
 
-  if (role === ROLES.WAREHOUSE && !retail && !regionForm && !rubForm) redirect("/retail/regions");
+  // Заявка клиенту из закрытого списка владельца (`for=client`, 17.12.2026, `warehouseClients.ts`): обычная клиентская
+  // форма, но клиенты — только разрешённые, цветок — только свой, а продажа пишется на менеджера клиента.
+  const whClientForm = role === ROLES.WAREHOUSE && !retail && searchParams?.for === "client";
+
+  if (role === ROLES.WAREHOUSE && !retail && !regionForm && !rubForm && !whClientForm) redirect("/retail/regions");
 
   if (rubForm) {
     const farm = role === ROLES.WAREHOUSE ? session?.user?.farm ?? "" : "";
@@ -237,8 +244,23 @@ export default async function NewOrderPage({
   // сюда не попадают вовсе — они не клиенты.
   // Менеджер города выбирает из своих клиентов и клиентов своего города (`cityScope.ts`).
   const scope = cityScopeOf(session?.user);
+  // Зав. складом видит в выборе только клиентов из списка владельца — остальной базы у неё нет.
+  const whAllowed = whClientForm ? new Set(warehouseClients(clients, parseWarehouseClients((await settingsMap())[WAREHOUSE_CLIENTS_SETTING])).map((c) => c.clientId)) : null;
+  const whFarm = whClientForm ? session?.user?.farm ?? "" : "";
+  if (whClientForm && (!whFarm || whAllowed!.size === 0)) {
+    return (
+      <div>
+        <PageHeader area="orders" title="Заявка клиенту" />
+        <div className="card max-w-3xl text-sm">
+          {!whFarm
+            ? "У вас не указано производство. Попросите администратора заполнить его в «Настройки → Сотрудники»."
+            : "Клиентов, которым заявку оформляет склад, сейчас нет. Их назначает руководитель."}
+        </div>
+      </div>
+    );
+  }
   const options = clients
-    .filter((c) => c.active && !isOwnShop(c) && clientInScope(c, scope, myEmail))
+    .filter((c) => c.active && !isOwnShop(c) && (whAllowed ? whAllowed.has(c.clientId) : clientInScope(c, scope, myEmail)))
     .map((c) => ({
       clientId: c.clientId,
       name: c.name,
@@ -288,7 +310,19 @@ export default async function NewOrderPage({
   const seatStore = role === ROLES.MANAGER ? normalizeStore(session?.user?.store) : "";
   const lockedStore = isRegionStore(seatStore) ? { code: seatStore as string, label: storeLabel(seatStore) } : undefined;
   const shipDay = !lockedStore && myProfile?.shipWeekday ? nextShipDay(today, myProfile.shipWeekday, almatyHourOf(new Date())) : "";
-  const initialDate = draftHit?.draft.deliveryDate || preselectedDate || shipDay || addDaysToKey(today, 1);
+  // Зав. складом заводит заявку под отгрузку, которую делает сама, — по умолчанию сегодня.
+  const initialDate = draftHit?.draft.deliveryDate || preselectedDate || shipDay || (whClientForm ? today : addDaysToKey(today, 1));
+  // Сорта в форме зав. складом — только её цветок: чужой сервер всё равно не примет.
+  const ownTypes = whClientForm ? flowerTypesForFarm(whFarm) : null;
+  // «Чья заявка» у зав. складом: тот, кто ведёт клиента, с должностью («Салтанат — директор продаж»).
+  const ownerTitles = whClientForm ? parseOwnerTitles((await settingsMap())[WAREHOUSE_OWNERS_SETTING]) : {};
+  const whOwners = whClientForm
+    ? Array.from(new Set(options.map((c) => c.managerEmail).filter(Boolean))).map((email) => ({
+        email,
+        name: ownerLabel(nameByEmail.get(email) ?? users.find((u) => u.email.toLowerCase() === email)?.name ?? email, ownerTitles[email]),
+      }))
+    : undefined;
+  const formVarieties = ownTypes ? Object.fromEntries(Object.entries(varieties).filter(([flower]) => ownTypes.includes(flower))) : varieties;
 
   // Направление из адреса — так РОП попадает сюда из раздела «Регионы», нажав
   // «Заявка в Астану». Значение проверяется по закрытому списку: подставленное
@@ -321,7 +355,13 @@ export default async function NewOrderPage({
 
   return (
     <div>
-      <PageHeader area="orders" title={presetDirection ? `Новая заявка — ${presetDirection}` : "Новая заявка"} />
+      <PageHeader area="orders" title={whClientForm ? "Заявка клиенту" : presetDirection ? `Новая заявка — ${presetDirection}` : "Новая заявка"} />
+      {whClientForm && (
+        <div className="card mb-5 max-w-4xl text-sm">
+          Здесь клиенты, которым заявку оформляет склад. В поле «Чья заявка» выберите того, кто ведёт клиента, — заявка и продажа будут на нём. Счёт
+          клиенту выставит бухгалтер. После оформления заявка появится в «Очереди на отгрузку» — отгружайте как обычно.
+        </div>
+      )}
       {draftHit && (
         <div className="card mb-5 max-w-4xl text-sm border-accent/30 bg-accent-soft/40">
           <div className="font-medium">
@@ -342,7 +382,10 @@ export default async function NewOrderPage({
       )}
       <div>
         <OrderForm
-          varieties={varieties}
+          varieties={formVarieties}
+          canCreateClient={!whClientForm}
+          onlyTypes={ownTypes ?? undefined}
+          owners={whOwners}
           prices={priceMap}
           initialClient={preselected}
           initialDeliveryDate={initialDate}

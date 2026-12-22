@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { listClients } from "@/lib/repo/clients";
+import { WAREHOUSE_CLIENTS_SETTING, parseWarehouseClients } from "@/lib/warehouseClients";
+import { settingsMap } from "@/lib/repo/broadcasts";
 import { listOrdersWithItems } from "@/lib/repo/orders";
 import { ORDER_STATUSES, RETAIL_REGION_CITIES, formatGrade } from "@/lib/constants";
 import {
@@ -66,6 +68,8 @@ export default async function RetailRegionsPage({
       : dayKey(tomorrow);
 
   const [clients, orders] = await Promise.all([listClients(), listOrdersWithItems()]);
+  // Клиенты, которым заявку оформляет зав. складом (`warehouseClients.ts`): кнопка есть, пока список не пуст.
+  const clientOrders = role === "warehouse" && parseWarehouseClients((await settingsMap().catch(() => ({} as Record<string, string>)))[WAREHOUSE_CLIENTS_SETTING]).length > 0;
 
   // Карточка города — обычная карточка розницы регионов, у которой в поле
   // «Город» стоит один из закрытого списка. Отдельной сущности не заводим:
@@ -125,6 +129,11 @@ export default async function RetailRegionsPage({
             {canFillRegionOrders(role) && (
               <Link href="/orders/new?rub=1" className="btn-secondary">
                 + Отгрузка в РФ (₽)
+              </Link>
+            )}
+            {clientOrders && (
+              <Link href="/orders/new?for=client" className="btn-secondary">
+                + Заявка клиенту
               </Link>
             )}
             {canFillRegionOrders(role) && (
