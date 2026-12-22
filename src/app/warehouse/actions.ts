@@ -30,6 +30,8 @@ import {
 } from "@/lib/repo/staffTakeouts";
 import { cleanStaffName, isCompanyUse, takeoutPriceRefusal, takeoutRefusal } from "@/lib/staffTakeout";
 import { guard } from "@/lib/actionResult";
+// Действия, которые пишут число, посчитанное из прочитанного, — под общим замком.
+import { exclusive } from "@/lib/dataLock";
 import { batchFixRefusal, batchLine, planBatchEdit } from "@/lib/batchFix";
 import { deleteBatchRow, loadBatchForFix, updateBatchRow } from "@/lib/repo/batchFix";
 import { logMoney } from "@/lib/repo/moneyLog";
@@ -524,7 +526,7 @@ export async function applyWriteoffsAction(...args: Parameters<typeof applyWrite
 }
 
 export async function fixBatchAction(...args: Parameters<typeof fixBatchActionInner>) {
-  return guard(() => fixBatchActionInner(...args));
+  return guard(() => exclusive(() => fixBatchActionInner(...args)));
 }
 
 export async function setTakeoutPriceAction(...args: Parameters<typeof setTakeoutPriceActionInner>) {

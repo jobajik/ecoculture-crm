@@ -73,6 +73,8 @@ import {
 import { setOrderDirection, setOrderStore } from "@/lib/repo/orders";
 import { MONEY_EPSILON, MONEY_LOG_ACTIONS, ORDER_KINDS, ORDER_STATUSES, ORDER_PAYMENT_METHODS, ROLES, getFarmFor } from "@/lib/constants";
 import { guard } from "@/lib/actionResult";
+// Действия, которые пишут число, посчитанное из прочитанного, — под общим замком.
+import { exclusive } from "@/lib/dataLock";
 import { forgetReads } from "@/lib/sheets";
 import { isRegionStore, newOrderStore, normalizeStore, storeChangeRefusal, storeLabel } from "@/lib/officeStore";
 import { regionStoreOfEmail } from "@/lib/repo/regionStore";
@@ -871,7 +873,7 @@ export async function createOrderAction(...args: Parameters<typeof createOrderAc
 }
 
 export async function updateOrderAction(...args: Parameters<typeof updateOrderActionInner>) {
-  return guard(() => updateOrderActionInner(...args));
+  return guard(() => exclusive(() => updateOrderActionInner(...args)));
 }
 
 export async function setOrderDirectionAction(...args: Parameters<typeof setOrderDirectionActionInner>) {
@@ -1014,7 +1016,7 @@ export async function createRegionOrderAction(...args: Parameters<typeof createR
 }
 
 export async function setRegionIncomeAction(...args: Parameters<typeof setRegionIncomeActionInner>) {
-  return guard(() => setRegionIncomeActionInner(...args));
+  return guard(() => exclusive(() => setRegionIncomeActionInner(...args)));
 }
 
 /**
@@ -1119,7 +1121,7 @@ async function adjustOrderByWarehouseActionInner(
 export async function adjustOrderByWarehouseAction(
   ...args: Parameters<typeof adjustOrderByWarehouseActionInner>
 ) {
-  return guard(() => adjustOrderByWarehouseActionInner(...args));
+  return guard(() => exclusive(() => adjustOrderByWarehouseActionInner(...args)));
 }
 
 /**

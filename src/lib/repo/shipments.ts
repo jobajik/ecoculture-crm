@@ -1,3 +1,4 @@
+import { exclusive } from "../dataLock";
 import { sheetNumber } from "../sheetCell";
 import { commitAtomic, readTable, rowAs, rowToRecord, SHEET_TABS, type WriteOp } from "../sheets";
 import { toIsoDateTime } from "../sheetDate";
@@ -71,7 +72,7 @@ export interface OrderShipmentLine {
  * следа). Если один сорт идёт в двух позициях из одной партии, остаток партии
  * учитывается общий — вторая позиция не может взять то, что уже взяла первая.
  */
-export async function createOrderShipments(input: {
+async function createOrderShipmentsNow(input: {
   orderId: string;
   warehouseEmail: string;
   lines: OrderShipmentLine[];
@@ -199,4 +200,9 @@ export async function createOrderShipments(input: {
 
   await commitAtomic(ops);
   return journal.map((j) => j.ShipmentID);
+}
+
+// Чтение, расчёт и запись — под общим замком (`dataLock.ts`): двое одновременно не затирают друг друга.
+export async function createOrderShipments(...args: Parameters<typeof createOrderShipmentsNow>): ReturnType<typeof createOrderShipmentsNow> {
+  return exclusive(() => createOrderShipmentsNow(...args));
 }

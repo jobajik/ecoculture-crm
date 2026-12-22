@@ -1,3 +1,4 @@
+import { exclusive } from "../dataLock";
 import { sheetNumber } from "../sheetCell";
 import { commitAtomic, readTable, rowAs, SHEET_TABS, updateWhere } from "../sheets";
 import { generateId } from "../id";
@@ -68,7 +69,7 @@ export interface NewStaffTakeoutInput {
  * Google на втором стебли уходили со склада без строки выдачи. Теперь Google
  * применяет оба изменения целиком или никак (`commitAtomic`).
  */
-export async function createStaffTakeout(input: NewStaffTakeoutInput): Promise<string> {
+async function createStaffTakeoutNow(input: NewStaffTakeoutInput): Promise<string> {
   const { batch, op } = await batchDeduction(input.batchId, input.quantity);
   const takeoutId = generateId("TK");
   await commitAtomic([
@@ -117,4 +118,9 @@ export async function setStaffTakeoutPrice(takeoutId: string, unitPrice: number)
     (r) => r.TakeoutID === takeoutId,
     () => ({ UnitPrice: unitPrice })
   );
+}
+
+// Чтение, расчёт и запись — под общим замком (`dataLock.ts`): двое одновременно не затирают друг друга.
+export async function createStaffTakeout(...args: Parameters<typeof createStaffTakeoutNow>): ReturnType<typeof createStaffTakeoutNow> {
+  return exclusive(() => createStaffTakeoutNow(...args));
 }

@@ -1,3 +1,5 @@
+import { exclusive } from "./dataLock";
+import { pgMode } from "./pgTables";
 import { botCopyRules } from "./broadcastCopy";
 import { chatJson, openAiConfigured } from "./openai";
 import { salesKnowledge } from "./botEngine";
@@ -344,26 +346,33 @@ async function claimReply(code: string, phone: string, inAt: string): Promise<bo
   const now = Date.now();
   const alive = (c: Claim | undefined) => !!c && now - Date.parse(c.at) < (c.done ? CLAIM_DONE_TTL_MS : CLAIM_TTL_MS);
   const read = async () => parseClaims((await settingsMap(true))[key]);
-  const cur = await read();
-  const mine = cur[chat];
-  if (alive(mine) && mine!.inAt === inAt) return false;
-  const next: Record<string, Claim> = {};
-  for (const [k, c] of Object.entries(cur)) if (alive(c)) next[k] = c;
-  next[chat] = { token: my, at: new Date(now).toISOString(), inAt };
-  await saveSettings({ [key]: JSON.stringify(next) });
+  const taken = await exclusive(async () => {
+    const cur = await read();
+    const mine = cur[chat];
+    if (alive(mine) && mine!.inAt === inAt) return false;
+    const next: Record<string, Claim> = {};
+    for (const [k, c] of Object.entries(cur)) if (alive(c)) next[k] = c;
+    next[chat] = { token: my, at: new Date(now).toISOString(), inAt };
+    await saveSettings({ [key]: JSON.stringify(next) });
+    return true;
+  });
+  if (!taken) return false;
+  if (pgMode()) return true; // под замком отметка наша, перепроверять нечего
   await new Promise((r) => setTimeout(r, 1200));
   return (await read())[chat]?.token === my;
 }
 
 /** Ответ на `inAt` решён без отправки — больше этот чат по этому сообщению не брать (`CLAIM_DONE_TTL_MS`). */
 async function settleClaim(code: string, phone: string, inAt: string): Promise<void> {
-  const key = `${CLAIM_PREFIX}${code}`;
-  const now = Date.now();
-  const cur = parseClaims((await settingsMap(true))[key]);
-  const next: Record<string, Claim> = {};
-  for (const [k, c] of Object.entries(cur)) if (now - Date.parse(c.at) < (c.done ? CLAIM_DONE_TTL_MS : CLAIM_TTL_MS)) next[k] = c;
-  next[phoneKey(phone)] = { token: "done", at: new Date(now).toISOString(), inAt, done: true };
-  await saveSettings({ [key]: JSON.stringify(next) });
+  await exclusive(async () => {
+    const key = `${CLAIM_PREFIX}${code}`;
+    const now = Date.now();
+    const cur = parseClaims((await settingsMap(true))[key]);
+    const next: Record<string, Claim> = {};
+    for (const [k, c] of Object.entries(cur)) if (now - Date.parse(c.at) < (c.done ? CLAIM_DONE_TTL_MS : CLAIM_TTL_MS)) next[k] = c;
+    next[phoneKey(phone)] = { token: "done", at: new Date(now).toISOString(), inAt, done: true };
+    await saveSettings({ [key]: JSON.stringify(next) });
+  });
 }
 
 /** Кому передан лид и закрыт ли он — по номеру; только для номера Земфиры. */

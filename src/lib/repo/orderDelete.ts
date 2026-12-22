@@ -1,3 +1,4 @@
+import { exclusive } from "../dataLock";
 import { commitAtomic, readTable, rowToRecord, SHEET_TABS, type WriteOp } from "../sheets";
 import { normalizeStore, regionStoreForCity } from "../officeStore";
 import { cleanOrderKind } from "../orderKind";
@@ -14,7 +15,7 @@ import { toIsoDate } from "../sheetDate";
  * было): строки отгрузок остаются с пометкой — иначе партии опустели бы без
  * следа.
  */
-export async function deleteOrderFully(
+async function deleteOrderFullyNow(
   orderId: string,
   stock: "return" | "keep" | "" = ""
 ): Promise<{ orders: number; items: number; payments: number; claims: number; shipments: number; returned: number }> {
@@ -112,4 +113,9 @@ export async function deleteOrderFully(
     shipments: shipmentRows.length,
     returned,
   };
+}
+
+// Чтение, расчёт и запись — под общим замком (`dataLock.ts`): двое одновременно не затирают друг друга.
+export async function deleteOrderFully(...args: Parameters<typeof deleteOrderFullyNow>): ReturnType<typeof deleteOrderFullyNow> {
+  return exclusive(() => deleteOrderFullyNow(...args));
 }

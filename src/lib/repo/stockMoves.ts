@@ -1,3 +1,4 @@
+import { exclusive } from "../dataLock";
 import { sheetNumber } from "../sheetCell";
 import { commitAtomic, readTable, rowAs, rowToRecord, SHEET_TABS, type WriteOp } from "../sheets";
 import { toIsoDateTime } from "../sheetDate";
@@ -63,7 +64,7 @@ export async function previewStockMove(direction: MoveDirection, lines: MoveLine
  * считается заново, остатки, новые офисные партии и журнал — одной атомарной
  * записью (грабли 1.16). Любая ошибка — до первой записи.
  */
-export async function moveStock(input: {
+async function moveStockNow(input: {
   direction: MoveDirection;
   lines: MoveLine[];
   byEmail: string;
@@ -111,4 +112,9 @@ export async function moveStock(input: {
   });
   await commitAtomic(ops);
   return { total: plan.total, batches: writes.moves.length };
+}
+
+// Чтение, расчёт и запись — под общим замком (`dataLock.ts`): двое одновременно не затирают друг друга.
+export async function moveStock(...args: Parameters<typeof moveStockNow>): ReturnType<typeof moveStockNow> {
+  return exclusive(() => moveStockNow(...args));
 }

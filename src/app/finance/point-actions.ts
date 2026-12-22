@@ -4,6 +4,8 @@ import { getServerSession } from "next-auth";
 import { revalidatePath } from "next/cache";
 import { authOptions } from "@/lib/auth";
 import { guard } from "@/lib/actionResult";
+// Действия, которые пишут число, посчитанное из прочитанного, — под общим замком.
+import { exclusive } from "@/lib/dataLock";
 import { localDayKey } from "@/lib/timezone";
 import { clearOrdersPaid, listOrdersWithItems } from "@/lib/repo/orders";
 import { forgetReads } from "@/lib/sheets";
@@ -149,5 +151,5 @@ export async function removePointWriteoffAction(...args: Parameters<typeof remov
   return guard(() => removePointWriteoffActionInner(...args));
 }
 export async function clearPointOrderMoneyAction(...args: Parameters<typeof clearPointOrderMoneyActionInner>) {
-  return guard(() => clearPointOrderMoneyActionInner(...args));
+  return guard(() => exclusive(() => clearPointOrderMoneyActionInner(...args)));
 }
