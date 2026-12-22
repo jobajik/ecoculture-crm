@@ -17,6 +17,7 @@ export async function kickWaybills(origin: string, orderId = ""): Promise<void> 
   );
   const ctx = (globalThis as unknown as Record<symbol, { get?: () => { waitUntil?: (p: Promise<unknown>) => void } | undefined } | undefined>)[Symbol.for("@vercel/request-context")]?.get?.();
   if (ctx?.waitUntil) ctx.waitUntil(call);
+  else if (ownServer()) void call; // свой сервер не замирает после ответа: запрос уйдёт и так, склад не ждёт
   else await call;
 }
 
@@ -31,11 +32,11 @@ const chain = globalThis as unknown as { __waybillChainUntil?: number };
 export function kickWaybillsLater(origin: string, delayMs: number, hop: number): boolean {
   const secret = process.env.CRON_SECRET;
   const ctx = (globalThis as unknown as Record<symbol, { get?: () => { waitUntil?: (p: Promise<unknown>) => void } | undefined } | undefined>)[Symbol.for("@vercel/request-context")]?.get?.();
-  if (!secret || !origin || !ctx?.waitUntil) return false;
+  if (!secret || !origin || !(ctx?.waitUntil || ownServer())) return false;
   const now = Date.now();
   if (hop <= 1 && (chain.__waybillChainUntil ?? 0) > now) return false;
   chain.__waybillChainUntil = now + delayMs + 5000;
-  ctx.waitUntil(
+  const later = (
     new Promise((r) => setTimeout(r, delayMs))
       .then(() => fetch(`${origin.replace(/\/+$/, "")}/api/waybill/run?hop=${hop}`, { headers: { Authorization: `Bearer ${secret}` }, signal: AbortSignal.timeout(1500) }))
       .then(
@@ -43,7 +44,12 @@ export function kickWaybillsLater(origin: string, delayMs: number, hop: number):
         () => undefined
       )
   );
+  if (ctx?.waitUntil) ctx.waitUntil(later);
+  else void later;
   return true;
 }
+
+/** Свой сервер (`DATA_STORE=pg`): процесс живёт постоянно, отложенное дело доедет само. */
+const ownServer = () => (process.env.DATA_STORE || "").trim().toLowerCase() === "pg";
 
 export const siteOrigin = () => (process.env.NEXTAUTH_URL || "https://www.crm-ecoculture.kz").replace(/\/+$/, "");

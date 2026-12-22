@@ -16,8 +16,23 @@ const SITE = "https://www.crm-ecoculture.kz";
 // правил навстречу друг другу даёт бесконечное кольцо переадресаций.
 const OLD_HOSTS = ["ecoculture-crm.vercel.app"];
 
+// Переезд на свой сервер (22–23.12.2026). Действует ТОЛЬКО на площадке Vercel, свой сервер эту строку не замечает:
+//   "work"  — Vercel работает как раньше;
+//   "stop"  — на всё ответ 503 «переезжаем»: люди видят объяснение, а WhatsApp и Kaspi повторят уведомления позже;
+//   "moved" — Vercel ничего не считает сам, а передаёт каждый запрос новому серверу. Поэтому тот, у кого в телефоне ещё
+//             старый адрес, и уведомления, посланные на старый, попадают в новую базу — а не в брошенную таблицу.
+// Меняется отдельным коммитом в вечер переезда; там же из `vercel.json` убираются расписания.
+const VERCEL_STAGE = "work";
+const NEW_SERVER = "https://new.crm-ecoculture.kz";
+
 const nextConfig = {
   reactStrictMode: true,
+  async rewrites() {
+    const stage = process.env.VERCEL ? process.env.TEST_VERCEL_STAGE || VERCEL_STAGE : "work";
+    if (stage === "work") return [];
+    const destination = stage === "stop" ? "/api/stopped" : `${process.env.TEST_NEW_SERVER || NEW_SERVER}/:path*`;
+    return { beforeFiles: [{ source: "/:path*", destination }] };
+  },
   async redirects() {
     // Переадресация временная (307), а не постоянная: постоянную браузеры
     // запоминают намертво, и если адрес придётся менять — люди будут месяцами
@@ -61,6 +76,8 @@ const nextConfig = {
   },
   experimental: {
     serverActions: {
+      // Пока часть запросов приходит через Vercel (см. VERCEL_STAGE), адрес страницы и адрес сервера не совпадают.
+      allowedOrigins: ["www.crm-ecoculture.kz", "crm-ecoculture.kz", "new.crm-ecoculture.kz"],
       // Файлы приёмки из теплицы — небольшие, но запас не мешает.
       bodySizeLimit: "8mb",
     },

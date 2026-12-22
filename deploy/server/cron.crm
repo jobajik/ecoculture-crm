@@ -1,0 +1,9 @@
+# Расписания CRM (время — Алматы). Было в vercel.json по Гринвичу. Ставится в /etc/cron.d/crm в вечер переезда.
+SHELL=/bin/bash
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+0 1 * * *      root /opt/crm/job.sh /api/backup
+0 9 * * *      root /opt/crm/job.sh /api/digest
+0 10-20 * * *  root /opt/crm/job.sh /api/bot/followup
+5 19 * * *     root /opt/crm/job.sh /api/leads/talks
+20 * * * *     crm  /opt/crm/backup.sh 2>&1 | logger -t crm-backup
+*/2 * * * *    root /opt/crm/health.sh

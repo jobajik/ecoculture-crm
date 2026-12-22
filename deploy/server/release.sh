@@ -22,7 +22,7 @@ fi
 ln -sfn "$DIR" "$BASE/current"
 systemctl enable -q "crm@$NAME"; systemctl restart "crm@$NAME"
 PORT=$(sed -n 's/^PORT=//p' "/etc/crm/$NAME.env")
-for i in $(seq 1 30); do sleep 1; curl -fs -o /dev/null "http://127.0.0.1:$PORT/login" && { echo "версия $SHA работает ($NAME)"; ls -1dt "$BASE"/releases/* | tail -n +4 | xargs -r rm -rf; exit 0; }; done
+for i in $(seq 1 30); do sleep 1; curl -fs -o /dev/null "http://127.0.0.1:$PORT/login" && { SEC=$(sed -n 's/^CRON_SECRET=//p' "/etc/crm/$NAME.env" | tr -d "\"'"); [ -n "$SEC" ] && printf 'header = "Authorization: Bearer %s"\n' "$SEC" | curl -s -m 120 -K - "http://127.0.0.1:$PORT/api/warm" && echo; echo "версия $SHA работает ($NAME)"; ls -1dt "$BASE"/releases/* | tail -n +4 | xargs -r rm -rf; exit 0; }; done
 echo "новая версия не ответила — возвращаю прежнюю"; journalctl -u "crm@$NAME" -n 15 --no-pager
 [ -n "$OLD" ] && { ln -sfn "$OLD" "$BASE/current"; systemctl restart "crm@$NAME"; }
 exit 1

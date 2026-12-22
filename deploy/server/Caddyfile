@@ -1,0 +1,24 @@
+(crm) {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:{args[0]} {
+		lb_try_duration 20s
+		lb_try_interval 500ms
+	}
+}
+www.crm-ecoculture.kz {
+	import crm 3000
+}
+crm-ecoculture.kz {
+	redir https://www.crm-ecoculture.kz{uri} 308
+}
+# Сюда Vercel передаёт запросы тех, у кого ещё старый адрес (next.config.js, VERCEL_STAGE = "moved"). Человек, открывший
+# этот адрес сам, уходит на основной.
+new.crm-ecoculture.kz {
+	@direct not header X-Vercel-Id *
+	handle @direct {
+		redir https://www.crm-ecoculture.kz{uri} 307
+	}
+	handle {
+		import crm 3000
+	}
+}
