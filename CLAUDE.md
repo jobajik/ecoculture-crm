@@ -1551,6 +1551,20 @@ to_region — нет), вкладка «Выдачи → В офис и обра
 оформляет и не обещает — «передаю менеджеру по оформлению, он напишет сюда же», на «когда свяжутся?» — извинение и записка
 «связаться с клиентом». Режима «продаёт сам» на этом номере нет. Проверка — `check-wa-lines`.
 
+**Чат Земфиры: отчёт каждый вечер** (22.12.2026, владелец: «к вечеру мне нужна аналитика по чату Земфиры: сколько людей
+написало, какие сообщения были и прочее; скидывать это мне и Данияру, как ежедневный отчёт»). `/api/leads/evening` в 20:00 (на
+сервере `cron.crm`, 20:01) с основного номера на номера `ZemfiraReportPhones`; пока настройки нет — те же, что у утренней сводки
+(`DigestPhones`), пустая — выключен. «Настройки → Уведомления → Чат Земфиры»: номера, «Как выглядит», «Отправить сейчас».
+Правила — `src/lib/zemfiraDay.ts`, отправка — `zemfiraDayRunner.ts`, проверка — `check-zemfira-day`, текст без отправки —
+`scripts/diag-zemfira-day.ts [--closed]` или `?preview=1&now=1` с `CRON_SECRET`.
+
+- сутки — **с 20:00 до 20:00**: написавшие вечером попадают в следующий отчёт. «Впервые» — не было ни сообщений ни на одном
+  номере, ни лида, ни карточки. «Ждут ответа» — без «спасибо» и отказов. Сотрудники не считаются;
+- **числа считает программа**, ИИ только читает каждый чат и заполняет короткие поля (кто это, что хотел, чем кончилось, темы,
+  город), темы складывает код. ИИ не ответил — вместо пересказа последние слова клиента, отчёт уходит всё равно;
+- **молчание номера дольше суток** пишется в отчёте («неполный»), отключённый сейчас номер — первой строкой: с 15 по 22.12.2026
+  с номера Земфиры в CRM не пришло ни одного сообщения, и этого никто не заметил.
+
 **Замечания Земфиры к боту на её номере** (21.10.2026, владелец переслал шесть пунктов: «слишком длинные сообщения»,
 «не здоровается с пришедшими с рекламы», «повторно пишет переданным Ильгару и тем, у кого есть заказы», «неверное наличие —
 Первая и Высшая, которых нет», «пишет отказавшимся — для себя, саженцы», «сразу условия доставки, а город спрашивает в
@@ -4816,7 +4830,7 @@ src/
 `check-payment-stage`, `check-order-delete`, `check-action-refusals`, `check-sheet-cell`,
 `check-auth-role`, `check-cash-by-flower`, `check-payments`, `check-writeoff-bulk`,
 `check-integrity`, `check-order-stage`, `check-plan-overview`, `check-order-return`,
-`check-price-groups`, `check-client-analytics`, `check-stock-analytics`, `check-finance-analytics`, `check-leads`, `check-kaspi`, `check-payment-status`, `check-talks`, `check-calls`, `check-broadcasts`, `check-point`, `check-wa-automation`, `check-flower-sales`, `check-period-nav`, `check-bot-order`, `check-phone`, `check-bot-photos`, `check-office`, `check-batch-fix`, `check-bot-turn`, `check-wa-lines`, `check-auto-broadcast`, `check-staff-command`, `check-leads-bulk`, `check-payroll`, `check-payroll-work`, `check-greenhouse`, `check-intake`, `check-pickup`, `check-palette`, `check-form-feedback`, `check-today-queue`, `check-people`, `check-myday-retail`, `check-myday-agronomist`, `check-person-card`, `check-volume-discount`, `check-base-caller`, `check-qualify`.
+`check-price-groups`, `check-client-analytics`, `check-stock-analytics`, `check-finance-analytics`, `check-leads`, `check-kaspi`, `check-payment-status`, `check-talks`, `check-calls`, `check-broadcasts`, `check-point`, `check-wa-automation`, `check-flower-sales`, `check-period-nav`, `check-bot-order`, `check-phone`, `check-bot-photos`, `check-office`, `check-batch-fix`, `check-bot-turn`, `check-wa-lines`, `check-auto-broadcast`, `check-staff-command`, `check-leads-bulk`, `check-payroll`, `check-payroll-work`, `check-greenhouse`, `check-intake`, `check-pickup`, `check-palette`, `check-form-feedback`, `check-today-queue`, `check-people`, `check-myday-retail`, `check-myday-agronomist`, `check-person-card`, `check-volume-discount`, `check-base-caller`, `check-qualify`, `check-zemfira-day`.
 
 - `check-planning` — роли РОПа и агронома, изоляция производств, упсерт без дублей, выход высшей;
 - `check-balance` — блоки направлений и целочисленное распределение остатка;

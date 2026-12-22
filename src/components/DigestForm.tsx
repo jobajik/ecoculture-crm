@@ -1,11 +1,24 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { previewDigestAction, saveDigestPhonesAction, sendDigestNowAction } from "@/app/admin/digest-actions";
+import {
+  previewDigestAction,
+  previewZemfiraAction,
+  saveDigestPhonesAction,
+  saveZemfiraPhonesAction,
+  sendDigestNowAction,
+  sendZemfiraNowAction,
+} from "@/app/admin/digest-actions";
 import { unwrapValue } from "@/lib/actionResult";
 
-/** Номера для утренней сводки, предпросмотр и отправка «сейчас» для проверки. */
-export default function DigestForm({ initial }: { initial: string }) {
+const KINDS = {
+  morning: { save: saveDigestPhonesAction, preview: previewDigestAction, send: sendDigestNowAction, off: "Сводка выключена" },
+  zemfira: { save: saveZemfiraPhonesAction, preview: previewZemfiraAction, send: sendZemfiraNowAction, off: "Отчёт выключен" },
+};
+
+/** Номера для утренней сводки или вечернего отчёта по Земфире, предпросмотр и отправка «сейчас» для проверки. */
+export default function DigestForm({ initial, kind = "morning" }: { initial: string; kind?: keyof typeof KINDS }) {
+  const run = KINDS[kind];
   const [phones, setPhones] = useState(initial);
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -25,11 +38,11 @@ export default function DigestForm({ initial }: { initial: string }) {
   return (
     <div className="space-y-3">
       <div>
-        <label className="label" htmlFor="digest-phones">
+        <label className="label" htmlFor={`digest-phones-${kind}`}>
           Кому присылать (WhatsApp, через запятую)
         </label>
         <input
-          id="digest-phones"
+          id={`digest-phones-${kind}`}
           className="input"
           value={phones}
           onChange={(e) => setPhones(e.target.value)}
@@ -43,8 +56,8 @@ export default function DigestForm({ initial }: { initial: string }) {
           disabled={pending}
           onClick={() =>
             act(async () => {
-              const r = unwrapValue(await saveDigestPhonesAction(phones));
-              return r.count ? `Сохранено: ${r.count} ном.` : "Сводка выключена";
+              const r = unwrapValue(await run.save(phones));
+              return r.count ? `Сохранено: ${r.count} ном.` : run.off;
             })
           }
         >
@@ -56,7 +69,7 @@ export default function DigestForm({ initial }: { initial: string }) {
           disabled={pending}
           onClick={() =>
             act(async () => {
-              setPreview(unwrapValue(await previewDigestAction()).text);
+              setPreview(unwrapValue(await run.preview()).text);
               return "";
             })
           }
@@ -69,7 +82,7 @@ export default function DigestForm({ initial }: { initial: string }) {
           disabled={pending || !initial}
           onClick={() =>
             act(async () => {
-              const r = unwrapValue(await sendDigestNowAction());
+              const r = unwrapValue(await run.send());
               return `Отправлено на ${r.sent} ном.${r.note ? ` · ${r.note}` : ""}`;
             })
           }

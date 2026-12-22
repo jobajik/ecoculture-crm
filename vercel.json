@@ -53,6 +53,10 @@
       "schedule": "0 14 * * *"
     },
     {
+      "path": "/api/leads/evening",
+      "schedule": "0 15 * * *"
+    },
+    {
       "path": "/api/bot/followup?h=20",
       "schedule": "0 15 * * *"
     }

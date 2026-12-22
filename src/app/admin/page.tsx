@@ -28,6 +28,7 @@ import { waybillAuto } from "@/lib/waybill";
 import { listWaybills } from "@/lib/repo/waybills";
 import { localDayKey } from "@/lib/timezone";
 import { DIGEST_LAST_RUN } from "@/lib/morningDigestRunner";
+import { ZEMFIRA_LAST_RUN, ZEMFIRA_PHONES_SETTING } from "@/lib/zemfiraDay";
 import {
   FARM_ORDER,
   FLOWER_TYPE_LABELS,
@@ -353,6 +354,24 @@ export default async function AdminPage({ searchParams }: { searchParams?: { tab
         <p className="text-xs text-ink-muted mt-3">
           Последняя отправка: {map[DIGEST_LAST_RUN] || "ещё не было"}
         </p>
+      </Section>
+
+      <Section
+        tone="admin"
+        icon="message"
+        title={
+          <>
+            Чат Земфиры: отчёт каждый вечер{" "}
+            <Hint>
+              В 20:00 с рабочего номера приходит отчёт за сутки: сколько людей написало, кто впервые, о чём спрашивали, кто
+              ждёт ответа, сколько передано менеджерам и что писал каждый. Пустое поле — отчёт не приходит.
+            </Hint>
+          </>
+        }
+        className="!mb-0"
+      >
+        <DigestForm kind="zemfira" initial={map[ZEMFIRA_PHONES_SETTING] ?? map[DIGEST_SETTING] ?? ""} />
+        <p className="text-xs text-ink-muted mt-3">Последняя отправка: {map[ZEMFIRA_LAST_RUN] || "ещё не было"}</p>
       </Section>
 
       <Section
