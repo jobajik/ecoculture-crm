@@ -17,7 +17,7 @@ export async function GET(request: Request) {
   const q = new URL(request.url).searchParams;
   const closed = q.get("now") !== "1";
   if (q.get("preview") === "1") {
-    return new Response((await buildZemfiraReport(closed)).join("\n\n=====\n\n"), { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+    return new Response(await buildZemfiraReport(closed), { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
   }
   const source = /vercel-cron/i.test(request.headers.get("user-agent") || "") ? "расписание" : "вручную";
   try {

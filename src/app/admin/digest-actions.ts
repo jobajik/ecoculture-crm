@@ -94,7 +94,7 @@ async function saveZemfiraPhonesActionInner(raw: string) {
 
 async function previewZemfiraActionInner() {
   await requireAdmin();
-  return { text: (await buildZemfiraReport(false)).join("\n\n— — —\n\n") };
+  return { text: await buildZemfiraReport(false) };
 }
 
 async function sendZemfiraNowActionInner() {

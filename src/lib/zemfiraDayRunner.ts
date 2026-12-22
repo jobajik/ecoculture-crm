@@ -22,7 +22,7 @@ import {
   NOTES_SCHEMA,
   notesPrompt,
   parseNotes,
-  zemfiraParts,
+  zemfiraText,
   zemfiraWindow,
   ZEMFIRA_LAST_RUN,
   ZEMFIRA_PHONES_SETTING,
@@ -34,7 +34,7 @@ const SITE = () => (process.env.NEXTAUTH_URL || "https://www.crm-ecoculture.kz")
 /** Чатов в одном запросе к ИИ: пачки идут разом и укладываются в минуту функции. */
 const NOTES_CHUNK = 10;
 
-/** Прочитать чаты ИИ. Пачка не удалась — эти люди останутся в отчёте своими словами, отчёт уходит всё равно. */
+/** Прочитать чаты ИИ. Пачка не удалась — этих людей не будет в «кто эти люди» и темах, отчёт уходит всё равно. */
 async function readChats(chats: DayChat[]): Promise<ChatNote[]> {
   if (!chats.length || !openAiConfigured()) return [];
   const chunks: DayChat[][] = [];
@@ -54,8 +54,8 @@ async function readChats(chats: DayChat[]): Promise<ChatNote[]> {
   return got.flat();
 }
 
-/** Отчёт сообщениями. `closed` — закончившиеся сутки (расписание), иначе — с прошлых 20:00 до сейчас (кнопка). */
-export async function buildZemfiraReport(closed: boolean, now: Date = new Date()): Promise<string[]> {
+/** Текст отчёта. `closed` — закончившиеся сутки (расписание), иначе — с прошлых 20:00 до сейчас (кнопка). */
+export async function buildZemfiraReport(closed: boolean, now: Date = new Date()): Promise<string> {
   await prefetchTables([
     SHEET_TABS.WA_MESSAGES,
     SHEET_TABS.LEADS,
@@ -91,7 +91,7 @@ export async function buildZemfiraReport(closed: boolean, now: Date = new Date()
     names: nameIndex(users),
     window: zemfiraWindow(now, closed),
   });
-  return zemfiraParts(day, await readChats(day.chats), { site: SITE(), lineOff: state === "notAuthorized" });
+  return zemfiraText(day, await readChats(day.chats), { site: SITE(), lineOff: state === "notAuthorized" });
 }
 
 /** Кому: своя настройка, а пока её нет — те же, кому утренняя сводка (владелец и Данияр). */
@@ -109,12 +109,12 @@ export async function sendZemfiraReport(closed: boolean): Promise<{ sent: string
     channel = await checkGreenChannel();
   }
   if (channel.action !== "ok" || !channel.cfg) return { sent: [], failed: phones, note: channel.text };
-  const parts = await buildZemfiraReport(closed);
+  const text = await buildZemfiraReport(closed);
   const sent: string[] = [];
   const failed: string[] = [];
   for (const p of phones) {
     try {
-      for (const part of parts) await sendText(channel.cfg, p, part, { linkPreview: false });
+      await sendText(channel.cfg, p, text, { linkPreview: false });
       sent.push(p);
     } catch (err) {
       console.error("zemfira report send:", err instanceof Error ? err.message : err);

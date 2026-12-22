@@ -9,7 +9,7 @@ dotenv.config();
 import { buildZemfiraReport } from "../src/lib/zemfiraDayRunner";
 
 buildZemfiraReport(process.argv.includes("--closed"))
-  .then((parts) => console.log(parts.map((p) => `${p}\n[${p.length} знаков]`).join("\n\n=====\n\n")))
+  .then((text) => console.log(`${text}\n[${text.length} знаков]`))
   .catch((e) => {
     console.error(e instanceof Error ? e.message : e);
     process.exit(1);

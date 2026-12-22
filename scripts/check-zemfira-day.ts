@@ -4,7 +4,7 @@
  * Запуск: npx tsx scripts/check-zemfira-day.ts
  */
 import "../src/lib/timezone";
-import { buildZemfiraDay, parseNotes, peopleWords, zemfiraParts, zemfiraWindow } from "../src/lib/zemfiraDay";
+import { buildZemfiraDay, parseNotes, peopleWords, zemfiraText, zemfiraWindow } from "../src/lib/zemfiraDay";
 import type { Lead, WaMessage } from "../src/lib/types";
 
 let failed = 0;
@@ -95,20 +95,20 @@ const notes = parseNotes(
   ] },
   d.chats
 );
-check("ответ ИИ: лишнее отброшено", notes.map((n) => [n.buyer, n.topics, n.wants]), [["wholesale", ["price"], "Магазин, спросил цену"], ["unclear", ["minimum"], "Оптовик"]]);
+check("ответ ИИ: лишнее отброшено", notes.map((n) => [n.buyer, n.topics]), [["wholesale", ["price"]], ["unclear", ["minimum"]]]);
 check("мусор вместо ответа", parseNotes("x", d.chats), []);
 
-const text = zemfiraParts(d, notes, { site: "https://s" }).join("\n\n");
+const text = zemfiraText(d, notes, { site: "https://s" });
 const has = (s: string) => text.includes(s);
 check("числа в тексте", [has("*4 человека*"), has("впервые: *2*"), has("Ждут ответа: 1"), has("Ильгар 1"), has("на *50"), has("цены, прайс: 1")], [true, true, true, true, true, true]);
 check("полных номеров в тексте нет", /\d{9,}/.test(text), false);
-check("номер в имени карточки прячется", zemfiraParts(buildZemfiraDay({ ...base, clients: [{ phoneKeys: ["7010000001"], name: "Земфира (77010000001)" }] }), [], { site: "" }).join("\n").includes("*Земфира (…0001)*"), true);
-check("без ИИ — слова клиента", zemfiraParts(d, [], { site: "https://s" }).join("\n").includes("«Город Самарканд»"), true);
-check("отключён — первой строкой", zemfiraParts(d, [], { site: "https://s", lineOff: true })[0].includes("сейчас отключён"), true);
-check("молчание названо", zemfiraParts(g, [], { site: "https://s" })[0].includes("Отчёт неполный"), true);
+check("номер в имени карточки прячется", !zemfiraText(buildZemfiraDay({ ...base, clients: [{ phoneKeys: ["7010000001"], name: "Земфира (77010000001)" }] }), [], { site: "" }).includes("77010000001"), true);
+check("без ИИ — слова клиента", zemfiraText(d, [], { site: "https://s" }).includes("«Город Самарканд»"), true);
+check("отключён — первой строкой", zemfiraText(d, [], { site: "https://s", lineOff: true }).includes("сейчас отключён"), true);
+check("молчание названо", zemfiraText(g, [], { site: "https://s" }).includes("Отчёт неполный"), true);
 const many = buildZemfiraDay({ ...base, messages: Array.from({ length: 60 }, (_, i) => msg(`7702${String(1000000 + i)}`, 22, "12:00", "in", `Вопрос номер ${i} ${"длинный ".repeat(20)}`)) });
-const parts = zemfiraParts(many, [], { site: "https://s" });
-check("много людей — несколько сообщений, каждое влезает, никто не потерян", [parts.length > 2, parts.every((p) => p.length < 4000), (parts.join("").match(/Вопрос номер/g) ?? []).length >= 60], [true, true, true]);
+const big = zemfiraText(many, [], { site: "https://s" });
+check("60 человек ждут — одно сообщение, влезает; списка «кто и что писал» нет", [big.length < 4000, big.includes("и ещё 50"), big.includes("Кто и что")], [true, true, false]);
 check("людей словами", [1, 3, 5, 11, 13, 22].map(peopleWords), ["1 человек", "3 человека", "5 человек", "11 человек", "13 человек", "22 человека"]);
 
 console.log(failed ? `\nПРОВАЛЕНО: ${failed}` : "\nВсё сходится");
