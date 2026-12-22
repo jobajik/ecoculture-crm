@@ -1,4 +1,4 @@
-import { ORDER_STATUSES, SHEET_TABS } from "./constants";
+import { ORDER_STATUSES, ROLES, SHEET_TABS } from "./constants";
 import { prefetchTables } from "./sheets";
 import { waPhone } from "./broadcast";
 import { checkGreenChannel } from "./greenChannel";
@@ -78,6 +78,9 @@ export async function buildZemfiraReport(closed: boolean, now: Date = new Date()
   const cfg = greenLeadsConfig();
   // Не ответил Green API — о состоянии номера молчим, а не пугаем «отключён».
   const [staff, state] = await Promise.all([ourPhoneKeys(map), cfg ? getInstanceState(cfg).catch(() => "") : Promise.resolve("")]);
+  // Второй телефон самой Земфиры (лид «Земфира (7707…)»): шлёт себе фото и заметки — не клиент.
+  const own = new Set(users.filter((u) => u.role === ROLES.LEADGEN && u.name.trim()).map((u) => u.name.trim().toLowerCase()));
+  for (const l of leads) if (/\(\+?\d{10,}\)\s*$/.test(l.name) && own.has(l.name.replace(/\(.*$/, "").trim().toLowerCase())) staff.add(phoneKey(l.phone));
   const day = buildZemfiraDay({
     messages,
     leads,
