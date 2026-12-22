@@ -1,5 +1,5 @@
 import { sheetNumber } from "../sheetCell";
-import { commitAtomic, readTable, rowToRecord, SHEET_TABS } from "../sheets";
+import { commitAtomic, readTable, rowAs, SHEET_TABS } from "../sheets";
 import { toIsoDateTime } from "../sheetDate";
 import type { KaspiInvoice } from "../types";
 
@@ -28,7 +28,7 @@ function toInvoice(r: Record<string, string>): KaspiInvoice {
 export async function listKaspiInvoices(options: { fresh?: boolean } = {}): Promise<KaspiInvoice[]> {
   try {
     const t = await readTable(SHEET_TABS.KASPI_INVOICES, options);
-    return t.rows.map((row) => toInvoice(rowToRecord(SHEET_TABS.KASPI_INVOICES, row))).filter((i) => i.invoiceId);
+    return t.rows.map((row) => rowAs(SHEET_TABS.KASPI_INVOICES, row, toInvoice)).filter((i) => i.invoiceId);
   } catch {
     return [];
   }
@@ -37,7 +37,7 @@ export async function listKaspiInvoices(options: { fresh?: boolean } = {}): Prom
 export async function findKaspiInvoice(invoiceId: string): Promise<{ invoice: KaspiInvoice; rowNumber: number } | null> {
   const t = await readTable(SHEET_TABS.KASPI_INVOICES, { fresh: true });
   for (let i = 0; i < t.rows.length; i++) {
-    const inv = toInvoice(rowToRecord(SHEET_TABS.KASPI_INVOICES, t.rows[i]));
+    const inv = rowAs(SHEET_TABS.KASPI_INVOICES, t.rows[i], toInvoice);
     if (inv.invoiceId === String(invoiceId)) return { invoice: inv, rowNumber: t.rowNumbers[i] };
   }
   return null;

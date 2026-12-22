@@ -44,6 +44,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {/* Окно подтверждения вместо системного confirm — одно на весь сайт (src/lib/confirm.ts). */}
           <ConfirmHost />
           <ToastHost />
+          {/* Пробная копия (`crm@test`, 22.12.2026) обязана говорить, что она пробная: иначе заявку оформят не туда. */}
+          {process.env.SITE_BANNER && (
+            <div role="status" className="bg-status-warning/20 border-b border-status-warning/50 px-4 py-2 text-sm text-center text-ink-primary">
+              {process.env.SITE_BANNER}
+            </div>
+          )}
           <div className="lg:flex min-h-screen">
             <Nav />
             <div className="flex-1 min-w-0">

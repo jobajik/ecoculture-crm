@@ -1,5 +1,5 @@
 import { formatPhone } from "../phone";
-import { appendRow, readTable, rowToRecord, SHEET_TABS, updateWhere } from "../sheets";
+import { appendRow, readTable, rowAs, SHEET_TABS, updateWhere } from "../sheets";
 import { generateId } from "../id";
 import { toIsoDateTime } from "../sheetDate";
 import type { Client } from "../types";
@@ -48,14 +48,14 @@ function toClient(record: Record<string, string>): Client {
 /** То же, что `listClients`, но сбой чтения — ошибка (для решения «номера нет в базе — заводим лид»). */
 export async function listClientsStrict(): Promise<Client[]> {
   const table = await readTable(SHEET_TABS.CLIENTS);
-  return table.rows.map((row) => toClient(rowToRecord(SHEET_TABS.CLIENTS, row))).filter((c) => c.clientId && c.name);
+  return table.rows.map((row) => rowAs(SHEET_TABS.CLIENTS, row, toClient)).filter((c) => c.clientId && c.name);
 }
 
 export async function listClients(): Promise<Client[]> {
   try {
     const table = await readTable(SHEET_TABS.CLIENTS);
     return table.rows
-      .map((row) => toClient(rowToRecord(SHEET_TABS.CLIENTS, row)))
+      .map((row) => rowAs(SHEET_TABS.CLIENTS, row, toClient))
       .filter((c) => c.clientId && c.name)
       .sort((a, b) => a.name.localeCompare(b.name, "ru"));
   } catch {

@@ -165,10 +165,17 @@ export function handoverRefusal(input: {
  * «7015552030» — один номер. Меньше 7 цифр — не телефон, ключа нет.
  */
 export function phoneKey(phone: string | null | undefined): string {
-  const digits = (phone || "").replace(/\D/g, "");
-  if (digits.length < 7) return "";
-  return digits.slice(-10);
+  if (!phone) return "";
+  // Одни и те же номера приводятся десятки тысяч раз за страницу (у каждого сообщения — номер собеседника).
+  const had = phoneKeys.get(phone);
+  if (had !== undefined) return had;
+  const digits = String(phone).replace(/\D/g, "");
+  const key = digits.length < 7 ? "" : digits.slice(-10);
+  if (phoneKeys.size > 50_000) phoneKeys.clear();
+  phoneKeys.set(phone, key);
+  return key;
 }
+const phoneKeys = new Map<string, string>();
 
 /** Ссылка на чат WhatsApp по номеру; казахстанский «8…» превращается в «7…». */
 export function whatsappLink(phone: string | null | undefined): string {

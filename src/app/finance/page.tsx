@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { getFinanceSnapshot, type FinancePeriod } from "@/lib/finance";
 import FinanceBoard from "@/components/FinanceBoard";
+import { pack } from "@/lib/pack";
 import PageHeader from "@/components/PageHeader";
 import { financeTabsFor } from "./tabs";
 import { canEditFinance } from "@/lib/financeAccess";
@@ -91,7 +92,7 @@ export default async function FinancePage({
         </p>
       )}
 
-      <FinanceBoard snapshot={snapshot} canEdit={canEdit} />
+      <FinanceBoard packed={pack(snapshot)} canEdit={canEdit} />
     </div>
   );
 }

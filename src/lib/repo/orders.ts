@@ -5,10 +5,11 @@ import { statusAfterShipping } from "../shipRules";
 import {
   changedCells,
   commitAtomic,
+  pgMode,
   deleteWhere,
   prefetchTables,
   readTable,
-  rowToRecord,
+  rowAs, rowToRecord,
   SHEET_TABS,
   updateWhere,
   type WriteOp,
@@ -152,13 +153,14 @@ export interface NewOrderInput {
  * Не прочиталось — пустая карта: без условий отгрузка ждёт оплату, то есть
  * сбой закрывает, а не открывает (грабли 1.10).
  */
+const toTerms = (r: Record<string, string>) => ({ clientId: r.ClientID || "", terms: (r.PaymentTerms || "").trim() });
 async function readClientTerms(): Promise<Map<string, string>> {
   try {
     const table = await readTable(SHEET_TABS.CLIENTS);
     const out = new Map<string, string>();
     for (const row of table.rows) {
-      const r = rowToRecord(SHEET_TABS.CLIENTS, row);
-      if (r.ClientID) out.set(r.ClientID, (r.PaymentTerms || "").trim());
+      const r = rowAs(SHEET_TABS.CLIENTS, row, toTerms);
+      if (r.clientId) out.set(r.clientId, r.terms);
     }
     return out;
   } catch {
@@ -166,18 +168,24 @@ async function readClientTerms(): Promise<Map<string, string>> {
   }
 }
 
+// Собранный список держится, пока не изменилась ни одна из трёх вкладок (на базе прочитанная вкладка — один и тот же объект
+// до первой правки). Отдаётся копия массива: сортировать и фильтровать можно, менять поля самих заявок — нет (`rowAs`).
+let assembled: { orders: object; items: object; clients: object; list: OrderWithItems[] } | null = null;
+
 export async function listOrdersWithItems(): Promise<OrderWithItems[]> {
   // Три вкладки — одним запросом к Google: лимит чтений у всех сотрудников
   // общий (один доступ на всю компанию), а заявки читает почти каждая страница.
   await prefetchTables([SHEET_TABS.ORDERS, SHEET_TABS.ORDER_ITEMS, SHEET_TABS.CLIENTS]);
-  const [ordersTable, itemsTable, termsByClient] = await Promise.all([
+  const [ordersTable, itemsTable, termsByClient, clientsTable] = await Promise.all([
     readTable(SHEET_TABS.ORDERS),
     readTable(SHEET_TABS.ORDER_ITEMS),
     readClientTerms(),
+    pgMode() ? readTable(SHEET_TABS.CLIENTS) : Promise.resolve(null),
   ]);
+  if (clientsTable && assembled && assembled.orders === ordersTable && assembled.items === itemsTable && assembled.clients === clientsTable) return assembled.list.slice();
 
-  const orders = ordersTable.rows.map((row) => toOrder(rowToRecord(SHEET_TABS.ORDERS, row)));
-  const items = itemsTable.rows.map((row) => toOrderItem(rowToRecord(SHEET_TABS.ORDER_ITEMS, row)));
+  const orders = ordersTable.rows.map((row) => rowAs(SHEET_TABS.ORDERS, row, toOrder));
+  const items = itemsTable.rows.map((row) => rowAs(SHEET_TABS.ORDER_ITEMS, row, toOrderItem));
 
   // Позиции раскладываются по заявкам через словарь, а не поиском для каждой
   // заявки: на тысячах заявок перебор «каждая с каждой» стоил бы секунд.
@@ -188,7 +196,7 @@ export async function listOrdersWithItems(): Promise<OrderWithItems[]> {
     else itemsByOrder.set(i.orderId, [i]);
   }
 
-  return orders
+  const list = orders
     .map((order) => {
       const orderItems = itemsByOrder.get(order.orderId) ?? [];
       const totalAmount = orderItems.reduce((sum, i) => sum + i.quantity * i.unitPrice, 0);
@@ -206,6 +214,11 @@ export async function listOrdersWithItems(): Promise<OrderWithItems[]> {
       };
     })
     .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+  if (clientsTable) {
+    if (process.env.DB_FREEZE) list.forEach((o) => (Object.freeze(o.items), Object.freeze(o)));
+    assembled = { orders: ordersTable, items: itemsTable, clients: clientsTable, list };
+  }
+  return list.slice();
 }
 
 export async function getOrderById(orderId: string): Promise<OrderWithItems | null> {

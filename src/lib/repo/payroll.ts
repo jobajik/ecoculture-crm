@@ -1,4 +1,4 @@
-import { commitAtomic, deleteWhere, forgetReads, payrollSpreadsheetId, PAYROLL_SHEET_MESSAGE, prefetchTables, readTable, rowToRecord, updateWhere, SHEET_TABS } from "../sheets";
+import { commitAtomic, deleteWhere, forgetReads, payrollSpreadsheetId, PAYROLL_SHEET_MESSAGE, prefetchTables, readTable, rowAs, rowToRecord, updateWhere, SHEET_TABS } from "../sheets";
 import { ensurePayrollSheet } from "../payrollSheet";
 import { sheetNumber } from "../sheetCell";
 import { toIsoDate } from "../sheetDate";
@@ -505,11 +505,11 @@ export async function saveTimesheet(
   let changed = 0;
   for (const row of input) {
     const idx = table.rows.findIndex((r) => {
-      const t = toTimesheet(rowToRecord(tab, r));
+      const t = rowAs(tab, r, toTimesheet);
       return t.month === month && t.employeeId === row.employeeId && t.shift === row.shift;
     });
     if (idx >= 0) {
-      const t = toTimesheet(rowToRecord(tab, table.rows[idx]));
+      const t = rowAs(tab, table.rows[idx], toTimesheet);
       if (t.days === row.days && t.deptId === deptId) continue;
       ops.push({ kind: "update", tab, rowNumber: table.rowNumbers[idx], changes: { Days: row.days, DeptID: deptId, UpdatedBy: by, UpdatedAt: now } });
       changed += 1;
@@ -530,7 +530,7 @@ export async function saveTimesheetStatus(next: Omit<TimesheetStatusRow, "submit
   if (next.review) Object.assign(changes, { ReviewedBy: next.by, ReviewedAt: now });
   else Object.assign(changes, { SubmittedBy: next.by, SubmittedAt: now });
   const idx = table.rows.findIndex((r) => {
-    const s = toTimesheetStatus(rowToRecord(tab, r));
+    const s = rowAs(tab, r, toTimesheetStatus);
     return s.month === next.month && s.deptId === next.deptId;
   });
   if (idx >= 0) {
@@ -585,11 +585,11 @@ export async function saveAdjustments(month: string, input: Adjustment[], by: st
   });
   for (const a of input) {
     const idx = table.rows.findIndex((r) => {
-      const t = toAdjustment(rowToRecord(tab, r));
+      const t = rowAs(tab, r, toAdjustment);
       return t.month === month && t.employeeId === a.employeeId;
     });
     if (idx >= 0) {
-      const was = toAdjustment(rowToRecord(tab, table.rows[idx]));
+      const was = rowAs(tab, table.rows[idx], toAdjustment);
       if (JSON.stringify({ ...was, month: "", employeeId: "" }) === JSON.stringify({ ...a, month: "", employeeId: "" })) continue;
       ops.push({ kind: "update", tab, rowNumber: table.rowNumbers[idx], changes: { ...record(a), UpdatedBy: by, UpdatedAt: now } });
       changed += 1;

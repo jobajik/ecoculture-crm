@@ -1,4 +1,4 @@
-import { commitAtomic, forgetReads, payrollSpreadsheetId, PAYROLL_SHEET_MESSAGE, prefetchTables, readTable, rowToRecord, SHEET_TABS } from "../sheets";
+import { commitAtomic, forgetReads, payrollSpreadsheetId, PAYROLL_SHEET_MESSAGE, prefetchTables, readTable, rowAs, rowToRecord, SHEET_TABS } from "../sheets";
 import { ensurePayrollSheet } from "../payrollSheet";
 import { sheetNumber } from "../sheetCell";
 import { toIsoDate } from "../sheetDate";
@@ -171,7 +171,7 @@ export async function planWorkDay(
   const nameOf = new Map(employees.map((e) => [e.employeeId, e.fullName]));
   const existing: { idx: number; entry: WorkEntry }[] = [];
   table.rows.forEach((row, idx) => {
-    const e = toEntry(rowToRecord(tab, row));
+    const e = rowAs(tab, row, toEntry);
     if (e && e.workId && e.farm === farm && e.area === area && e.date === date) existing.push({ idx, entry: e });
   });
   const ops: Parameters<typeof commitAtomic>[0] = [];
@@ -230,7 +230,7 @@ export async function deleteWorkEntry(farm: string, workId: string): Promise<boo
   const tab = SHEET_TABS.PAYROLL_WORK;
   const table = await freshOrMissing(tab);
   const idx = table.rows.findIndex((row) => {
-    const e = toEntry(rowToRecord(tab, row));
+    const e = rowAs(tab, row, toEntry);
     return e && e.workId === workId && e.farm === farm;
   });
   if (idx < 0) return false;
@@ -322,11 +322,11 @@ export async function saveWorkBudgets(
   let changed = 0;
   for (const b of input) {
     const idx = table.rows.findIndex((row) => {
-      const x = toBudget(rowToRecord(tab, row));
+      const x = rowAs(tab, row, toBudget);
       return x && x.farm === farm && x.month === month && x.area === area && x.workType === b.workType;
     });
     if (idx >= 0) {
-      const was = toBudget(rowToRecord(tab, table.rows[idx]))!;
+      const was = rowAs(tab, table.rows[idx], toBudget)!;
       if (b.amount === 0 && !b.note) {
         deletes.push(table.rowNumbers[idx]);
         changed += 1;
@@ -352,7 +352,7 @@ export async function saveNameLink(farm: string, name: string, employeeId: strin
   const now = new Date().toISOString();
   const key = nameKey(name);
   const idx = table.rows.findIndex((row) => {
-    const l = toLink(rowToRecord(tab, row));
+    const l = rowAs(tab, row, toLink);
     return l.farm === farm && nameKey(l.name) === key;
   });
   if (idx >= 0) {

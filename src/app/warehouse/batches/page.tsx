@@ -8,6 +8,7 @@ import { farmLabel, getFarmFor } from "@/lib/constants";
 import { listVarietiesByType } from "@/lib/repo/varieties";
 import { likelyDuplicates } from "@/lib/batchFix";
 
+import { pack } from "@/lib/pack";
 import PageHeader from "@/components/PageHeader";
 import KpiTile from "@/components/KpiTile";
 import { WAREHOUSE_TABS } from "../tabs";
@@ -73,7 +74,7 @@ export default async function BatchesPage() {
           tone={duplicates.length > 0 ? "warn" : "good"}
         />
       </div>
-      <BatchesList infos={infos} fix={canFix ? { varieties } : null} duplicates={duplicates} />
+      <BatchesList packed={pack(infos)} fix={canFix ? { varieties } : null} duplicates={duplicates} />
     </div>
   );
 }

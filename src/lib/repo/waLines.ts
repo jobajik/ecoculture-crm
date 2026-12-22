@@ -1,4 +1,4 @@
-import { commitAtomic, readTable, rowToRecord, SHEET_TABS, type WriteOp } from "../sheets";
+import { pgMode, commitAtomic, readTable, rowAs, rowToRecord, SHEET_TABS, type WriteOp } from "../sheets";
 import { generateId } from "../id";
 import { toIsoDateTime } from "../sheetDate";
 import { greenConfig, greenLeadsConfig, type GreenConfig } from "../greenApi";
@@ -42,7 +42,7 @@ async function readLines(fresh: boolean): Promise<{ line: WaLine; rowNumber: num
   try {
     const table = await readTable(SHEET_TABS.WA_LINES, fresh ? { fresh: true } : undefined);
     return table.rows
-      .map((row, i) => ({ line: toLine(rowToRecord(SHEET_TABS.WA_LINES, row)), rowNumber: table.rowNumbers[i] }))
+      .map((row, i) => ({ line: rowAs(SHEET_TABS.WA_LINES, row, toLine), rowNumber: table.rowNumbers[i] }))
       .filter((x) => isManagerLine(x.line.code));
   } catch {
     return [];
@@ -50,7 +50,7 @@ async function readLines(fresh: boolean): Promise<{ line: WaLine; rowNumber: num
 }
 
 export async function listWaLines(options: { fresh?: boolean } = {}): Promise<WaLine[]> {
-  if (!options.fresh && g.__waLines && Date.now() - g.__waLines.at < CACHE_MS) return g.__waLines.lines;
+  if (!pgMode() && !options.fresh && g.__waLines && Date.now() - g.__waLines.at < CACHE_MS) return g.__waLines.lines;
   const lines = (await readLines(!!options.fresh)).map((x) => x.line);
   g.__waLines = { at: Date.now(), lines };
   return lines;
@@ -156,27 +156,27 @@ export interface AssistantLogRow {
   rowNumber: number;
 }
 
+function toLogRow(r: Record<string, string>): Omit<AssistantLogRow, "rowNumber"> {
+  const kind = (r.Kind || "").trim();
+  return {
+    logId: r.LogID || "",
+    at: toIsoDateTime(r.At),
+    line: (r.Line || "").trim(),
+    phone: String(r.Phone || "").replace(/\D/g, ""),
+    kind: (kind === "crm" || kind === "note" || kind === "nudge" ? kind : "auto") as AssistantLogRow["kind"],
+    messageId: (r.MessageID || "").trim(),
+    text: r.Text || "",
+    note: r.Note || "",
+    byEmail: (r.ByEmail || "").trim().toLowerCase(),
+    doneAt: toIsoDateTime(r.DoneAt),
+  };
+}
+
 export async function listAssistantLog(options: { fresh?: boolean } = {}): Promise<AssistantLogRow[]> {
   try {
     const table = await readTable(SHEET_TABS.ASSISTANT_LOG, options.fresh ? { fresh: true } : undefined);
     return table.rows
-      .map((row, i) => {
-        const r = rowToRecord(SHEET_TABS.ASSISTANT_LOG, row);
-        const kind = (r.Kind || "").trim();
-        return {
-          logId: r.LogID || "",
-          at: toIsoDateTime(r.At),
-          line: (r.Line || "").trim(),
-          phone: String(r.Phone || "").replace(/\D/g, ""),
-          kind: (kind === "crm" || kind === "note" || kind === "nudge" ? kind : "auto") as AssistantLogRow["kind"],
-          messageId: (r.MessageID || "").trim(),
-          text: r.Text || "",
-          note: r.Note || "",
-          byEmail: (r.ByEmail || "").trim().toLowerCase(),
-          doneAt: toIsoDateTime(r.DoneAt),
-          rowNumber: table.rowNumbers[i],
-        };
-      })
+      .map((row, i) => ({ ...rowAs(SHEET_TABS.ASSISTANT_LOG, row, toLogRow), rowNumber: table.rowNumbers[i] }))
       .filter((x) => x.logId);
   } catch {
     return [];

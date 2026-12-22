@@ -211,6 +211,13 @@ export async function pgReadMany(tabs: string[]): Promise<Map<string, SheetTable
   return out;
 }
 
+/** Номера последних правок вкладок одной строкой: не изменилась — не изменились и данные (`tableMemo.ts`). */
+export async function pgStamp(tabs: string[]): Promise<string> {
+  await ensurePgSchema();
+  const res = await store().pool.query<{ tab: string; version: string }>("select tab, version from crm_tabs where tab = any($1) order by tab", [tabs]);
+  return res.rows.map((r) => `${r.tab}:${r.version}`).join(" ");
+}
+
 export async function pgRead(tab: string): Promise<SheetTable> {
   return (await pgReadMany([tab])).get(tab)!;
 }

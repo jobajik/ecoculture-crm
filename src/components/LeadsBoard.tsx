@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { unpack, type Packed } from "@/lib/pack";
 import Link from "next/link";
 import clsx from "clsx";
 import { LEAD_STAGES, isClosedStage, whatsappLink, type LeadRow } from "@/lib/leads";
@@ -40,16 +41,16 @@ const LAYOUT_KEY = "leads-layout";
  * попадает — она во вкладке «Обзвон» (`isUntouchedCallBase`).
  */
 export default function LeadsBoard({
-  rows,
+  packed,
   myEmail,
   canManage,
   leadgen = false,
   canOpenCalls = false,
   managers,
-  talk = {},
   today,
 }: {
-  rows: LeadRow[];
+  /** Лиды и метки переписки — компактной строкой (`pack.ts`). */
+  packed: Packed<{ rows: LeadRow[]; talk: Record<string, LeadTalkMark> }>;
   myEmail: string;
   canManage: boolean;
   /** Земфира: «Мои» (ещё у неё) и «Передала» (у менеджеров, с итогом). */
@@ -57,9 +58,9 @@ export default function LeadsBoard({
   /** Есть вкладка «Обзвон» — туда ведёт строка про базу без звонков. */
   canOpenCalls?: boolean;
   managers: { email: string; name: string }[];
-  talk?: Record<string, LeadTalkMark>;
   today: string;
 }) {
+  const { rows, talk } = useMemo(() => unpack(packed), [packed]);
   const [view, setView] = useState<LeadView>("work");
   const [who, setWho] = useState<Who>(canManage ? "all" : "mine");
   const [manager, setManager] = useState("");

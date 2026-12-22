@@ -1,4 +1,4 @@
-import { commitAtomic, forgetReads, payrollSpreadsheetId, PAYROLL_SHEET_MESSAGE, prefetchTables, readTable, rowToRecord, SHEET_TABS } from "../sheets";
+import { commitAtomic, forgetReads, payrollSpreadsheetId, PAYROLL_SHEET_MESSAGE, prefetchTables, readTable, rowAs, rowToRecord, SHEET_TABS } from "../sheets";
 import { ensurePayrollSheet } from "../payrollSheet";
 import { sheetNumber } from "../sheetCell";
 import { toIsoDate } from "../sheetDate";
@@ -108,7 +108,7 @@ export async function saveCycle(farm: string, c: Omit<GhCycle, "farm" | "updated
   const table = await freshOrMissing(tab);
   const now = new Date().toISOString();
   const idx = table.rows.findIndex((row) => {
-    const x = toCycle(rowToRecord(tab, row));
+    const x = rowAs(tab, row, toCycle);
     return x && x.farm === farm && x.cycle === c.cycle && x.block === c.block;
   });
   const record = { CuttingsAt: c.cuttingsAt, PlantedAt: c.plantedAt, PlannedHarvestAt: c.plannedHarvestAt, Note: c.note, UpdatedBy: by, UpdatedAt: now };
@@ -124,7 +124,7 @@ export async function deleteCycle(farm: string, cycle: number, block: string): P
   const tab = SHEET_TABS.GH_CYCLES;
   const table = await freshOrMissing(tab);
   const idx = table.rows.findIndex((row) => {
-    const x = toCycle(rowToRecord(tab, row));
+    const x = rowAs(tab, row, toCycle);
     return x && x.farm === farm && x.cycle === cycle && x.block === block;
   });
   if (idx < 0) return false;
@@ -142,11 +142,11 @@ export async function importCycles(farm: string, input: Omit<GhCycle, "farm" | "
   let updated = 0;
   for (const c of input) {
     const idx = table.rows.findIndex((row) => {
-      const x = toCycle(rowToRecord(tab, row));
+      const x = rowAs(tab, row, toCycle);
       return x && x.farm === farm && x.cycle === c.cycle && x.block === c.block;
     });
     if (idx >= 0) {
-      const was = toCycle(rowToRecord(tab, table.rows[idx]))!;
+      const was = rowAs(tab, table.rows[idx], toCycle)!;
       const changes: Record<string, unknown> = {};
       if (!was.cuttingsAt && c.cuttingsAt) changes.CuttingsAt = c.cuttingsAt;
       if (!was.plantedAt && c.plantedAt) changes.PlantedAt = c.plantedAt;

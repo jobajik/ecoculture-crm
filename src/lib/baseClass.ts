@@ -243,9 +243,19 @@ interface Facts {
 }
 const noFacts = (): Facts => ({ hasIn: false, hasOut: false, lastInAt: "", lastInLine: "", lastInText: "", lastAt: "", lastDirection: "", lastLine: "", lines: new Set<string>(), msgIn: 0, msgOut: 0, inDays: new Set<string>(), outAfterIn: 0, firstAt: "", lastOutAt: "" });
 /** День по Алматы (UTC+5) из отметки времени: модуль чистый и пояс сервера не спрашивает. */
+const almatyDays = new Map<string, string>(); // час → день: разбор даты на каждое из 70 тысяч сообщений стоил 0,1 с
 const almatyDay = (iso: string) => {
+  // «2026-12-22T05…Z»: сдвиг пояса целый, поэтому день зависит только от часа.
+  const utc = iso.length >= 20 && iso.endsWith("Z") ? iso.slice(0, 13) : "";
+  const had = utc ? almatyDays.get(utc) : undefined;
+  if (had) return had;
   const t = Date.parse(iso);
-  return Number.isFinite(t) ? new Date(t + 5 * 3600000).toISOString().slice(0, 10) : iso.slice(0, 10);
+  const day = Number.isFinite(t) ? new Date(t + 5 * 3600000).toISOString().slice(0, 10) : iso.slice(0, 10);
+  if (utc && Number.isFinite(t)) {
+    if (almatyDays.size > 20_000) almatyDays.clear();
+    almatyDays.set(utc, day);
+  }
+  return day;
 };
 
 /** Класс того, кто ещё не покупал, — по лиду, касаниям и переписке. Порядок важен: «не наш» и отказ сильнее интереса. */

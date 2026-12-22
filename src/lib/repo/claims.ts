@@ -1,4 +1,4 @@
-import { appendRow, readTable, rowToRecord, SHEET_TABS, updateWhere } from "../sheets";
+import { appendRow, readTable, rowAs, SHEET_TABS, updateWhere } from "../sheets";
 import { generateId } from "../id";
 import { CLAIM_STATUSES } from "../constants";
 import { toIsoDate, toIsoDateTime } from "../sheetDate";
@@ -34,7 +34,7 @@ export async function listClaims(): Promise<Claim[]> {
   try {
     const table = await readTable(SHEET_TABS.CLAIMS);
     return table.rows
-      .map((row) => toClaim(rowToRecord(SHEET_TABS.CLAIMS, row)))
+      .map((row) => rowAs(SHEET_TABS.CLAIMS, row, toClaim))
       .filter((c) => c.claimId && c.orderId)
       // Свежие сверху: бухгалтер работает с новыми, а не листает историю.
       .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));

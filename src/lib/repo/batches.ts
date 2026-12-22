@@ -1,6 +1,6 @@
 import { sheetNumber } from "../sheetCell";
 import { normalizeStore } from "../officeStore";
-import { appendRow, appendRows, readTable, rowToRecord, SHEET_TABS, updateWhere, type WriteOp } from "../sheets";
+import { appendRow, appendRows, readTable, rowAs, rowToRecord, SHEET_TABS, updateWhere, type WriteOp } from "../sheets";
 import { generateId } from "../id";
 import type { FlowerType } from "../constants";
 import type { Batch } from "../types";
@@ -29,7 +29,7 @@ export function toBatch(record: Record<string, string>): Batch {
 export async function listBatches(): Promise<Batch[]> {
   const table = await readTable(SHEET_TABS.BATCHES);
   return table.rows
-    .map((row) => toBatch(rowToRecord(SHEET_TABS.BATCHES, row)))
+    .map((row) => rowAs(SHEET_TABS.BATCHES, row, toBatch))
     .sort((a, b) => (a.harvestDate < b.harvestDate ? -1 : 1));
 }
 

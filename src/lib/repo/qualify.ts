@@ -1,4 +1,4 @@
-import { commitAtomic, readTable, rowToRecord, SHEET_TABS, type WriteOp } from "../sheets";
+import { commitAtomic, readTable, rowAs, rowToRecord, SHEET_TABS, type WriteOp } from "../sheets";
 import { generateId } from "../id";
 import { toIsoDate, toIsoDateTime } from "../sheetDate";
 import type { Qualification } from "../qualify";
@@ -36,7 +36,7 @@ function toQualification(r: Record<string, string>): Qualification {
 
 export async function listQualifications(options: { fresh?: boolean } = {}): Promise<Qualification[]> {
   const table = await readTable(SHEET_TABS.QUALIFICATIONS, options);
-  return table.rows.map((row) => toQualification(rowToRecord(SHEET_TABS.QUALIFICATIONS, row))).filter((q) => q.qualId && q.personKey);
+  return table.rows.map((row) => rowAs(SHEET_TABS.QUALIFICATIONS, row, toQualification)).filter((q) => q.qualId && q.personKey);
 }
 
 export interface QualificationWrite {

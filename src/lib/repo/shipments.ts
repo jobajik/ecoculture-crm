@@ -1,5 +1,5 @@
 import { sheetNumber } from "../sheetCell";
-import { commitAtomic, readTable, rowToRecord, SHEET_TABS, type WriteOp } from "../sheets";
+import { commitAtomic, readTable, rowAs, rowToRecord, SHEET_TABS, type WriteOp } from "../sheets";
 import { toIsoDateTime } from "../sheetDate";
 import { generateId } from "../id";
 import type { Shipment } from "../types";
@@ -24,7 +24,7 @@ function toShipment(record: Record<string, string>): Shipment {
 
 export async function listShipments(): Promise<Shipment[]> {
   const table = await readTable(SHEET_TABS.SHIPMENTS);
-  return table.rows.map((row) => toShipment(rowToRecord(SHEET_TABS.SHIPMENTS, row)));
+  return table.rows.map((row) => rowAs(SHEET_TABS.SHIPMENTS, row, toShipment));
 }
 
 export interface ShipmentPart {

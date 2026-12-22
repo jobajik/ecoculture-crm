@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { unpack, type Packed } from "@/lib/pack";
 import { useRouter } from "next/navigation";
 import { createWriteoffAction, fixBatchAction } from "@/app/warehouse/actions";
 import { FLOWER_TYPE_LABELS, formatGrade, getGradesFor, gradeColumnLabel } from "@/lib/constants";
@@ -18,15 +19,17 @@ import { unwrap } from "@/lib/actionResult";
  * `duplicates` — партии, похожие на повтор приёмки (`likelyDuplicates`).
  */
 export default function BatchesList({
-  infos,
+  packed,
   fix = null,
   duplicates = [],
 }: {
-  infos: BatchStorageInfo[];
+  /** Партии компактной строкой (`pack.ts`). */
+  packed: Packed<BatchStorageInfo[]>;
   fix?: { varieties: Record<string, string[]> } | null;
   duplicates?: string[];
 }) {
   const router = useRouter();
+  const infos = useMemo(() => unpack(packed), [packed]);
   const dupSet = useMemo(() => new Set(duplicates), [duplicates]);
   const [openBatchId, setOpenBatchId] = useState<string | null>(null);
   // Отбор кнопками вместо галочки «только с остатком» (новый вид, 19.10.2026): сразу видно, сколько просрочено.

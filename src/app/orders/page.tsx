@@ -7,6 +7,7 @@ import { isRetailRole, retailTerritoryFor } from "@/lib/retail";
 import { visibleOrdersFor } from "@/lib/orderVisibility";
 import { newOrderLinkFor, newOrderLinksFor } from "@/lib/newOrder";
 import OrdersTable from "@/components/OrdersTable";
+import { pack } from "@/lib/pack";
 import PageHeader from "@/components/PageHeader";
 import { listUsers } from "@/lib/repo/users";
 import { nameIndex } from "@/lib/personName";
@@ -104,7 +105,7 @@ export default async function OrdersPage({
         </div>
       )}
       <OrdersTable
-        orders={orders}
+        packed={pack({ orders, payStates: Object.fromEntries(orders.map((o) => [o.orderId, orderPayState(o, localDayKey())])) })}
         managerNames={managerNames}
         today={localDayKey()}
         initialFilter={searchParams?.stage}
@@ -113,7 +114,6 @@ export default async function OrdersPage({
         viewerRole={role ?? ""}
         viewerEmail={myEmail}
         canAdmin={role === ROLES.ADMIN}
-        payStates={Object.fromEntries(orders.map((o) => [o.orderId, orderPayState(o, localDayKey())]))}
       />
     </div>
   );

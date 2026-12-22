@@ -1,4 +1,4 @@
-import { commitAtomic, readTable, rowToRecord, SHEET_TABS, type WriteOp } from "../sheets";
+import { commitAtomic, readTable, rowAs, rowToRecord, SHEET_TABS, type WriteOp } from "../sheets";
 import { sheetNumber } from "../sheetCell";
 import { generateId } from "../id";
 import { MONEY_LOG_ACTIONS } from "../constants";
@@ -25,7 +25,7 @@ export async function commitFarmSwitch(input: {
   ]);
   const orderIndex = orderTable.rows.findIndex((row) => rowToRecord(SHEET_TABS.ORDERS, row).OrderID === input.orderId);
   if (orderIndex < 0) throw new Error("Заявка не найдена");
-  const head = toOrder(rowToRecord(SHEET_TABS.ORDERS, orderTable.rows[orderIndex]));
+  const head = rowAs(SHEET_TABS.ORDERS, orderTable.rows[orderIndex], toOrder);
   const itemRows = itemTable.rows
     .map((row, i) => ({ record: rowToRecord(SHEET_TABS.ORDER_ITEMS, row), rowNumber: itemTable.rowNumbers[i] }))
     .filter((r) => r.record.OrderID === input.orderId);

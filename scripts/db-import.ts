@@ -14,7 +14,7 @@ dotenv.config();
 import { readFileSync } from "fs";
 import { SHEET_HEADERS } from "../src/lib/constants";
 import { isMissingTabError } from "../src/lib/backup";
-import { readTable, type SheetTable } from "../src/lib/sheets";
+import { isPayrollTab, prefetchTables, readTable, type SheetTable } from "../src/lib/sheets";
 import { closePg, pgImportTab, pgReadMany } from "../src/lib/pgTables";
 
 const LIVE_MARK = "PgLiveSince"; // настройка: с этого момента база — рабочая, заливать поверх нельзя
@@ -40,10 +40,23 @@ async function main() {
   let rows = 0;
   let cells = 0;
   const t0 = Date.now();
-  for (const tab of Object.keys(SHEET_HEADERS)) {
+  // Вкладки читаются пачками: пакет — ОДНО обращение к Google, лимит общий с работающими людьми. Пачки — в пределах одной
+  // таблицы; вкладки нет — пакет не читается целиком, и `readTable` ниже берёт каждую сам.
+  const all = Object.keys(SHEET_HEADERS);
+  const chunks: string[][] = [];
+  for (const part of [all.filter((t) => !isPayrollTab(t)), all.filter(isPayrollTab)]) for (let i = 0; i < part.length; i += 6) chunks.push(part.slice(i, i + 6));
+  const got = new Map<string, Promise<SheetTable>>();
+  for (const [ci, chunk] of chunks.entries()) {
+   if (!file) {
+     if (ci) await new Promise((r) => setTimeout(r, 3500)); // память чтений живёт 3 с — следующая пачка читается заново
+     await prefetchTables(chunk);
+     for (const t of chunk) { const p = readTable(t); p.catch(() => {}); got.set(t, p); }
+     await Promise.allSettled(chunk.map((t) => got.get(t)!));
+   }
+   for (const tab of chunk) {
     let table: SheetTable;
     try {
-      table = file ? fromValues(file[tab] ?? []) : await readTable(tab, { fresh: true });
+      table = file ? fromValues(file[tab] ?? []) : await got.get(tab)!;
     } catch (err) {
       if (isMissingTabError(err)) {
         console.log(`  ${tab}: такой вкладки в таблице нет — пропускаю`);
@@ -62,6 +75,7 @@ async function main() {
     cells += r.cells;
     if (r.mismatches) problems.push(`${tab}: расхождений ${r.mismatches}, первое — ${r.firstMismatch}`);
     console.log(`${r.mismatches ? "!" : " "} ${tab}: строк ${r.rows}, ячеек ${r.cells}${r.cleaned ? `, очищено знаков в ${r.cleaned} яч.` : ""}${r.mismatches ? `, РАСХОЖДЕНИЙ ${r.mismatches}` : " — сошлось"}`);
+   }
   }
   console.log(`\nВсего строк ${rows}, ячеек ${cells}, ${Math.round((Date.now() - t0) / 1000)} с.`);
   await closePg();

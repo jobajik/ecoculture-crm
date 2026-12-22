@@ -1,4 +1,4 @@
-import { appendRow, readTable, rowToRecord, SHEET_TABS } from "../sheets";
+import { appendRow, readTable, rowAs, SHEET_TABS } from "../sheets";
 import { generateId } from "../id";
 import { toIsoDateTime } from "../sheetDate";
 import type { MoneyLogEntry } from "../types";
@@ -37,7 +37,7 @@ export async function listMoneyLog(): Promise<MoneyLogEntry[]> {
   try {
     const table = await readTable(SHEET_TABS.MONEY_LOG);
     return table.rows
-      .map((row) => toEntry(rowToRecord(SHEET_TABS.MONEY_LOG, row)))
+      .map((row) => rowAs(SHEET_TABS.MONEY_LOG, row, toEntry))
       .filter((e) => e.logId)
       .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
   } catch {

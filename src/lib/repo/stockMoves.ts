@@ -1,5 +1,5 @@
 import { sheetNumber } from "../sheetCell";
-import { commitAtomic, readTable, rowToRecord, SHEET_TABS, type WriteOp } from "../sheets";
+import { commitAtomic, readTable, rowAs, rowToRecord, SHEET_TABS, type WriteOp } from "../sheets";
 import { toIsoDateTime } from "../sheetDate";
 import { generateId } from "../id";
 import { toBatch } from "./batches";
@@ -47,7 +47,7 @@ export async function listStockMoves(): Promise<StockMove[]> {
 async function freshRows(): Promise<MoveBatchRow[]> {
   const table = await readTable(SHEET_TABS.BATCHES, { fresh: true });
   return table.rows.map((row, i) => {
-    const b = toBatch(rowToRecord(SHEET_TABS.BATCHES, row));
+    const b = rowAs(SHEET_TABS.BATCHES, row, toBatch);
     return { ...b, rowNumber: table.rowNumbers[i] };
   });
 }

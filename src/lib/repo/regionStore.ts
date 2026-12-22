@@ -1,5 +1,5 @@
 import { settingsMap } from "./broadcasts";
-import { commitAtomic, readTable, rowToRecord, SHEET_TABS } from "../sheets";
+import { pgMode, commitAtomic, readTable, rowToRecord, SHEET_TABS } from "../sheets";
 import { MANAGER_PROFILES_SETTING, parseManagerProfiles, profileOf, type ManagerProfile } from "../managerProfile";
 import { regionStoreForCity, type StoreCode } from "../officeStore";
 
@@ -14,7 +14,7 @@ const holder = globalThis as unknown as { __managerProfiles?: { at: number; prof
 
 export async function managerProfiles(fresh = false): Promise<Record<string, ManagerProfile>> {
   const cache = holder.__managerProfiles;
-  if (!fresh && cache && Date.now() - cache.at < 60000) return cache.profiles;
+  if (!pgMode() && !fresh && cache && Date.now() - cache.at < 60000) return cache.profiles;
   const p = parseManagerProfiles((await settingsMap(fresh))[MANAGER_PROFILES_SETTING]);
   holder.__managerProfiles = { at: Date.now(), profiles: p };
   return p;

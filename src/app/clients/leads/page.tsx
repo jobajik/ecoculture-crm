@@ -9,6 +9,7 @@ import { listUsers } from "@/lib/repo/users";
 import { buildLeadRows, canManageLeads, canSeeLead, canUseLeads, compareLeadRows, summarizeLeads } from "@/lib/leads";
 import { localDayKey } from "@/lib/timezone";
 import { isRetailRole } from "@/lib/retail";
+import { pack } from "@/lib/pack";
 import PageHeader from "@/components/PageHeader";
 import LeadsBoard from "@/components/LeadsBoard";
 import NewLeadForm from "@/components/NewLeadForm";
@@ -143,13 +144,12 @@ export default async function LeadsPage({
       {/* Новый вид (19.10.2026): лиды слева, справа — кто написал в WhatsApp и как работают менеджеры. */}
       <div className={inbox.length > 0 || (manage && summary.byManager.length > 0) ? "grid grid-cols-[minmax(0,1fr)] gap-5 2xl:grid-cols-[minmax(0,1fr)_340px] items-start" : ""}>
         <LeadsBoard
-          rows={rows}
+          packed={pack({ rows, talk })}
           myEmail={email}
           canManage={manage}
           leadgen={leadgen}
           canOpenCalls={canOpen(role, "/clients/leads/calls")}
           managers={managers}
-          talk={talk}
           today={today}
         />
 

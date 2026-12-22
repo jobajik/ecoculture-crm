@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useState } from "react";
+import { unpack, type Packed } from "@/lib/pack";
 import Link from "next/link";
 import clsx from "clsx";
 import type { FinanceOrderRow, FinanceSnapshot } from "@/lib/finance";
@@ -61,13 +62,15 @@ const TONE_CLASS: Record<string, string> = {
  *    отправлен → часть денег → оплачено. Правила в `src/lib/paymentStage.ts`.
  */
 export default function FinanceBoard({
-  snapshot,
+  packed,
   canEdit,
 }: {
-  snapshot: FinanceSnapshot;
+  /** Снимок оплат компактной строкой (`pack.ts`). */
+  packed: Packed<FinanceSnapshot>;
   /** Отмечать оплату может только бухгалтер и админ; остальным — только смотреть. */
   canEdit: boolean;
 }) {
+  const snapshot = useMemo(() => unpack(packed), [packed]);
   const [filter, setFilter] = useState<Filter>("unpaid");
   const [search, setSearch] = useState("");
   // Фильтр по менеджеру (просьба бухгалтера): пусто — все.

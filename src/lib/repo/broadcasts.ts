@@ -1,5 +1,5 @@
 import { sheetNumber } from "../sheetCell";
-import { commitAtomic, readTable, rowToRecord, SHEET_TABS, type WriteOp } from "../sheets";
+import { commitAtomic, readTable, rowAs, SHEET_TABS, type WriteOp } from "../sheets";
 import { generateId } from "../id";
 import { toIsoDateTime } from "../sheetDate";
 import { phoneKey } from "../leads";
@@ -12,10 +12,11 @@ import { parseBroadcastAnalysis, type BroadcastAnalysis } from "../broadcastAnal
  * страницы показывают пустоту, а не падают.
  */
 
+const asRecord = (r: Record<string, string>) => r;
 async function rows(tab: string, fresh = false) {
   try {
     const t = await readTable(tab, { fresh });
-    return t.rows.map((row, i) => ({ record: rowToRecord(tab, row), rowNumber: t.rowNumbers[i] }));
+    return t.rows.map((row, i) => ({ record: rowAs(tab, row, asRecord), rowNumber: t.rowNumbers[i] }));
   } catch {
     return [];
   }

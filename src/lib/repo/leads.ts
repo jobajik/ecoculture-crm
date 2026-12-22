@@ -1,6 +1,6 @@
 import { sheetNumber } from "../sheetCell";
 import { formatPhone } from "../phone";
-import { commitAtomic, readTable, rowToRecord, SHEET_TABS } from "../sheets";
+import { commitAtomic, readTable, rowAs, SHEET_TABS } from "../sheets";
 import { generateId } from "../id";
 import { toIsoDate, toIsoDateTime } from "../sheetDate";
 import type { Lead, LeadTouch } from "../types";
@@ -60,7 +60,7 @@ function toTouch(r: Record<string, string>): LeadTouch {
 export async function listLeads(options: { fresh?: boolean } = {}): Promise<Lead[]> {
   try {
     const table = await readTable(SHEET_TABS.LEADS, options);
-    return table.rows.map((row) => toLead(rowToRecord(SHEET_TABS.LEADS, row))).filter((l) => l.leadId && l.name);
+    return table.rows.map((row) => rowAs(SHEET_TABS.LEADS, row, toLead)).filter((l) => l.leadId && l.name);
   } catch {
     return [];
   }
@@ -73,13 +73,13 @@ export async function listLeads(options: { fresh?: boolean } = {}): Promise<Lead
  */
 export async function listLeadsStrict(): Promise<Lead[]> {
   const table = await readTable(SHEET_TABS.LEADS, { fresh: true });
-  return table.rows.map((row) => toLead(rowToRecord(SHEET_TABS.LEADS, row))).filter((l) => l.leadId && l.name);
+  return table.rows.map((row) => rowAs(SHEET_TABS.LEADS, row, toLead)).filter((l) => l.leadId && l.name);
 }
 
 export async function listLeadTouches(options: { fresh?: boolean } = {}): Promise<LeadTouch[]> {
   try {
     const table = await readTable(SHEET_TABS.LEAD_TOUCHES, options);
-    return table.rows.map((row) => toTouch(rowToRecord(SHEET_TABS.LEAD_TOUCHES, row))).filter((t) => t.touchId && t.leadId);
+    return table.rows.map((row) => rowAs(SHEET_TABS.LEAD_TOUCHES, row, toTouch)).filter((t) => t.touchId && t.leadId);
   } catch {
     return [];
   }
@@ -89,7 +89,7 @@ export async function listLeadTouches(options: { fresh?: boolean } = {}): Promis
 export async function findLeadRow(leadId: string): Promise<{ lead: Lead; rowNumber: number } | null> {
   const table = await readTable(SHEET_TABS.LEADS, { fresh: true });
   for (let i = 0; i < table.rows.length; i++) {
-    const lead = toLead(rowToRecord(SHEET_TABS.LEADS, table.rows[i]));
+    const lead = rowAs(SHEET_TABS.LEADS, table.rows[i], toLead);
     if (lead.leadId === leadId) return { lead, rowNumber: table.rowNumbers[i] };
   }
   return null;
@@ -101,7 +101,7 @@ export async function updateLeadsBatch(changes: { leadId: string; changes: Recor
   const table = await readTable(SHEET_TABS.LEADS, { fresh: true });
   const rowById = new Map<string, number>();
   for (let i = 0; i < table.rows.length; i++) {
-    const id = toLead(rowToRecord(SHEET_TABS.LEADS, table.rows[i])).leadId;
+    const id = rowAs(SHEET_TABS.LEADS, table.rows[i], toLead).leadId;
     if (id) rowById.set(id, table.rowNumbers[i]);
   }
   const ops = changes
@@ -193,7 +193,7 @@ export async function reassignLeads(
   const table = await readTable(SHEET_TABS.LEADS, { fresh: true });
   const rowOf = new Map<string, { lead: Lead; rowNumber: number }>();
   table.rows.forEach((row, i) => {
-    const lead = toLead(rowToRecord(SHEET_TABS.LEADS, row));
+    const lead = rowAs(SHEET_TABS.LEADS, row, toLead);
     if (lead.leadId) rowOf.set(lead.leadId, { lead, rowNumber: table.rowNumbers[i] });
   });
   const ops = [];
@@ -237,7 +237,7 @@ export async function addTouchesBatch(
   const table = await readTable(SHEET_TABS.LEADS, { fresh: true });
   const rowById = new Map<string, number>();
   for (let i = 0; i < table.rows.length; i++) {
-    const id = toLead(rowToRecord(SHEET_TABS.LEADS, table.rows[i])).leadId;
+    const id = rowAs(SHEET_TABS.LEADS, table.rows[i], toLead).leadId;
     if (id) rowById.set(id, table.rowNumbers[i]);
   }
   const found = items.filter((it) => rowById.has(it.leadId));

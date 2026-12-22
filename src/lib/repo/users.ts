@@ -1,4 +1,4 @@
-import { appendRow, readTable, rowToRecord, updateRow, updateWhere, SHEET_TABS } from "../sheets";
+import { pgMode, appendRow, readTable, rowAs, rowToRecord, updateRow, updateWhere, SHEET_TABS } from "../sheets";
 import type { AppUser } from "../types";
 import type { Role } from "../constants";
 import { formatPhone } from "../phone";
@@ -65,9 +65,10 @@ const CACHE_MS = 60_000;
 let cache: { at: number; users: AppUser[] } | null = null;
 
 export async function listUsers(): Promise<AppUser[]> {
-  if (cache && Date.now() - cache.at < CACHE_MS) return cache.users;
+  // На своей базе чтение ничего не стоит и всегда свежее — минутная память нужна только таблице (лимит Google).
+  if (!pgMode() && cache && Date.now() - cache.at < CACHE_MS) return cache.users;
   const table = await readTable(SHEET_TABS.USERS);
-  const users = table.rows.map((row) => toUser(rowToRecord(SHEET_TABS.USERS, row)));
+  const users = table.rows.map((row) => rowAs(SHEET_TABS.USERS, row, toUser));
   cache = { at: Date.now(), users };
   return users;
 }

@@ -1,5 +1,5 @@
 import { sheetNumber } from "../sheetCell";
-import { commitAtomic, readTable, rowToRecord, SHEET_TABS, type WriteOp } from "../sheets";
+import { commitAtomic, readTable, rowAs, rowToRecord, SHEET_TABS, type WriteOp } from "../sheets";
 import { generateId } from "../id";
 import { ORDER_STATUSES, gradeForVariety } from "../constants";
 import { nextItemIds } from "../orderEdit";
@@ -27,7 +27,7 @@ async function load(orderId: string) {
   ]);
   const orderIndex = orderTable.rows.findIndex((row) => rowToRecord(SHEET_TABS.ORDERS, row).OrderID === orderId);
   if (orderIndex < 0) throw new Error("Заявка не найдена");
-  const head = toOrder(rowToRecord(SHEET_TABS.ORDERS, orderTable.rows[orderIndex]));
+  const head = rowAs(SHEET_TABS.ORDERS, orderTable.rows[orderIndex], toOrder);
   const itemRows = itemTable.rows
     .map((row, i) => ({ record: rowToRecord(SHEET_TABS.ORDER_ITEMS, row), rowNumber: itemTable.rowNumbers[i] }))
     .filter((r) => r.record.OrderID === orderId);

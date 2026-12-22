@@ -1,4 +1,4 @@
-import { commitAtomic, forgetReads, prefetchTables, readTable, rowToRecord, SHEET_TABS } from "../sheets";
+import { commitAtomic, forgetReads, prefetchTables, readTable, rowAs, SHEET_TABS } from "../sheets";
 import { toBatch } from "./batches";
 import { listShipments } from "./shipments";
 import { listWriteoffs } from "./writeoffs";
@@ -23,7 +23,7 @@ export async function loadBatchForFix(
     SHEET_TABS.STOCK_MOVES,
   ]);
   const table = await readTable(SHEET_TABS.BATCHES);
-  const all = table.rows.map((row) => toBatch(rowToRecord(SHEET_TABS.BATCHES, row)));
+  const all = table.rows.map((row) => rowAs(SHEET_TABS.BATCHES, row, toBatch));
   const i = all.findIndex((b) => b.batchId === batchId);
   if (i < 0) return null;
   const [shipments, writeoffs, takeouts, moves] = await Promise.all([

@@ -1,4 +1,4 @@
-import { appendRow, appendRows, deleteWhere, readTable, rowToRecord, SHEET_TABS } from "../sheets";
+import { appendRow, appendRows, deleteWhere, readTable, rowAs, SHEET_TABS } from "../sheets";
 import { generateId } from "../id";
 import { toIsoDate, toIsoDateTime } from "../sheetDate";
 import type { Payment } from "../types";
@@ -34,7 +34,7 @@ export async function listPayments(options: { fresh?: boolean } = {}): Promise<P
   try {
     const table = await readTable(SHEET_TABS.PAYMENTS, options);
     return table.rows
-      .map((row) => toPayment(rowToRecord(SHEET_TABS.PAYMENTS, row)))
+      .map((row) => rowAs(SHEET_TABS.PAYMENTS, row, toPayment))
       .filter((p) => p.paymentId && p.orderId);
   } catch (err) {
     console.error("Не удалось прочитать журнал платежей:", err);

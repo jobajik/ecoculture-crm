@@ -1,4 +1,5 @@
 import { prefetchTables, SHEET_TABS } from "./sheets";
+import { memoByTables } from "./tableMemo";
 import { listClients } from "./repo/clients";
 import { listLeads, listLeadTouches } from "./repo/leads";
 import { listOrdersWithItems } from "./repo/orders";
@@ -61,7 +62,14 @@ export interface LoadedBase extends BaseResult {
   map: Record<string, string>;
 }
 
+/** Все вкладки, из которых складывается база (для `memoByTables`). */
+export const BASE_TABS = [SHEET_TABS.CLIENTS, SHEET_TABS.LEADS, SHEET_TABS.LEAD_TOUCHES, SHEET_TABS.ORDERS, SHEET_TABS.ORDER_ITEMS, SHEET_TABS.WA_MESSAGES, SHEET_TABS.LEAD_ANALYSES, SHEET_TABS.BOT_CHATS, SHEET_TABS.SETTINGS, SHEET_TABS.USERS, SHEET_TABS.WA_LINES];
+
 export async function loadBase(options: { fresh?: boolean } = {}): Promise<LoadedBase> {
+  return memoByTables("base", BASE_TABS, localDayKey(), () => computeBase(options));
+}
+
+async function computeBase(options: { fresh?: boolean }): Promise<LoadedBase> {
   await prefetchTables([SHEET_TABS.CLIENTS, SHEET_TABS.LEADS, SHEET_TABS.LEAD_TOUCHES, SHEET_TABS.ORDERS, SHEET_TABS.ORDER_ITEMS, SHEET_TABS.WA_MESSAGES, SHEET_TABS.LEAD_ANALYSES, SHEET_TABS.BOT_CHATS, SHEET_TABS.SETTINGS]);
   const [clients, leads, touches, orders, messages, analyses, users, lines, optedOut, map] = await Promise.all([
     listClients(),

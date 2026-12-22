@@ -1,5 +1,5 @@
 import { sheetNumber } from "../sheetCell";
-import { commitAtomic, readTable, rowToRecord, SHEET_TABS, updateWhere } from "../sheets";
+import { commitAtomic, readTable, rowAs, SHEET_TABS, updateWhere } from "../sheets";
 import { generateId } from "../id";
 import { toIsoDate, toIsoDateTime } from "../sheetDate";
 import type { FlowerType } from "../constants";
@@ -42,7 +42,7 @@ export async function listStaffTakeouts(): Promise<StaffTakeout[]> {
   try {
     const table = await readTable(SHEET_TABS.STAFF_TAKEOUTS);
     return table.rows
-      .map((row) => toTakeout(rowToRecord(SHEET_TABS.STAFF_TAKEOUTS, row)))
+      .map((row) => rowAs(SHEET_TABS.STAFF_TAKEOUTS, row, toTakeout))
       .filter((t) => t.takeoutId);
   } catch {
     return [];
@@ -104,7 +104,7 @@ export async function createStaffTakeout(input: NewStaffTakeoutInput): Promise<s
 export async function getStaffTakeout(takeoutId: string): Promise<StaffTakeout | null> {
   const table = await readTable(SHEET_TABS.STAFF_TAKEOUTS, { fresh: true });
   for (const row of table.rows) {
-    const t = toTakeout(rowToRecord(SHEET_TABS.STAFF_TAKEOUTS, row));
+    const t = rowAs(SHEET_TABS.STAFF_TAKEOUTS, row, toTakeout);
     if (t.takeoutId === takeoutId) return t;
   }
   return null;

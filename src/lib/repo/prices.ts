@@ -1,5 +1,5 @@
 import { localDayKey } from "../timezone";
-import { appendRows, readTable, rowToRecord, updateRows, SHEET_TABS } from "../sheets";
+import { appendRows, readTable, rowAs, rowToRecord, updateRows, SHEET_TABS } from "../sheets";
 import { toIsoDate } from "../sheetDate";
 import { cleanPriceKind, currentPrices, PRICE_KINDS, priceKey, type PriceRow } from "../priceList";
 
@@ -34,7 +34,7 @@ export async function listPrices(kind: string = PRICE_KINDS.CLIENT): Promise<Pri
   try {
     const table = await readTable(SHEET_TABS.PRICE_HISTORY);
     return table.rows
-      .map((row) => toRow(rowToRecord(SHEET_TABS.PRICE_HISTORY, row)))
+      .map((row) => rowAs(SHEET_TABS.PRICE_HISTORY, row, toRow))
       .filter((r) => r.flowerType && r.grade && r.date && r.kind === want);
   } catch {
     return [];

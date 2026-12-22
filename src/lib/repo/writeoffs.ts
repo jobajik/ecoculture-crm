@@ -1,6 +1,6 @@
 import { sheetNumber } from "../sheetCell";
 import { inStore, type StoreCode } from "../officeStore";
-import { commitAtomic, readTable, rowToRecord, SHEET_TABS, type WriteOp } from "../sheets";
+import { commitAtomic, readTable, rowAs, rowToRecord, SHEET_TABS, type WriteOp } from "../sheets";
 import { generateId } from "../id";
 import { toIsoDateTime } from "../sheetDate";
 import type { Writeoff } from "../types";
@@ -20,7 +20,7 @@ function toWriteoff(record: Record<string, string>): Writeoff {
 
 export async function listWriteoffs(): Promise<Writeoff[]> {
   const table = await readTable(SHEET_TABS.WRITEOFFS);
-  return table.rows.map((row) => toWriteoff(rowToRecord(SHEET_TABS.WRITEOFFS, row)));
+  return table.rows.map((row) => rowAs(SHEET_TABS.WRITEOFFS, row, toWriteoff));
 }
 
 export interface NewWriteoffInput {
@@ -69,7 +69,7 @@ export async function planWriteoffsFromSheet(input: {
   note?: string;
 }): Promise<WriteoffPlan> {
   const table = await readTable(SHEET_TABS.BATCHES, { fresh: true });
-  const batches = inStore(table.rows.map((row) => toBatch(rowToRecord(SHEET_TABS.BATCHES, row))), input.store);
+  const batches = inStore(table.rows.map((row) => rowAs(SHEET_TABS.BATCHES, row, toBatch)), input.store);
   return planWriteoffs({ lines: input.lines, farm: input.farm, note: input.note, batches });
 }
 

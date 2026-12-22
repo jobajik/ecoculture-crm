@@ -1,4 +1,6 @@
-import { loadBase, type LoadedBase } from "./baseRunner";
+import { BASE_TABS, loadBase, type LoadedBase } from "./baseRunner";
+import { memoByTables } from "./tableMemo";
+import { localDayKey } from "./timezone";
 import { buildHabits } from "./clientHabits";
 import { habitOrdersFrom } from "./clientHabitsRunner";
 import { ROLES } from "./constants";
@@ -18,6 +20,10 @@ export interface CallerData {
 }
 
 export async function loadCallerData(options: { fresh?: boolean } = {}): Promise<CallerData> {
+  return memoByTables("caller", BASE_TABS, localDayKey(), () => computeCallerData(options));
+}
+
+async function computeCallerData(options: { fresh?: boolean }): Promise<CallerData> {
   const base = await loadBase(options);
   // Заявки уже прочитаны базой — это чтение берётся из памяти (грабли 1.15).
   const orders = await listOrdersWithItems();

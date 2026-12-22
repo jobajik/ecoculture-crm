@@ -1,5 +1,5 @@
 import { sheetNumber } from "../sheetCell";
-import { commitAtomic, readTable, rowToRecord, SHEET_TABS, type WriteOp } from "../sheets";
+import { commitAtomic, readTable, rowAs, SHEET_TABS, type WriteOp } from "../sheets";
 import { generateId } from "../id";
 import { toIsoDateTime } from "../sheetDate";
 import type { ChecklistMark, LeadAnalysis, TalkObjection, WaMessage } from "../types";
@@ -37,7 +37,7 @@ export async function listWaMessages(options: { lines?: "main" | "leads" | "all"
   try {
     const table = await readTable(SHEET_TABS.WA_MESSAGES, options.fresh ? { fresh: true } : {});
     return table.rows
-      .map((row) => toMessage(rowToRecord(SHEET_TABS.WA_MESSAGES, row)))
+      .map((row) => rowAs(SHEET_TABS.WA_MESSAGES, row, toMessage))
       .filter((m) => m.messageId && m.phone && m.at)
       .filter((m) => lines === "all" || (lines === "leads" ? m.line === "leads" : !m.line));
   } catch {
@@ -134,7 +134,7 @@ export async function listLeadAnalyses(): Promise<LeadAnalysis[]> {
   try {
     const table = await readTable(SHEET_TABS.LEAD_ANALYSES);
     return table.rows
-      .map((row) => toAnalysis(rowToRecord(SHEET_TABS.LEAD_ANALYSES, row)))
+      .map((row) => rowAs(SHEET_TABS.LEAD_ANALYSES, row, toAnalysis))
       .filter((a) => a.analysisId && a.leadId);
   } catch {
     return [];

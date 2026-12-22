@@ -1,5 +1,5 @@
 import { sheetNumber } from "../sheetCell";
-import { commitAtomic, prefetchTables, readTable, rowToRecord, SHEET_TABS, type WriteOp } from "../sheets";
+import { commitAtomic, prefetchTables, readTable, rowAs, rowToRecord, SHEET_TABS, type WriteOp } from "../sheets";
 import { toIsoDateTime } from "../sheetDate";
 import { generateId } from "../id";
 import { regionArrivalWrites, regionStoreInfo, type MoveBatchRow, type StoreCode } from "../officeStore";
@@ -53,7 +53,7 @@ function toReceipt(r: Record<string, string>): TruckReceiptRow & { receiptId: st
 export async function listRegionReceipts(): Promise<(TruckReceiptRow & { receiptId: string; store: string })[]> {
   try {
     const table = await readTable(SHEET_TABS.REGION_RECEIPTS);
-    return table.rows.map((row) => toReceipt(rowToRecord(SHEET_TABS.REGION_RECEIPTS, row)));
+    return table.rows.map((row) => rowAs(SHEET_TABS.REGION_RECEIPTS, row, toReceipt));
   } catch {
     return [];
   }
@@ -96,7 +96,7 @@ export async function commitTruckReceipt(input: {
   const moves: TruckMoveRow[] = moveTable.rows
     .map((row) => rowToRecord(SHEET_TABS.STOCK_MOVES, row))
     .map((r) => ({ direction: r.Direction || "", fromBatchId: r.FromBatchID || "", quantity: sheetNumber(r.Quantity), note: r.Note || "", createdAt: toIsoDateTime(r.CreatedAt) || r.CreatedAt || "" }));
-  const receipts = receiptTable.rows.map((row) => toReceipt(rowToRecord(SHEET_TABS.REGION_RECEIPTS, row)));
+  const receipts = receiptTable.rows.map((row) => rowAs(SHEET_TABS.REGION_RECEIPTS, row, toReceipt));
 
   const pending = pendingReceipt({ order, shipments, moves, receipts });
   const plan = planTruckReceipt({ access: input.access, kind, pending, lines: input.lines, note: input.note });
@@ -125,7 +125,7 @@ export async function commitTruckReceipt(input: {
     },
   ];
   if (plan.landing.length > 0) {
-    const rows: MoveBatchRow[] = batchTable.rows.map((row, i) => ({ ...toBatch(rowToRecord(SHEET_TABS.BATCHES, row)), rowNumber: batchTable.rowNumbers[i] }));
+    const rows: MoveBatchRow[] = batchTable.rows.map((row, i) => ({ ...rowAs(SHEET_TABS.BATCHES, row, toBatch), rowNumber: batchTable.rowNumbers[i] }));
     const known = new Set(rows.map((r) => r.batchId));
     const missing = plan.landing.find((p) => !known.has(p.batchId));
     if (missing) throw new Error(`Партии ${missing.batchId}, из которой уехал цветок, уже нет в таблице — приёмку проведёт администратор`);

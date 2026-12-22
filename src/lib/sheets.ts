@@ -344,6 +344,32 @@ export function rowToRecord(tabName: string, row: string[]): Record<string, stri
   return record;
 }
 
+/**
+ * Строка → запись нужного вида (`toOrder`, `toBatch`, …), посчитанная ОДИН раз на строку (22.12.2026). В базе прочитанная
+ * строка — один и тот же массив, пока её не поправили, поэтому и результат разбора можно держать рядом с ней: «Заявки»
+ * перестают заново разбирать 12 тысяч строк, «Переписки» — 75 тысяч на каждое открытие. Правка даёт новый массив — и новый
+ * разбор; память освобождается вместе со строкой. Записи ОБЩИЕ для всех страниц: менять их поля на месте нельзя — только
+ * копией (`{ ...o, … }`); `DB_FREEZE=1` на проверочной копии их замораживает, и такая правка падает сразу.
+ * `convert` — обычная функция модуля без посторонних данных, не стрелка внутри вызова.
+ */
+const convertedRows = new WeakMap<object, WeakMap<string[], unknown>>();
+export function rowAs<T>(tabName: string, row: string[], convert: (record: Record<string, string>) => T): T {
+  if (!pgMode()) return convert(rowToRecord(tabName, row));
+  let cache = convertedRows.get(convert);
+  if (!cache) convertedRows.set(convert, (cache = new WeakMap()));
+  const had = cache.get(row);
+  if (had !== undefined) return had as T;
+  const value = convert(rowToRecord(tabName, row));
+  if (process.env.DB_FREEZE) deepFreeze(value);
+  if (value !== undefined) cache.set(row, value);
+  return value;
+}
+function deepFreeze(value: unknown): void {
+  if (!value || typeof value !== "object" || Object.isFrozen(value)) return;
+  Object.freeze(value);
+  Object.values(value).forEach(deepFreeze);
+}
+
 export function recordToRow(tabName: string, record: Record<string, unknown>): (string | number)[] {
   const headers = SHEET_HEADERS[tabName] ?? [];
   return headers.map((header) => toCell(record[header]));
@@ -739,7 +765,7 @@ export async function clearDataRows(tabName: string): Promise<number> {
   return before.rows.length;
 }
 
-export { SHEET_TABS };
+export { SHEET_TABS, pgMode };
 
 /**
  * Сетка вкладки должна вмещать все колонки заголовков. У новой вкладки Google

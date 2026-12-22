@@ -1,5 +1,5 @@
 import { sheetNumber } from "../sheetCell";
-import { commitAtomic, readTable, rowToRecord, updateWhere, SHEET_TABS, type WriteOp } from "../sheets";
+import { commitAtomic, readTable, rowAs, updateWhere, SHEET_TABS, type WriteOp } from "../sheets";
 import { toIsoDateTime } from "../sheetDate";
 import { generateId } from "../id";
 import { parseWaybillStatus, type WaybillDoc, type WaybillRow, type WaybillStatus } from "../waybill";
@@ -59,7 +59,7 @@ function toWaybill(r: Record<string, string>): WaybillRow {
 export async function listWaybills(options: { fresh?: boolean } = {}): Promise<WaybillRow[]> {
   try {
     const table = await readTable(SHEET_TABS.WAYBILLS, options.fresh ? { fresh: true } : undefined);
-    return table.rows.map((row) => toWaybill(rowToRecord(SHEET_TABS.WAYBILLS, row))).filter((w) => w.waybillId);
+    return table.rows.map((row) => rowAs(SHEET_TABS.WAYBILLS, row, toWaybill)).filter((w) => w.waybillId);
   } catch {
     return [];
   }
@@ -74,7 +74,7 @@ export type WaybillStored = WaybillRow & { rowNumber: number };
  */
 export async function listWaybillsStrict(options: { fresh?: boolean } = {}): Promise<WaybillStored[]> {
   const table = await readTable(SHEET_TABS.WAYBILLS, options.fresh === false ? undefined : { fresh: true });
-  return table.rows.map((row, i) => ({ ...toWaybill(rowToRecord(SHEET_TABS.WAYBILLS, row)), rowNumber: table.rowNumbers[i] })).filter((w) => w.waybillId);
+  return table.rows.map((row, i) => ({ ...rowAs(SHEET_TABS.WAYBILLS, row, toWaybill), rowNumber: table.rowNumbers[i] })).filter((w) => w.waybillId);
 }
 
 export async function getWaybill(waybillId: string): Promise<WaybillRow | null> {

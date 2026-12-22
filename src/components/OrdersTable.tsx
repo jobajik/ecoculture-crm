@@ -2,6 +2,7 @@
 
 import { moneyExact } from "@/lib/formatNumber";
 import { Fragment, useEffect, useMemo, useState } from "react";
+import { unpack, type Packed } from "@/lib/pack";
 import Link from "next/link";
 import type { OrderWithItems } from "@/lib/types";
 import OrderStageBadge from "./OrderStageBadge";
@@ -61,7 +62,7 @@ export const STAGE_FILTERS: { value: string; label: string }[] = [
  * без раскрытия. Число рядом отвечает на второй вопрос — «а сколько там ещё».
  */
 export default function OrdersTable({
-  orders,
+  packed,
   managerNames = {},
   today,
   initialFilter = "all",
@@ -70,11 +71,9 @@ export default function OrdersTable({
   viewerRole = "",
   viewerEmail = "",
   canAdmin = false,
-  payStates = {},
 }: {
-  orders: OrderWithItems[];
-  /** Деньги по заявке (`orderPayState`, считается на сервере). */
-  payStates?: Record<string, PayState>;
+  /** Заявки и деньги по каждой (`orderPayState`, считается на сервере) — компактной строкой (`pack.ts`). */
+  packed: Packed<{ orders: OrderWithItems[]; payStates: Record<string, PayState> }>;
   /** Почта → имя из вкладки `Users`. Без неё в колонке стоял бы адрес. */
   managerNames?: NameByEmail;
   /** Сегодня по Алматы — от сервера, чтобы опоздание не зависело от часов телефона. */
@@ -91,6 +90,7 @@ export default function OrdersTable({
   /** Администратор: «изменить» и «удалить» прямо в строке списка. */
   canAdmin?: boolean;
 }) {
+  const { orders, payStates } = useMemo(() => unpack(packed), [packed]);
   const [deleting, setDeleting] = useState<string | null>(null);
   // Карточка заявки сбоку (19.10.2026): нажатие на строку открывает её справа, не уводя со списка.
   const [selected, setSelected] = useState<string | null>(null);
