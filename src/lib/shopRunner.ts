@@ -25,7 +25,7 @@ import { inStore } from "./officeStore";
 import { stockMap } from "./botKnowledge";
 import { planBotOrder, botSaleAlertText, type InvoiceOutcome, type PlannedItem } from "./botOrder";
 import { dueParts, invoicePart } from "./botOrderRunner";
-import { notifyBotSale } from "./botSalesAlert";
+import { notifyBotSale, notifyClientManager } from "./botSalesAlert";
 import { BOT_CHANNEL, botSaleOwner } from "./sellerChannel";
 import { BOT_MANAGER_EMAIL } from "./botIdentity";
 import { kaspiPhone } from "./kaspiInvoice";
@@ -61,6 +61,8 @@ export interface ShopCatalog {
   items: ShopItem[];
   /** Заказы принимаются (`SHOP_ORDERS=on` на сервере CRM). Нет — сайт показывает витрину и контакты. */
   ordersOpen: boolean;
+  /** Скидка от объёма: с какого количества цветка её размер называет менеджер. */
+  discounts: { flowerType: string; from: number; upToPercent: number }[];
 }
 
 const CATALOG_TTL_MS = 120_000;
@@ -88,7 +90,7 @@ export async function getShopCatalog(cityCode: string): Promise<ShopCatalog | nu
   if (!city) return null;
   const hit = memo.get(city.code);
   if (hit && Date.now() - hit.at < CATALOG_TTL_MS) return { ...hit.value, ordersOpen: shopOrdersOpen() };
-  const { today, stock, prices } = await loadStock(city);
+  const { today, stock, prices, map } = await loadStock(city);
   // Фото — живые снимки из «Фото для бота»: сорт совпал — его фото, иначе любое фото этого цветка не показываем.
   const photos = (await listBotPhotos().catch(() => [])).filter((p) => p.active && p.fileId && !isInfoPhoto(p) && !p.fileId.startsWith("@"));
   const norm = (s: string) => s.trim().toLowerCase().replace(/ё/g, "е");
@@ -107,6 +109,7 @@ export async function getShopCatalog(cityCode: string): Promise<ShopCatalog | nu
     cities: SHOP_CITIES.map((c) => ({ code: c.code, label: c.label, pickup: c.pickup })),
     items: buildShopItems({ stock, priceOf: (f, v, g) => priceFor(prices, f, v, g), photoOf }),
     ordersOpen: shopOrdersOpen(),
+    discounts: parseVolumeDiscount(map[VOLUME_DISCOUNT_SETTING]).map((d) => ({ flowerType: d.flowerType, from: d.from, upToPercent: d.upToPercent })),
   };
   memo.set(city.code, { at: Date.now(), value });
   return value;
@@ -125,6 +128,8 @@ export interface ShopOrderResult {
   invoices?: { farmLabel: string; amount: number; result: "sent" | "manual" | "failed"; phone: string }[];
   /** Счета по компаниям в предпросмотре: от кого и на сколько придут. */
   parts?: { farmLabel: string; amount: number }[];
+  /** Цену называет менеджер (скидка от объёма): заявка в CRM не заведена, команде ушло сообщение. */
+  manager?: boolean;
 }
 
 const money = (n: number) => `${Math.round(n).toLocaleString("ru-RU").replace(/\s/g, " ")} ₸`;
@@ -163,7 +168,9 @@ export async function placeShopOrder(input: ShopOrderInput, opts: { preview?: bo
     if (!plan.ok) return { ok: false, message: `${plan.question} Обновите страницу — наличие могло измениться.` };
     const total = plan.items.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
     const base = { items: plan.items, total, deliveryDate: plan.deliveryDate };
-    if (opts.preview) return { ok: true, message: "", ...base, parts: partsOf(plan.items) };
+    // Скидка от объёма — её размер решает человек (`volumeDiscount.ts`): счёт по полной цене не выставляем.
+    const hit = volumeDiscountHit(parseVolumeDiscount(map[VOLUME_DISCOUNT_SETTING]), plan.items);
+    if (opts.preview) return { ok: true, message: "", ...base, parts: partsOf(plan.items), manager: !!hit };
     if (!shopOrdersOpen()) return { ok: false, message: "Приём заказов на сайте ещё не открыт. Напишите нам в WhatsApp — оформим заказ вручную.", ...base };
 
     const phone = waPhoneText(input.phone);
@@ -181,11 +188,12 @@ export async function placeShopOrder(input: ShopOrderInput, opts: { preview?: bo
     if (unpaid.length >= SHOP_MAX_UNPAID) {
       return { ok: false, message: `У вас уже есть неоплаченные заказы (№${unpaid.map((o) => orderCode(o.orderId)).join(", №")}). Оплатите их по счёту Kaspi или напишите нам — поможем.` };
     }
-    // Скидка от объёма — её размер решает человек (`volumeDiscount.ts`): счёт по полной цене не выставляем.
-    const hit = volumeDiscountHit(parseVolumeDiscount(map[VOLUME_DISCOUNT_SETTING]), plan.items);
     if (hit) {
-      await notifyBotSale(`*Сайт-магазин: заказ со скидкой от объёма*\n\nКлиент: ${[input.name, input.shopName, phone, city.label].filter(Boolean).join(", ")}\n${volumeDiscountNote(hit, plan.items, plan.deliveryDate)}`);
-      return { ok: false, message: "На такой объём у нас действует скидка — её считает менеджер. Мы получили ваш заказ и напишем вам в WhatsApp с ценой.", ...base };
+      const text = `*Сайт-магазин: заказ со скидкой от объёма*\n\nКлиент: ${[input.name, input.shopName, phone, city.label].filter(Boolean).join(", ")}\n${volumeDiscountNote(hit, plan.items, plan.deliveryDate)}`;
+      const [sent, toManager] = await Promise.all([notifyBotSale(text), notifyClientManager(phone, text)]);
+      // Заявки в CRM нет — если сообщение никому не ушло, говорить «получили» нельзя: заказ потерялся бы.
+      if (!sent && !toManager) return { ok: false, message: "Не получилось передать заказ менеджеру. Попробуйте ещё раз через минуту или напишите нам в WhatsApp.", ...base };
+      return { ok: true, manager: true, message: "На такой объём у нас действует скидка, её считает менеджер. Мы получили ваш заказ и напишем вам в WhatsApp с ценой.", ...base };
     }
 
     let clientId = client?.clientId ?? "";

@@ -5,7 +5,7 @@
  *
  * Запуск: npx tsx scripts/check-shop.ts
  */
-import { SHOP_CITIES, buildShopItems, isShopOrder, parseShopOrder, rateOk, shopCity, shopOrderNote, shopOrderRefusal } from "../src/lib/shop";
+import { SHOP_CITIES, boxFor, buildShopItems, shopPack, isShopOrder, parseShopOrder, rateOk, shopCity, shopOrderNote, shopOrderRefusal } from "../src/lib/shop";
 
 let fails = 0;
 function check(label: string, actual: unknown, expected: unknown) {
@@ -35,7 +35,11 @@ const items = buildShopItems({
 });
 check("роза первой, потом хризантема", items.map((i) => `${i.flowerType}|${i.variety}|${i.grade}`), ["rose|Jumilia|60", "chrysanthemum|Altaj|Третья"]);
 check("роза: пачка 15, остаток вниз до пачки", [items[0].pack, items[0].step, items[0].available], [15, 15, 90]);
-check("хризантема: без пачки, шаг 10", [items[1].pack, items[1].step, items[1].available], [0, 10, 1230]);
+check("хризантема третья: пачка 5", [items[1].pack, items[1].step, items[1].available], [5, 5, 1230]);
+check("коробки: роза 60, хризантема третья", items.map((i) => i.box), [240, 200]);
+check("коробка кратна пачке", [["rose", "Jumilia", "40"], ["rose", "Jumilia", "50"], ["rose", "Catalina", "60"], ["rose", "Jumilia", "70"], ["rose", "Мини-микс кустовые", "Мини-микс"], ["rose", "Мини-микс одноголовые", "Мини-микс"], ["rose", "Мини-микс пионовидные", "Мини-микс"], ["eustoma", "Rosita White", "Стандарт"], ["eustoma", "Rosita White", "50"], ["eustoma", "Мини-микс", "Мини-микс"], ["chrysanthemum", "Altaj", "Первая"]].filter(([f, v, g]) => boxFor(f, v, g) === 0 || boxFor(f, v, g) % (shopPack(f, v, g) || 10) !== 0), []);
+check("длина без названной коробки", boxFor("rose", "Jumilia", "90"), 0);
+check("брак на витрину не попадает", buildShopItems({ stock: [{ flower: "chrysanthemum", variety: "Altaj", grade: "Брак", qty: 500 }], priceOf: () => 50 }).length, 0);
 check("счёт розы — Rose Farm, хризантемы — Есентай", items.map((i) => i.farm), ["rose_farm", "esentai"]);
 check("без цены не показываем (роза 70)", items.some((i) => i.grade === "70"), false);
 check("меньше пачки не показываем", items.some((i) => i.variety === "Anna Karina"), false);

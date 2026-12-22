@@ -1,6 +1,7 @@
 import { FLOWER_TYPE_LABELS, formatGrade, compareGrades, getFarmFor, FARM_LABELS } from "./constants";
 import { kaspiPhone } from "./kaspiInvoice";
 import { packFor } from "./packing";
+import { isChrysanthemum } from "./constants";
 import { PICKUP_POINTS, pickupPointFor } from "./pickupPoints";
 import { regionStoreForCity, type StoreCode } from "./officeStore";
 
@@ -70,6 +71,8 @@ export interface ShopItem {
   pack: number;
   /** Шаг количества на сайте: пачка, а без неё — 10 шт. */
   step: number;
+  /** Сколько в коробке, шт.; 0 — владелец не говорил, на сайте продаём пачками. */
+  box: number;
   /** Сколько можно заказать: остаток вниз до целого шага. */
   available: number;
   /** От какого ТОО придёт счёт. */
@@ -84,8 +87,36 @@ const flowerRank = (f: string) => {
   return i < 0 ? 99 : i;
 };
 
-/** Шаг без пачки: хризантему считаем десятками (пачки по ней в CRM не заданы). */
+/** Шаг, когда пачка не задана. */
 export const SHOP_LOOSE_STEP = 10;
+
+/**
+ * Пачка и коробка хризантемы по категории — таблица владельца (23.11.2026): в пачке 5, у четвёртой 10; в коробке
+ * 100 / 130 / 150 / 200 / 200, мини-микс 400. Сервер заказа пачку хризантемы не проверяет (`packFor` — null), это
+ * правило только витрины.
+ */
+const CHRYS_PACK: Record<string, number> = { "Высшая": 5, "Первая": 5, "Вторая": 5, "Третья": 5, "Четвёртая": 10 };
+const CHRYS_BOX: Record<string, number> = { "Высшая": 100, "Первая": 130, "Вторая": 150, "Третья": 200, "Четвёртая": 200, "Мини-микс": 400 };
+/** Роза в коробке: владелец назвал диапазоны (40 см 360–450, 50 — 300–360, 60 — 210–300, 70 — 210–240); число внутри, кратное пачкам 10 и 15. */
+const ROSE_BOX: Record<string, number> = { "40": 360, "50": 300, "60": 240, "70": 210 };
+
+export function shopPack(flowerType: string, variety: string, grade: string): number {
+  return packFor(flowerType, variety, grade) ?? (isChrysanthemum(flowerType) ? CHRYS_PACK[grade] ?? 0 : 0);
+}
+
+export function boxFor(flowerType: string, variety: string, grade: string): number {
+  if (isChrysanthemum(flowerType)) return CHRYS_BOX[grade] ?? 0;
+  const mini = /мини-?микс/i.test(`${variety} ${grade}`);
+  if (flowerType === "rose") {
+    if (!mini) return ROSE_BOX[grade] ?? 0;
+    return /кустов/i.test(variety) ? 400 : /пионовид/i.test(variety) ? 240 : /одноголов/i.test(variety) ? 360 : 0;
+  }
+  if (flowerType === "eustoma") return mini ? 240 : grade === "50" ? 250 : grade === "Стандарт" || grade === "70" ? 150 : 0;
+  return 0;
+}
+
+/** Не цветок на продажу: на сайте не показываем, даже если у него есть цена. */
+const NOT_FOR_SHOP = new Set(["Брак", "Нераскрывшийся"]);
 
 /**
  * Витрина: что лежит на складе города и имеет цену. Позиция без цены или меньше одного шага не показывается —
@@ -98,10 +129,10 @@ export function buildShopItems(input: {
 }): ShopItem[] {
   const out: ShopItem[] = [];
   for (const r of input.stock) {
-    if (!r.variety || !FLOWER_TYPE_LABELS[r.flower]) continue;
+    if (!r.variety || !FLOWER_TYPE_LABELS[r.flower] || NOT_FOR_SHOP.has(r.grade)) continue;
     const price = input.priceOf(r.flower, r.variety, r.grade);
     if (!(price > 0)) continue;
-    const pack = packFor(r.flower, r.variety, r.grade) ?? 0;
+    const pack = shopPack(r.flower, r.variety, r.grade);
     const step = pack || SHOP_LOOSE_STEP;
     const available = Math.floor(r.qty / step) * step;
     if (available < step) continue;
@@ -115,6 +146,7 @@ export function buildShopItems(input: {
       price,
       pack,
       step,
+      box: boxFor(r.flower, r.variety, r.grade),
       available,
       farm,
       farmLabel: FARM_LABELS[farm] ?? "",

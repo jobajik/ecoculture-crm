@@ -10,6 +10,8 @@ export interface ShopItem {
   price: number;
   pack: number;
   step: number;
+  /** Сколько в коробке; 0 — не задано, продаём пачками. */
+  box: number;
   available: number;
   farm: string;
   farmLabel: string;
@@ -26,6 +28,7 @@ export interface Catalog {
   cities: { code: string; label: string; pickup: string }[];
   items: ShopItem[];
   ordersOpen: boolean;
+  discounts: { flowerType: string; from: number; upToPercent: number }[];
 }
 
 export interface OrderLine {
@@ -45,6 +48,8 @@ export interface OrderResult {
   code?: string;
   invoices?: { farmLabel: string; amount: number; result: "sent" | "manual" | "failed"; phone: string }[];
   parts?: { farmLabel: string; amount: number }[];
+  /** Скидка от объёма: цену назовёт менеджер, счёт сразу не выставляется. */
+  manager?: boolean;
 }
 
 export async function fetchCatalog(city: string, init?: RequestInit): Promise<Catalog> {
@@ -87,3 +92,11 @@ export function daysBetween(from: string, to: string): string[] {
   }
   return out;
 }
+
+export const plural = (n: number, one: string, few: string, many: string) =>
+  `${n} ${n % 10 === 1 && n % 100 !== 11 ? one : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? few : many}`;
+export const boxes = (n: number) => plural(n, "коробка", "коробки", "коробок");
+
+/** Три культуры сайта. Хризантема двух хозяйств для покупателя — одна. */
+export type CropKey = "r" | "a" | "e";
+export const cropOf = (flowerType: string): CropKey | null => (flowerType === "rose" ? "r" : flowerType.startsWith("chrysanthemum") ? "a" : flowerType === "eustoma" ? "e" : null);
