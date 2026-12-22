@@ -16,6 +16,12 @@ export function regionTabsFor(store: string, access: Pick<RegionAccess, "keeper"
     ]),
     { href: `${base}/ship`, label: "Отгрузка клиентам" },
     ...(access.keeper ? [{ href: `${base}/writeoff`, label: "Списание" }] : []),
-    ...(access.money ? [{ href: `${base}/money`, label: "Оплаты и долги" }] : []),
+    // Деньги города — тоже два вида одной вкладки: кто должен и что город заработал (`cityResult.ts`).
+    ...(access.money
+      ? tabOfViews("Оплаты и долги", [
+          { href: `${base}/money`, label: "Оплаты и долги" },
+          { href: `${base}/result`, label: "Итог месяца" },
+        ])
+      : []),
   ];
 }

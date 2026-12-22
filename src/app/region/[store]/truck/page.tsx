@@ -47,7 +47,9 @@ export default async function RegionTruckPage({ params, searchParams }: { params
       byLine: `заказ: ${r.nameOf(o.managerEmail)} · ${formatDay(o.createdAt.slice(0, 10))}`,
       ordered: o.ordered,
       shipped: o.shipped,
-      pending: o.pending,
+      // Сверяем приезд так же, как принимаем: одна форма, разница в том, лежит ли цветок уже на складе города.
+      landed: o.pending === 0 && o.check > 0,
+      pending: o.pending || (o.deliveryDate <= r.today ? o.check : 0),
       accepted: o.accepted,
       shortage: o.shortage,
       shortageNote: o.shortageNote,
@@ -56,7 +58,7 @@ export default async function RegionTruckPage({ params, searchParams }: { params
         name: `${FLOWER_TYPE_LABELS[i.flowerType] ?? i.flowerType} ${i.variety} · ${formatGrade(i.grade)}`,
         quantity: i.asked,
         shipped: i.shipped,
-        pending: i.pending,
+        pending: o.pending ? i.pending : o.deliveryDate <= r.today ? i.check : 0,
         accepted: i.accepted,
         // Ответ склада (`truckLoad.ts`): чего не будет и что склад добавил сам.
         missing: i.extra ? 0 : Math.max(0, i.asked - i.quantity),

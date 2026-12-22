@@ -32,11 +32,14 @@ export default async function MyDayCityStore({ user }: { user: { role: string; e
     const [truck, orders, batches] = await Promise.all([loadTruckOrders(store, today), listOrdersWithItems(), listBatches()]);
     const transit = truck.orders.filter((o) => o.stage === "transit");
     const transitStems = transit.reduce((s, o) => s + o.pending, 0);
+    // Опт уже на остатке, но никто не сказал, всё ли доехало (`uncheckedLanding`).
+    const toCheck = truck.orders.filter((o) => o.check > 0 && o.deliveryDate <= today);
+    const checkStems = toCheck.reduce((s, o) => s + o.check, 0);
     const days = Array.from(new Set(transit.map((o) => o.deliveryDate))).sort();
     const { ready, waiting } = buildQueue(inStore(orders, store).filter((o) => o.items.length > 0), today, (o) => confirmRefusal(o, user.role, user.email, true) === "");
     const late = ready.filter((x) => x.stage.lateDays > 0).length;
     const stock = inStore(batches, store).reduce((s, b) => s + Math.max(0, b.quantityRemaining), 0);
-    if (transit.length === 0 && ready.length === 0 && waiting.length === 0 && stock <= 0) return null;
+    if (transit.length === 0 && toCheck.length === 0 && ready.length === 0 && waiting.length === 0 && stock <= 0) return null;
     const base = `/region/${store}`;
     const row = "flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-3";
     return (
@@ -55,6 +58,10 @@ export default async function MyDayCityStore({ user }: { user: { role: string; e
                     Заказов: {transit.length}, отгружены {days.map((d) => formatDay(d)).join(", ")}. Пока не подтвердите, сколько приехало, цветка нет на остатке города и продать его нельзя.
                   </span>
                 </>
+              ) : toCheck.length > 0 ? (
+                <>
+                  <b className="font-semibold">Фура приехала? Сверьте {nf(checkStems)} шт.</b> <span className="text-ink-secondary">Цветок уже на остатке. Если что-то не доехало, отметьте: иначе потери в дороге лягут на ваш склад.</span>
+                </>
               ) : (
                 <span className="text-ink-secondary">Фуры в пути нет: всё отгруженное принято.</span>
               )}
@@ -63,8 +70,8 @@ export default async function MyDayCityStore({ user }: { user: { role: string; e
               <Link href={`${base}/plan`} className="btn-secondary">
                 Предзаказ
               </Link>
-              <Link href={`${base}/truck`} className={transit.length > 0 ? "btn-primary" : "btn-secondary"}>
-                {transit.length > 0 ? "Принять фуру" : "Фура"}
+              <Link href={`${base}/truck`} className={transit.length + toCheck.length > 0 ? "btn-primary" : "btn-secondary"}>
+                {transit.length > 0 ? "Принять фуру" : toCheck.length > 0 ? "Сверить приезд" : "Фура"}
               </Link>
             </span>
           </div>

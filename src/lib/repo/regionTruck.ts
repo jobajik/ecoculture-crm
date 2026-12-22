@@ -5,7 +5,10 @@ import { generateId } from "../id";
 import { regionArrivalWrites, regionStoreInfo, type MoveBatchRow, type StoreCode } from "../officeStore";
 import {
   pendingReceipt,
+  planTransitLoss,
   planTruckReceipt,
+  uncheckedLanding,
+  TRANSIT_LOSS_REASON,
   retailCardsOf,
   truckKindOf,
   RECEIPT_MOVE_PREFIX,
@@ -98,7 +101,10 @@ export async function commitTruckReceipt(input: {
     .map((r) => ({ direction: r.Direction || "", fromBatchId: r.FromBatchID || "", quantity: sheetNumber(r.Quantity), note: r.Note || "", createdAt: toIsoDateTime(r.CreatedAt) || r.CreatedAt || "" }));
   const receipts = receiptTable.rows.map((row) => rowAs(SHEET_TABS.REGION_RECEIPTS, row, toReceipt));
 
-  const pending = pendingReceipt({ order, shipments, moves, receipts });
+  const waiting = pendingReceipt({ order, shipments, moves, receipts });
+  // Опт с 17.12.2026 уже лежит на складе города: принимать нечего, но сверить приезд надо (`uncheckedLanding`).
+  const arrival = waiting.length === 0 && kind === "wholesale";
+  const pending = arrival ? uncheckedLanding({ order, shipments, moves, receipts }) : waiting;
   const plan = planTruckReceipt({ access: input.access, kind, pending, lines: input.lines, note: input.note });
   if (typeof plan === "string") throw new Error(plan);
 
@@ -124,7 +130,25 @@ export async function commitTruckReceipt(input: {
       })),
     },
   ];
-  if (plan.landing.length > 0) {
+  if (arrival && plan.shortage > 0) {
+    const sourcesOf = new Map(pending.map((p) => [p.itemId, p.parts.map((x) => x.batchId)]));
+    const loss = planTransitLoss({
+      store: input.store,
+      losses: plan.lines.map((l) => {
+        const i = itemOf.get(l.itemId);
+        return { flowerType: i?.flowerType ?? "", variety: i?.variety ?? "", grade: i?.grade ?? "", quantity: l.shipped - l.accepted, sources: sourcesOf.get(l.itemId) ?? [] };
+      }),
+      rows: batchTable.rows.map((row, i) => ({ ...rowAs(SHEET_TABS.BATCHES, row, toBatch), rowNumber: batchTable.rowNumbers[i] })),
+    });
+    if (typeof loss === "string") throw new Error(loss);
+    for (const l of loss) ops.push({ kind: "update", tab: SHEET_TABS.BATCHES, rowNumber: l.rowNumber, changes: { QuantityRemaining: l.left } });
+    ops.push({
+      kind: "append",
+      tab: SHEET_TABS.WRITEOFFS,
+      records: loss.map((l) => ({ WriteoffID: generateId("WO"), CreatedAt: now, BatchID: l.batchId, Quantity: l.take, Reason: TRANSIT_LOSS_REASON, WarehouseEmail: input.byEmail })),
+    });
+  }
+  if (!arrival && plan.landing.length > 0) {
     const rows: MoveBatchRow[] = batchTable.rows.map((row, i) => ({ ...rowAs(SHEET_TABS.BATCHES, row, toBatch), rowNumber: batchTable.rowNumbers[i] }));
     const known = new Set(rows.map((r) => r.batchId));
     const missing = plan.landing.find((p) => !known.has(p.batchId));
