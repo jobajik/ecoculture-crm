@@ -3,8 +3,13 @@ import { google, sheets_v4 } from "googleapis";
 import { SHEET_HEADERS, SHEET_TABS } from "./constants";
 import { createReadMemo } from "./readMemo";
 import { sheetSafeText } from "./sheetCell";
+import { pgCommit, pgMode, pgRead, pgReadMany } from "./pgTables";
 
 // ---------------------------------------------------------------------------
+// ДВА ХРАНИЛИЩА ЗА ОДНИМ МОДУЛЕМ (22.12.2026, переезд на свой сервер). `DATA_STORE=pg` — данные в базе на сервере
+// (`pgTables.ts`): каждая функция ниже первой строкой уходит туда. Без этой переменной — Google-таблица, как раньше.
+// Новая функция чтения или записи обязана уметь оба, пока таблица остаётся запасным ходом.
+//
 // Низкоуровневый клиент Google Sheets API.
 //
 // Google Sheets используется здесь как база данных. Это осознанный выбор для
@@ -226,6 +231,8 @@ export interface ReadOptions {
 
 /** Читает вкладку целиком. Первая строка считается заголовком. */
 export async function readTable(tabName: string, options: ReadOptions = {}): Promise<SheetTable> {
+  // База отдаёт свежее всегда (номер правки спрашивается на каждое чтение), поэтому памяти на три секунды там нет.
+  if (pgMode()) return pgRead(tabName);
   if (!options.fresh) {
     const remembered = readMemo.get(tabName);
     if (remembered) return remembered;
@@ -272,6 +279,7 @@ export async function readTablesWithFormulas(
 ): Promise<Map<string, { shown: string[][]; formulas: string[][] }>> {
   const out = new Map<string, { shown: string[][]; formulas: string[][] }>();
   if (tabNames.length === 0) return out;
+  if (pgMode()) throw new Error("Формул в базе нет — этот скрипт только для Google-таблицы");
 
   const sheets = getSheetsClient();
   // Все вкладки — ОДНИМ запросом на каждую картину (на таблицу), а не по два запроса на
@@ -307,6 +315,7 @@ export async function readTablesWithFormulas(
  */
 export async function writeCells(cells: { address: string; value: string }[]): Promise<void> {
   if (cells.length === 0) return;
+  if (pgMode()) throw new Error("Запись по адресу ячейки — только для Google-таблицы");
   const sheets = getSheetsClient();
   // Адрес «Clients!E14» → вкладка до «!»; ячейки разных таблиц уходят каждая в свою.
   const byId = new Map<string, { address: string; value: string }[]>();
@@ -342,6 +351,7 @@ export function recordToRow(tabName: string, record: Record<string, unknown>): (
 
 /** Добавляет новую строку в конец вкладки. */
 export async function appendRow(tabName: string, record: Record<string, unknown>): Promise<void> {
+  if (pgMode()) return void (await pgCommit([{ kind: "append", tab: tabName, records: [record] }]));
   const sheets = getSheetsClient();
   const row = recordToRow(tabName, record);
   await writeThrough(() => sheets.spreadsheets.values.append({
@@ -355,6 +365,7 @@ export async function appendRow(tabName: string, record: Record<string, unknown>
 
 export async function appendRows(tabName: string, records: Record<string, unknown>[]): Promise<void> {
   if (records.length === 0) return;
+  if (pgMode()) return void (await pgCommit([{ kind: "append", tab: tabName, records }]));
   const sheets = getSheetsClient();
   const rows = records.map((r) => recordToRow(tabName, r));
   await writeThrough(() => sheets.spreadsheets.values.append({
@@ -372,6 +383,7 @@ export async function updateRow(
   rowNumber: number,
   record: Record<string, unknown>
 ): Promise<void> {
+  if (pgMode()) return void (await pgCommit([{ kind: "replace", tab: tabName, rowNumber, record }]));
   const sheets = getSheetsClient();
   const row = recordToRow(tabName, record);
   await writeThrough(() => sheets.spreadsheets.values.update({
@@ -395,6 +407,7 @@ export async function updateRows(
   updates: { rowNumber: number; record: Record<string, unknown> }[]
 ): Promise<void> {
   if (updates.length === 0) return;
+  if (pgMode()) return void (await pgCommit(updates.map((u) => ({ kind: "replace" as const, tab: tabName, rowNumber: u.rowNumber, record: u.record }))));
   const sheets = getSheetsClient();
   await writeThrough(() => sheets.spreadsheets.values.batchUpdate({
     spreadsheetId: spreadsheetIdFor(tabName),
@@ -522,6 +535,7 @@ async function sheetIdOf(tabName: string): Promise<number> {
 
 /** Все записи — одним запросом, который Google применяет целиком или никак. */
 export async function commitAtomic(ops: WriteOp[]): Promise<void> {
+  if (pgMode()) return void (await pgCommit(ops));
   // Один запрос — одна таблица: Google применяет пакет целиком только внутри неё. Зарплата и CRM в одном
   // действии не смешиваются, и если такое всё же напишут, лучше отказ, чем две половины записи.
   const spreadsheets = new Set(ops.map((op) => spreadsheetIdFor(op.tab)));
@@ -591,6 +605,7 @@ export async function commitAtomic(ops: WriteOp[]): Promise<void> {
  * трёх секунд берут готовое.
  */
 export async function prefetchTables(tabNames: string[]): Promise<void> {
+  if (pgMode()) return void (await pgReadMany(tabNames));
   const need = tabNames.filter((t) => !readMemo.has(t));
   if (need.length === 0) return;
   const sheets = getSheetsClient();
@@ -642,6 +657,7 @@ export async function deleteWhere(
     if (predicate(rowToRecord(tabName, row))) rowNumbers.push(table.rowNumbers[i]);
   });
   if (rowNumbers.length === 0) return 0;
+  if (pgMode()) return pgCommit([{ kind: "delete", tab: tabName, rowNumbers }]);
 
   const sheets = getSheetsClient();
   const spreadsheetId = spreadsheetIdFor(tabName);
@@ -683,6 +699,7 @@ export async function deleteWhere(
  * запись через appendRows снова начнётся со второй строки.
  */
 export async function clearDataRows(tabName: string): Promise<number> {
+  if (pgMode()) return pgCommit([{ kind: "clear", tab: tabName }]);
   const sheets = getSheetsClient();
   const spreadsheetId = spreadsheetIdFor(tabName);
   const before = await readTable(tabName, { fresh: true });
@@ -731,6 +748,7 @@ export { SHEET_TABS };
  * в конец; ничего не удаляет и не двигает. Возвращает, где что добавлено.
  */
 export async function ensureGridColumns(): Promise<{ tab: string; before: number; after: number }[]> {
+  if (pgMode()) return []; // ширина строки в базе не ограничена
   const sheets = getSheetsClient();
   const changed: { tab: string; before: number; after: number }[] = [];
   const ids = [getSpreadsheetId(), ...(payrollSpreadsheetId() ? [payrollSpreadsheetId()!] : [])];

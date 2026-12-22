@@ -1,0 +1,22 @@
+# Сайт CRM на своём сервере. Два экземпляра одной программы: crm@live (рабочий) и crm@test (пробный).
+# Настройки и ключи — /etc/crm/<имя>.env (в репозитории их нет). Слушает только сам сервер, наружу — через Caddy.
+[Unit]
+Description=Ecoculture CRM (%i)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=crm
+WorkingDirectory=/srv/crm/%i/current
+EnvironmentFile=/etc/crm/%i.env
+Environment=NODE_ENV=production TZ=Asia/Almaty NODE_OPTIONS=--max-old-space-size=2300
+ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p ${PORT}
+Restart=always
+RestartSec=2
+TimeoutStopSec=20
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target
