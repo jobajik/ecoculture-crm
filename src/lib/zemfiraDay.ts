@@ -121,6 +121,16 @@ const isMarker = (t: string) => /^\{\{.*\}\}$/.test(t.trim());
 const oneLine = (t: string) => t.replace(/\s+/g, " ").trim();
 const cut = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t);
 
+/**
+ * Короткое «хорошо», «жақсы», «yo'q, rahmat» — вежливый конец разговора: в отчёте такие не «ждут ответа». Помощнику
+ * это правило не годится (там «хорошо» бывает согласием на предложение), поэтому `isAckOnly` не трогаем.
+ */
+function isGoodbye(text: string): boolean {
+  if (isAckOnly(text)) return true;
+  const t = text.toLowerCase().replace(/[^\p{L}\s]/gu, "").replace(/\s+/g, " ").trim();
+  return t.split(" ").every((x) => /^(хорошо|спасибо|большое|вам|ок|окей|жақсы|жаксы|рахмет|рахмат|раҳмат|рахмет|сізге|катта|хоп|хўп|майли|понял|поняла|rahmat|raxmat|katta|xop|hop|mayli|yo|yoq|йук|йўқ|нет|договорились|взаимно)$/.test(x));
+}
+
 export function buildZemfiraDay(input: {
   /** Все сообщения всех линий: «новый» — тот, кого не было ни на одном номере. */
   messages: WaMessage[];
@@ -190,7 +200,7 @@ export function buildZemfiraDay(input: {
     if (waitingSince) {
       const series = day.filter((m) => m.direction === "in" && m.at >= waitingSince!);
       const text = series.map((m) => messageText(m)).join(" ");
-      if (series.every((m) => isAckOnly(messageText(m))) || looksLikeRefusal(text)) waitingSince = null;
+      if (series.every((m) => isGoodbye(messageText(m))) || looksLikeRefusal(text)) waitingSince = null;
     }
     const lead = leadByKey.get(key);
     const client = clientByKey.get(key);
@@ -362,7 +372,7 @@ function who(c: DayChat): string {
   const tail = c.phone.slice(-4);
   // В карточке номер бывает прямо в имени — в отчёте остаётся только его хвост.
   const name = cut(oneLine(c.name).replace(/\+?\d{7,}/g, (n) => `…${n.slice(-4)}`), 40);
-  if (!name || /^…?\d*$/.test(name)) return `Номер …${tail}`;
+  if (!/\p{L}/u.test(name)) return `Номер …${tail}`;
   return name.includes(tail) ? name : `${name} (…${tail})`;
 }
 

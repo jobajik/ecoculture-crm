@@ -74,6 +74,8 @@ check("сообщений: от них и наших, повтор не счит
 check("писали мы — не ответили", d.silent, 1);
 check("обычно отвечали: 10 и 20 минут", d.replyMinutes, 15);
 check("ждёт один: «спасибо» и отказ — не ждут", d.waiting.map((c) => c.phone), ["998900000003"]);
+const waits = (t: string) => buildZemfiraDay({ ...base, messages: [msg("77010000001", 22, "10:00", "in", t)] }).waiting.length;
+check("«Хорошо», «Yo Rahmat», «👍» — не ждут; вопрос и «Да» — ждут", ["Хорошо", "Yo Rahmat", "👍", "Башкирия", "Да", "Хорошо, а цена?"].map(waits), [0, 0, 0, 1, 1, 1]);
 check("текст рекламы — двое", d.adTexts, [{ text: AD, people: 2 }]);
 check("за прошлые сутки", d.prevPeople, 1);
 check("лиды: новых, передано, отказов", [d.leadsCreated, d.handed, d.lost], [1, [{ name: "Ильгар", count: 1 }], 1]);
