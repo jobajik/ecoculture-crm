@@ -132,9 +132,9 @@ for (const path of actionFiles) {
   const exported = [...src.matchAll(/^export async function (\w+)\(/gm)].map((m) => m[1]);
   for (const name of exported) {
     actionNames.add(name);
-    // Экспортируемое наружу действие обязано быть тонкой обёрткой над работой.
+    // Экспортируемое наружу действие обязано быть тонкой обёрткой над работой (внутри — ещё и общий замок, `dataLock.ts`).
     const wrapper = new RegExp(
-      `export async function ${name}\\([^)]*\\)\\s*\\{\\s*return guard\\(\\(\\) => ${name}Inner\\(`
+      `export async function ${name}\\([^)]*\\)\\s*\\{\\s*return guard\\(\\(\\) => (?:exclusive\\(\\(\\) => )?${name}Inner\\(`
     );
     if (!wrapper.test(src)) {
       fail(`${path}: действие ${name} не обёрнуто guard() — отказ уйдёт заглушкой Next.js`);

@@ -3,6 +3,7 @@ import { google, sheets_v4 } from "googleapis";
 import { SHEET_HEADERS, SHEET_TABS } from "./constants";
 import { createReadMemo } from "./readMemo";
 import { sheetSafeText } from "./sheetCell";
+import { exclusive } from "./dataLock";
 import { pgCommit, pgMode, pgRead, pgReadMany } from "./pgTables";
 
 // ---------------------------------------------------------------------------
@@ -458,6 +459,15 @@ export async function updateRows(
  * Аудит сентября нашёл, что так и бывает: см. `commitAtomic`.
  */
 export async function updateWhere(
+  tabName: string,
+  predicate: (record: Record<string, string>) => boolean,
+  updater: (record: Record<string, string>) => Record<string, unknown>
+): Promise<boolean> {
+  // Новое значение считается из прочитанного — под общим замком (`dataLock.ts`).
+  return exclusive(() => updateWhereNow(tabName, predicate, updater));
+}
+
+async function updateWhereNow(
   tabName: string,
   predicate: (record: Record<string, string>) => boolean,
   updater: (record: Record<string, string>) => Record<string, unknown>

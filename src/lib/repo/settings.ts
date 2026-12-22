@@ -1,3 +1,4 @@
+import { exclusive } from "../dataLock";
 import { appendRow, readTable, rowToRecord, updateRow, SHEET_TABS } from "../sheets";
 import { DEFAULT_SHELF_LIFE_DAYS, DEFAULT_WARNING_THRESHOLD } from "../constants";
 import type { Settings } from "../types";
@@ -45,6 +46,11 @@ export async function getSettings(): Promise<Settings> {
  * поздно попала бы не в ту настройку.
  */
 export async function saveSettings(values: Record<string, string>): Promise<void> {
+  // Под замком (`dataLock.ts`): два первых сохранения одного ключа иначе завели бы две строки.
+  return exclusive(() => saveSettingsNow(values));
+}
+
+async function saveSettingsNow(values: Record<string, string>): Promise<void> {
   const table = await readTable(SHEET_TABS.SETTINGS);
   const rowByKey = new Map<string, number>();
   table.rows.forEach((row, idx) => {

@@ -1,3 +1,4 @@
+import { exclusive } from "../dataLock";
 import { sheetNumber } from "../sheetCell";
 import { commitAtomic, readTable, rowToRecord, SHEET_TABS, type WriteOp } from "../sheets";
 import { generateId } from "../id";
@@ -26,7 +27,7 @@ export interface ReturnResult {
  * журнал отгрузок и новая заявка магазину. Половина перемещения — стебли ушли
  * из клиентской заявки, а заявки магазину нет — хуже, чем ничего.
  */
-export async function commitReturn(input: {
+async function commitReturnNow(input: {
   orderId: string;
   actor: { email: string; role: string | null | undefined; farm: string | null | undefined };
   lines: ReturnLineInput[];
@@ -249,4 +250,9 @@ export async function commitReturn(input: {
 
   await commitAtomic(ops);
   return { plan, shopOrderId, shippedNow };
+}
+
+// Чтение, расчёт и запись — под общим замком (`dataLock.ts`): двое одновременно не затирают друг друга.
+export async function commitReturn(...args: Parameters<typeof commitReturnNow>): ReturnType<typeof commitReturnNow> {
+  return exclusive(() => commitReturnNow(...args));
 }

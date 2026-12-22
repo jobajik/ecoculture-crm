@@ -1,4 +1,5 @@
 import type { ApiPayInvoice } from "./apipay";
+import { exclusive } from "./dataLock";
 import type { KaspiInvoice } from "./types";
 import { appendKaspiInvoice, findKaspiInvoice, updateKaspiInvoiceRow } from "./repo/kaspiInvoices";
 import { getOrderById } from "./repo/orders";
@@ -95,20 +96,28 @@ export async function applyApiPayInvoice(inv: ApiPayInvoice): Promise<"unknown" 
   }
 
   // Занять строку: ещё раз прочитать свежей и проверить, что никто не успел.
-  const again = await findKaspiInvoice(row.invoiceId);
-  if (!again || recordedPaymentId(again.invoice.paymentId)) return "same";
-  // Платёж по этому счёту уже в журнале (прошлая попытка записала платёж и упала дальше) — только связать.
-  const already = (await listPayments({ fresh: true })).find((p) => p.orderId === row.orderId && noteHasInvoice(p.note, row.invoiceId));
-  if (already) {
-    await updateKaspiInvoiceRow(again.rowNumber, { ...changes, PaymentID: already.paymentId, UpdatedAt: new Date().toISOString() });
-    // «Упала дальше» — значит, платёж в журнале есть, а в итог заявки он мог не попасть (26.11.2026, №VNJMB: счёт на
-    // 8 000 ₸ оплачен, платёж в журнале, а заявка неделю висела с долгом 8 000 ₸). Раньше здесь только связывали счёт
-    // с платежом. Теперь итог сверяется с журналом: чего в нём не хватает из платежей последних двух суток — возвращается.
-    await repairLostPayments(row.orderId, KASPI_ACTOR, true, LOST_KASPI_WINDOW_MIN);
-    return isPaidKaspiStatus(status) ? "paid" : "updated";
-  }
-  const claim = `claim-${Date.now()}`;
-  await updateKaspiInvoiceRow(again.rowNumber, { ...changes, PaymentID: claim, UpdatedAt: new Date().toISOString() });
+  // Прочитать и поставить отметку — под общим замком (`dataLock.ts`): десять повторов одного уведомления в одну секунду
+  // проводили десять платежей, все успевали увидеть строку свободной.
+  const claimed = await exclusive(async (): Promise<{ rowNumber: number } | "same" | "linked"> => {
+    const again = await findKaspiInvoice(row.invoiceId);
+    if (!again || recordedPaymentId(again.invoice.paymentId)) return "same";
+    // Платёж по этому счёту уже в журнале (прошлая попытка записала платёж и упала дальше) — только связать.
+    const already = (await listPayments({ fresh: true })).find((p) => p.orderId === row.orderId && noteHasInvoice(p.note, row.invoiceId));
+    if (already) {
+      await updateKaspiInvoiceRow(again.rowNumber, { ...changes, PaymentID: already.paymentId, UpdatedAt: new Date().toISOString() });
+      // «Упала дальше» — значит, платёж в журнале есть, а в итог заявки он мог не попасть (26.11.2026, №VNJMB: счёт на
+      // 8 000 ₸ оплачен, платёж в журнале, а заявка неделю висела с долгом 8 000 ₸). Раньше здесь только связывали счёт
+      // с платежом. Теперь итог сверяется с журналом: чего в нём не хватает из платежей последних двух суток — возвращается.
+      await repairLostPayments(row.orderId, KASPI_ACTOR, true, LOST_KASPI_WINDOW_MIN);
+      return "linked";
+    }
+    const claim = `claim-${Date.now()}`;
+    await updateKaspiInvoiceRow(again.rowNumber, { ...changes, PaymentID: claim, UpdatedAt: new Date().toISOString() });
+    return { rowNumber: again.rowNumber };
+  });
+  if (claimed === "same") return "same";
+  if (claimed === "linked") return isPaidKaspiStatus(status) ? "paid" : "updated";
+  const again = claimed;
 
   const paidAt = inv.paid_at ? new Date(inv.paid_at) : new Date();
   const amount = Math.round((Number(inv.amount) || row.amount) * 100) / 100;

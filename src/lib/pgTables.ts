@@ -222,6 +222,31 @@ export async function pgRead(tab: string): Promise<SheetTable> {
   return (await pgReadMany([tab])).get(tab)!;
 }
 
+/**
+ * Общий замок записи (`dataLock.ts`) — на отдельном соединении, снимается вместе с ним, если процесс упал. Возвращает
+ * «отпустить». Не дождались — ошибка `busy`.
+ */
+export async function pgAdvisoryLock(waitMs: number, busy: string): Promise<() => Promise<void>> {
+  await ensurePgSchema();
+  const client = await store().pool.connect();
+  try {
+    await client.query("select set_config('lock_timeout', $1, false)", [String(waitMs)]);
+    await client.query("select pg_advisory_lock(727002)");
+  } catch (err) {
+    client.release(true);
+    throw (err as { code?: string }).code === "55P03" ? new Error(busy) : err;
+  }
+  return async () => {
+    try {
+      await client.query("select pg_advisory_unlock(727002), set_config('lock_timeout', '0', false)");
+      client.release();
+    } catch (err) {
+      client.release(true); // соединение закрывается, и замок с ним
+      console.error("pg lock release:", err instanceof Error ? err.message : err);
+    }
+  };
+}
+
 // --- Запись --------------------------------------------------------------------------
 
 export type PgOp = WriteOp | { kind: "replace"; tab: string; rowNumber: number; record: Record<string, unknown> } | { kind: "clear"; tab: string };

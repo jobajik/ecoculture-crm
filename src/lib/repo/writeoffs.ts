@@ -1,3 +1,4 @@
+import { exclusive } from "../dataLock";
 import { sheetNumber } from "../sheetCell";
 import { inStore, type StoreCode } from "../officeStore";
 import { commitAtomic, readTable, rowAs, rowToRecord, SHEET_TABS, type WriteOp } from "../sheets";
@@ -31,7 +32,7 @@ export interface NewWriteoffInput {
 }
 
 /** Списание испорченного/просроченного цветка из партии (порча, брак, истёк срок хранения). */
-export async function createWriteoff(input: NewWriteoffInput): Promise<string> {
+async function createWriteoffNow(input: NewWriteoffInput): Promise<string> {
   // Остаток партии и строка журнала — одной атомарной записью: раньше это были
   // два запроса, и при отказе Google на втором стебли пропадали без следа.
   const { op } = await batchDeduction(input.batchId, input.quantity);
@@ -73,7 +74,7 @@ export async function planWriteoffsFromSheet(input: {
   return planWriteoffs({ lines: input.lines, farm: input.farm, note: input.note, batches });
 }
 
-export async function createWriteoffsByPlan(input: {
+async function createWriteoffsByPlanNow(input: {
   lines: WriteoffLine[];
   farm: string | null;
   store: StoreCode;
@@ -122,4 +123,12 @@ export async function createWriteoffsByPlan(input: {
     },
   ]);
   return { plan, ids };
+}
+
+// Чтение, расчёт и запись — под общим замком (`dataLock.ts`): двое одновременно не затирают друг друга.
+export async function createWriteoff(...args: Parameters<typeof createWriteoffNow>): ReturnType<typeof createWriteoffNow> {
+  return exclusive(() => createWriteoffNow(...args));
+}
+export async function createWriteoffsByPlan(...args: Parameters<typeof createWriteoffsByPlanNow>): ReturnType<typeof createWriteoffsByPlanNow> {
+  return exclusive(() => createWriteoffsByPlanNow(...args));
 }

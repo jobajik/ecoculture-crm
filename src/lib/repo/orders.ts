@@ -1,3 +1,4 @@
+import { exclusive } from "../dataLock";
 import { sheetNumber } from "../sheetCell";
 import { normalizeStore } from "../officeStore";
 import { formatPhone } from "../phone";
@@ -586,7 +587,7 @@ export interface SaveOrderItemInput {
  * Правила, по которым состав вообще разрешено менять (и кому), лежат в
  * `src/lib/orderEdit.ts`; здесь только запись.
  */
-export async function saveOrderItems(
+async function saveOrderItemsNow(
   orderId: string,
   items: SaveOrderItemInput[]
 ): Promise<{ updated: number; created: number; deleted: number }> {
@@ -737,7 +738,7 @@ export async function incrementItemShippedQuantity(itemId: string, addQuantity: 
 }
 
 /** Пересчитывает статус заявки на основе того, сколько позиций отгружено полностью. */
-export async function recomputeOrderStatusFromItems(orderId: string): Promise<void> {
+async function recomputeOrderStatusFromItemsNow(orderId: string): Promise<void> {
   const order = await getOrderById(orderId);
   if (!order) return;
   if (order.status === ORDER_STATUSES.CANCELLED) return;
@@ -783,7 +784,7 @@ export async function setOrderRealization(orderId: string, value: string): Promi
  * оплаты у заявок обнуляются, строки журнала платежей этих заявок удаляются.
  * Какие заявки можно трогать, решает вызывающий (`pointMoneyClearRefusal`).
  */
-export async function clearOrdersPaid(orderIds: string[], accountantEmail: string): Promise<number> {
+async function clearOrdersPaidNow(orderIds: string[], accountantEmail: string): Promise<number> {
   const ids = new Set(orderIds);
   await prefetchTables([SHEET_TABS.ORDERS, SHEET_TABS.PAYMENTS]);
   const [orders, payments] = await Promise.all([
@@ -834,4 +835,15 @@ export async function setOrderStore(orderId: string, store: string): Promise<boo
     (record) => record.OrderID === orderId,
     () => ({ Store: normalizeStore(store) })
   );
+}
+
+// Чтение, расчёт и запись — под общим замком (`dataLock.ts`): двое одновременно не затирают друг друга.
+export async function saveOrderItems(...args: Parameters<typeof saveOrderItemsNow>): ReturnType<typeof saveOrderItemsNow> {
+  return exclusive(() => saveOrderItemsNow(...args));
+}
+export async function recomputeOrderStatusFromItems(...args: Parameters<typeof recomputeOrderStatusFromItemsNow>): ReturnType<typeof recomputeOrderStatusFromItemsNow> {
+  return exclusive(() => recomputeOrderStatusFromItemsNow(...args));
+}
+export async function clearOrdersPaid(...args: Parameters<typeof clearOrdersPaidNow>): ReturnType<typeof clearOrdersPaidNow> {
+  return exclusive(() => clearOrdersPaidNow(...args));
 }

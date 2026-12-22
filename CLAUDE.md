@@ -4853,7 +4853,7 @@ src/
 `check-payment-stage`, `check-order-delete`, `check-action-refusals`, `check-sheet-cell`,
 `check-auth-role`, `check-cash-by-flower`, `check-payments`, `check-writeoff-bulk`,
 `check-integrity`, `check-order-stage`, `check-plan-overview`, `check-order-return`,
-`check-price-groups`, `check-client-analytics`, `check-stock-analytics`, `check-finance-analytics`, `check-leads`, `check-kaspi`, `check-payment-status`, `check-talks`, `check-calls`, `check-broadcasts`, `check-point`, `check-wa-automation`, `check-flower-sales`, `check-period-nav`, `check-bot-order`, `check-phone`, `check-bot-photos`, `check-office`, `check-batch-fix`, `check-bot-turn`, `check-wa-lines`, `check-auto-broadcast`, `check-staff-command`, `check-leads-bulk`, `check-payroll`, `check-payroll-work`, `check-greenhouse`, `check-intake`, `check-pickup`, `check-palette`, `check-form-feedback`, `check-today-queue`, `check-people`, `check-myday-retail`, `check-myday-agronomist`, `check-person-card`, `check-volume-discount`, `check-base-caller`, `check-qualify`, `check-zemfira-day`.
+`check-price-groups`, `check-client-analytics`, `check-stock-analytics`, `check-finance-analytics`, `check-leads`, `check-kaspi`, `check-payment-status`, `check-talks`, `check-calls`, `check-broadcasts`, `check-point`, `check-wa-automation`, `check-flower-sales`, `check-period-nav`, `check-bot-order`, `check-phone`, `check-bot-photos`, `check-office`, `check-batch-fix`, `check-bot-turn`, `check-wa-lines`, `check-auto-broadcast`, `check-staff-command`, `check-leads-bulk`, `check-payroll`, `check-payroll-work`, `check-greenhouse`, `check-intake`, `check-pickup`, `check-palette`, `check-form-feedback`, `check-today-queue`, `check-people`, `check-myday-retail`, `check-myday-agronomist`, `check-person-card`, `check-volume-discount`, `check-base-caller`, `check-qualify`, `check-zemfira-day`, `check-data-lock`.
 
 - `check-planning` — роли РОПа и агронома, изоляция производств, упсерт без дублей, выход высшей;
 - `check-balance` — блоки направлений и целочисленное распределение остатка;
@@ -6288,6 +6288,17 @@ Cloud 2-4-100 (Алматы; 2 ядра, 4 ГБ, 100 ГБ NVMe, Ubuntu 24.04) к
   строки. Номера строк не сдвигаются при удалении. Прежние значения — в `crm_history` (триггер). Проверка —
   `check-pg-tables` (пустая база в CHECK_DATABASE_URL). На проверочной копии 990 страниц под десятью ролями на таблице и на
   базе совпали дословно;
+- **одновременные записи** — `exclusive()` в `src/lib/dataLock.ts` (22.12.2026, проверка рисков перед переездом). `commitAtomic`
+  запирает саму запись, но не чтение, по которому посчитано число: из 30 оплат разом в итог попадали 11, десять повторов
+  одного уведомления Kaspi проводили десять платежей, десять отгрузок уменьшали партию один раз. Теперь «прочитал —
+  посчитал — записал» идёт под одним замком в базе (сайт и скрипты ждут друг друга). **Новая операция с остатками,
+  отгруженным, оплатами или отметкой «занято» — только внутри `exclusive`**; внутри него не ходить в сеть и читать заново.
+  `updateWhere` и `saveSettings` под замком сами. Проверка — `check-data-lock` (нужна пустая база);
+- **один процесс**: за Caddy ровно один `next start` (`crm@live`). Скрипты через `run.sh` сайту не мешают: номер правки вкладки
+  спрашивается у базы на каждое чтение, пишутся отдельные ячейки, а не вкладка из памяти. `memoByTables` хранит по одному
+  ответу на имя — памяти не копит;
+- **копии зарплаты и теплицы** (вкладки `Payroll*` и `Gh*` переезжают вместе со всеми) — ночью отдельным файлом Google;
+- **история правок** `crm_history` — 180 дней, служебные вкладки (память бота, рассылки, отметки) — 14;
 - **перенос** — `scripts/db-import.ts` на сервере: каждая вкладка заливается и сверяется ячейка в ячейку; «ПЕРЕКЛЮЧАТЬ
   НЕЛЬЗЯ» — не переключаем. После переезда поверх рабочей базы не зальёт (настройка `PgLiveSince`);
 - **выкладка** — `deploy/server/release.sh <live|test>`: сборка рядом, переключение за секунду, не ответила — прежняя;

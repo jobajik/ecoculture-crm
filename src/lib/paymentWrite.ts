@@ -1,3 +1,4 @@
+import { exclusive } from "./dataLock";
 import { getOrderById, setOrderPaidTotals } from "./repo/orders";
 import { appendPayments, listPayments } from "./repo/payments";
 import { logMoney } from "./repo/moneyLog";
@@ -5,6 +6,7 @@ import { farmPayments, invoiceByFarm } from "./orderMoney";
 import { flowerOwed, lostPaymentFix, methodOfPayments, splitByFlowerOwed, totalsAfter } from "./payments";
 import { FARM_LABELS, FLOWER_TYPE_LABELS, MONEY_LOG_ACTIONS, PAID_FIELD_BY_FARM } from "./constants";
 import { forgetReads } from "./sheets";
+import { pgMode } from "./pgTables";
 
 // Запись платежа по заявке: строка в журнале Payments + новый итог заявки.
 // Здесь, а не в `finance/actions.ts`, потому что платёж пишет не только
@@ -73,6 +75,17 @@ export async function recordPayment(input: {
   /** Сверить итог с журналом после записи (вебхук Kaspi: два счёта заявки оплачивают в одну секунду). */
   verify?: boolean;
 }): Promise<{ paymentId: string; paidAfter: number } | null> {
+  // Журнал и итог — под общим замком (`dataLock.ts`): два счёта одной заявки больше не пишут итог наперегонки.
+  const written = await exclusive(() => recordPaymentNow(input));
+  if (!written || !input.verify || pgMode()) return written;
+  // Google-таблица (замка нет): два Kaspi-счёта одной заявки, оплаченные в одну секунду, писали итог наперегонки, и платёж
+  // терялся (№YKLQQ, `lostPaymentFix`). Выждать, пока сосед допишет, и сверить итог со свежим журналом.
+  await new Promise((r) => setTimeout(r, 2000 + Math.floor(Math.random() * 1500)));
+  const repaired = await repairLostPayments(input.orderId, input.actorEmail, true);
+  return { paymentId: written.paymentId, paidAfter: repaired ?? written.paidAfter };
+}
+
+async function recordPaymentNow(input: Parameters<typeof recordPayment>[0]): Promise<{ paymentId: string; paidAfter: number } | null> {
   forgetReads();
   const order = await getOrderById(input.orderId);
   if (!order) return null;
@@ -110,12 +123,7 @@ export async function recordPayment(input: {
     amountBefore: order.paidAmount,
     amountAfter: after,
   });
-  // Два Kaspi-счёта одной заявки, оплаченные в одну секунду, писали итог наперегонки, и платёж терялся
-  // (№YKLQQ, `lostPaymentFix`). Выждать, пока сосед допишет, и сверить итог со свежим журналом.
-  if (!input.verify) return { paymentId, paidAfter: after };
-  await new Promise((r) => setTimeout(r, 2000 + Math.floor(Math.random() * 1500)));
-  const repaired = await repairLostPayments(order.orderId, input.actorEmail, true);
-  return { paymentId, paidAfter: repaired ?? after };
+  return { paymentId, paidAfter: after };
 }
 
 /**
@@ -123,7 +131,7 @@ export async function recordPayment(input: {
  * итог или null, если всё сходится. `recentOnly` — только платежи последних минут (после записи);
  * без него — любые, для разбора старых заявок по списку человека.
  */
-export async function repairLostPayments(orderId: string, actorEmail: string, recentOnly: boolean, windowMin?: number): Promise<number | null> {
+async function repairLostPaymentsNow(orderId: string, actorEmail: string, recentOnly: boolean, windowMin?: number): Promise<number | null> {
   try {
     forgetReads();
     const order = await getOrderById(orderId);
@@ -164,4 +172,9 @@ export async function repairLostPayments(orderId: string, actorEmail: string, re
     console.error("repair lost payments:", err instanceof Error ? err.message : err);
     return null;
   }
+}
+
+// Чтение, расчёт и запись — под общим замком (`dataLock.ts`): двое одновременно не затирают друг друга.
+export async function repairLostPayments(...args: Parameters<typeof repairLostPaymentsNow>): ReturnType<typeof repairLostPaymentsNow> {
+  return exclusive(() => repairLostPaymentsNow(...args));
 }
