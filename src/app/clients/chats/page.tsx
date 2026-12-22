@@ -85,19 +85,34 @@ export default async function ChatsPage({ searchParams }: { searchParams?: { lin
   const since = new Date(now.getTime() - 60 * 86400000).toISOString();
 
   // Сколько ждут ответа на каждом номере — для вкладок номеров.
+  // Сообщения раскладываются по номерам один раз, и список открытого номера не собирается второй (22.12.2026: на 70 тысячах
+  // сообщений страница считалась полторы секунды).
+  const byLine = new Map<string, typeof messages>();
+  for (const m of messages) {
+    const list = byLine.get(m.line || "");
+    if (list) list.push(m);
+    else byLine.set(m.line || "", [m]);
+  }
+  const listOf = new Map(lines.map((l) => [l.code, buildChatList({ messages: byLine.get(l.code) ?? [], line: l.code, parties, autoIds, sinceIso: since })]));
   const lineTabs = lines.map((l) => {
-    const list = buildChatList({ messages, line: l.code, parties, autoIds, sinceIso: since });
+    const list = listOf.get(l.code)!;
     return { code: l.code, label: l.label, waiting: list.filter((c) => c.waitingSince).length, chats: list.length };
   });
 
-  const chats = current ? buildChatList({ messages, line: current.code, parties, autoIds, sinceIso: since }).slice(0, 400) : [];
+  const chats = current ? listOf.get(current.code)!.slice(0, 400) : [];
   // Записки помощника «нужен менеджер»: открытые, и менеджер с тех пор в чат не писал.
   const openNotes = new Map<string, BoardNote[]>();
   if (current) {
+    // Последнее сообщение, написанное в чат человеком (не помощником): записка старше него — уже отработана.
+    const lastHuman = new Map<string, string>();
+    for (const m of byLine.get(current.code) ?? []) {
+      if (m.direction !== "out" || autoIds.has(m.messageId)) continue;
+      const k = phoneKey(m.phone);
+      if (m.at > (lastHuman.get(k) ?? "")) lastHuman.set(k, m.at);
+    }
     for (const n of log.filter((r) => r.kind === "note" && !r.doneAt && r.line === current.code)) {
       const k = phoneKey(n.phone);
-      const humanAfter = messages.some((m) => (m.line || "") === current.code && phoneKey(m.phone) === k && m.direction === "out" && m.at > n.at && !autoIds.has(m.messageId));
-      if (humanAfter) continue;
+      if ((lastHuman.get(k) ?? "") > n.at) continue;
       openNotes.set(k, [...(openNotes.get(k) ?? []), { at: n.at, note: n.note }]);
     }
   }
@@ -116,8 +131,9 @@ export default async function ChatsPage({ searchParams }: { searchParams?: { lin
     toDay: (iso) => (iso ? localDayKey(new Date(iso)) : ""),
   });
   const decisionByLead = new Map<string, BoardDecision>();
+  const leadById = new Map(leads.map((l) => [l.leadId, l]));
   const put = (r: DecisionRow, group: DecisionGroup | "done") => {
-    const lead = leads.find((l) => l.leadId === r.leadId);
+    const lead = leadById.get(r.leadId);
     decisionByLead.set(r.leadId, {
       group,
       days: group === "follow_up" ? (r.dueDay ? formatDay(r.dueDay) : "") : "",
@@ -154,7 +170,7 @@ export default async function ChatsPage({ searchParams }: { searchParams?: { lin
   let thread: BoardMessage[] = [];
   let verdict = "";
   if (current && selected) {
-    const chat = mergeMessages(messages.filter((m) => (m.line || "") === current.code && phoneKey(m.phone) === selected.key));
+    const chat = mergeMessages((byLine.get(current.code) ?? []).filter((m) => phoneKey(m.phone) === selected.key));
     thread = chat.slice(-250).map((m) => ({
       id: m.messageId,
       at: m.at,
