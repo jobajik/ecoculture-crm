@@ -227,7 +227,7 @@ function baseLinksFor(role: string, city = false, caller = false, qualifyOff = f
         DAY,
         ORDERS,
         section("/clients", "Клиенты", [...clientsTabsFor(undefined, role), { href: "/retail", label: "Наши магазины" }], ["/retail"]),
-        section("/warehouse", "Склад", grouped([...WAREHOUSE_TABS.filter((t) => t.href !== "/warehouse/analytics"), { href: "/office", label: "Офис" }, { href: "/region", label: "Регионы" }], G_STOCK), ["/office", "/region"]),
+        section("/warehouse", "Склад", grouped([...WAREHOUSE_TABS.filter((t) => t.href !== "/warehouse/analytics" && t.href !== "/warehouse/claims"), { href: "/office", label: "Офис" }, { href: "/region", label: "Регионы" }], G_STOCK), ["/office", "/region"]),
         section("/finance", "Деньги", financeTabsFor(role)),
         section(
           "/plans",

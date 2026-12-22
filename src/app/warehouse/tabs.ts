@@ -25,6 +25,8 @@ export const WAREHOUSE_TABS: SectionTab[] = [
     { href: "/warehouse/company", label: "На нужды компании" },
     { href: "/warehouse/to-office", label: "В офис и обратно" },
   ]),
+  // Жалобы на отгруженный цветок своего производства — только просмотр, без сумм (22.12.2026, `warehouseClaims.ts`).
+  { href: "/warehouse/claims", label: "Рекламации" },
   // Приход, отгрузки, списания и остаток за месяц — «как у клиентов» (просьба владельца).
   { href: "/warehouse/analytics", label: "Аналитика" },
 ];

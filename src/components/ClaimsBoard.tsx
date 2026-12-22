@@ -59,9 +59,12 @@ const OPEN_PAGE = 4;
 export default function ClaimsBoard({
   claims,
   canDecide,
+  stock = false,
 }: {
   claims: ClaimView[];
   canDecide: boolean;
+  /** Вид для зав. складом: позиции и отгруженное вместо денег. */
+  stock?: boolean;
 }) {
   const open = claims.filter((c) => c.status === CLAIM_STATUSES.NEW);
   const done = claims.filter((c) => c.status !== CLAIM_STATUSES.NEW);
@@ -92,7 +95,7 @@ export default function ClaimsBoard({
         <StatTile
           label="Ждут решения"
           value={String(open.length)}
-          sub={open.length ? money(open.reduce((s, c) => s + c.orderTotal, 0)) + " в заявках" : "нерешённых нет"}
+          sub={stock ? (open.length ? "решает бухгалтер" : "нерешённых нет") : open.length ? money(open.reduce((s, c) => s + c.orderTotal, 0)) + " в заявках" : "нерешённых нет"}
           tone={open.length ? "warning" : "good"}
         />
         <StatTile label="Проведено" value={String(accepted.length)} sub="заявка пересчитана" />
@@ -145,7 +148,7 @@ export default function ClaimsBoard({
             <>
               <div className="divide-y divide-line-hairline">
                 {pageSlice(openRows, page, OPEN_PAGE).map((claim) => (
-                  <OpenClaim key={claim.claimId} claim={claim} canDecide={canDecide} />
+                  <OpenClaim key={claim.claimId} claim={claim} canDecide={canDecide} stock={stock} />
                 ))}
               </div>
               <Pager total={openRows.length} page={page} onPage={setPage} size={OPEN_PAGE} what="рекламаций" />
@@ -163,7 +166,7 @@ export default function ClaimsBoard({
                     <th className="px-4 py-2.5 font-medium">Клиент</th>
                     <th className="px-4 py-2.5 font-medium">Причина</th>
                     <th className="px-4 py-2.5 font-medium">Решение</th>
-                    <th className="px-4 py-2.5 font-medium text-right">Итог</th>
+                    <th className={clsx("px-4 py-2.5 font-medium", !stock && "text-right")}>{stock ? "Отгружено" : "Итог"}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -188,9 +191,15 @@ export default function ClaimsBoard({
                         </Pill>
                         {c.decision && <span className="block text-xs text-ink-muted mt-0.5">{c.decision}</span>}
                       </td>
-                      <td data-label="Итог" className="px-4 py-2.5 tabular-nums whitespace-nowrap text-right">
-                        {money(c.orderTotal)}
-                      </td>
+                      {stock ? (
+                        <td data-label="Отгружено" className="px-4 py-2.5">
+                          <ShippedItems items={c.items} />
+                        </td>
+                      ) : (
+                        <td data-label="Итог" className="px-4 py-2.5 tabular-nums whitespace-nowrap text-right">
+                          {money(c.orderTotal)}
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
@@ -204,7 +213,20 @@ export default function ClaimsBoard({
   );
 }
 
-function OpenClaim({ claim, canDecide }: { claim: ClaimView; canDecide: boolean }) {
+/** Что уехало по этой заявке: сорт, ростовка и стебли. */
+function ShippedItems({ items }: { items: ClaimView["items"] }) {
+  return (
+    <ul className="space-y-0.5 text-sm">
+      {items.map((i) => (
+        <li key={i.itemId}>
+          {i.label}: <span className="tabular-nums">{i.shippedQuantity.toLocaleString("ru-RU")} шт.</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function OpenClaim({ claim, canDecide, stock }: { claim: ClaimView; canDecide: boolean; stock: boolean }) {
   const router = useRouter();
   const [mode, setMode] = useState<"none" | "recalc" | "reject">("none");
   const [values, setValues] = useState(() =>
@@ -268,10 +290,16 @@ function OpenClaim({ claim, canDecide }: { claim: ClaimView; canDecide: boolean 
           </h3>
           <p className="text-sm text-ink-secondary mt-0.5">{claim.comment}</p>
           <p className="text-xs text-ink-muted mt-1">
-            Подал {claim.managerName} · {formatMoment(claim.createdAt)} · счёт{" "}
-            {money(claim.orderTotal)}
-            {claim.paidAmount > 0 && ` · получено ${money(claim.paidAmount)}`}
+            Подал {claim.managerName} · {formatMoment(claim.createdAt)}
+            {!stock && ` · счёт ${money(claim.orderTotal)}`}
+            {!stock && claim.paidAmount > 0 && ` · получено ${money(claim.paidAmount)}`}
           </p>
+          {stock && (
+            <div className="mt-2">
+              <p className="text-xs text-ink-muted mb-0.5">Отгружено по заявке</p>
+              <ShippedItems items={claim.items} />
+            </div>
+          )}
         </div>
         {canDecide && mode === "none" && (
           <div className="flex gap-2">

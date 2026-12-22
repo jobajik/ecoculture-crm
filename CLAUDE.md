@@ -1069,6 +1069,11 @@ office_retail, leadgen, agronomist): 11.11.2026 — ноль замечаний,
 Главной нет — «/» уводит в переписки; в меню пять пунктов: Переписки, С рекламы, Продажи, Заявки, Оплаты. Завести ещё одного
 маркетолога — «Настройки → Сотрудники», роль «Маркетолог».
 
+**Рекламации у зав. складом (22.12.2026)** — владелец: «дать». «Склад → Рекламации» (`/warehouse/claims`, `warehouseClaims.ts`,
+проверка `check-warehouse-claims`): жалобы на отгруженный цветок СВОЕГО производства, только просмотр. В смешанной заявке — лишь
+свои позиции, сумм нет вовсе (на сервере нули). Раздел «Оплаты» складу по-прежнему закрыт. У владельца пункта в меню «Склад» нет:
+рекламации у него в «Оплатах».
+
 **«Записали не то» — правки склада задним числом (12.11.2026)**, владелец переслал три просьбы зав. складом Rose Farm.
 Формы CRM такое не умеют (заявка уже отгружена и оплачена, партия тронута), поэтому — скрипты; все без `--yes` только
 показывают, пишут одной атомарной записью, перед правкой таблицы — копия:
@@ -4832,7 +4837,7 @@ src/
 `check-payment-stage`, `check-order-delete`, `check-action-refusals`, `check-sheet-cell`,
 `check-auth-role`, `check-cash-by-flower`, `check-payments`, `check-writeoff-bulk`,
 `check-integrity`, `check-order-stage`, `check-plan-overview`, `check-order-return`,
-`check-price-groups`, `check-client-analytics`, `check-stock-analytics`, `check-finance-analytics`, `check-leads`, `check-kaspi`, `check-payment-status`, `check-talks`, `check-calls`, `check-broadcasts`, `check-point`, `check-wa-automation`, `check-flower-sales`, `check-period-nav`, `check-bot-order`, `check-phone`, `check-bot-photos`, `check-office`, `check-batch-fix`, `check-bot-turn`, `check-wa-lines`, `check-auto-broadcast`, `check-staff-command`, `check-leads-bulk`, `check-payroll`, `check-payroll-work`, `check-greenhouse`, `check-intake`, `check-pickup`, `check-palette`, `check-form-feedback`, `check-today-queue`, `check-people`, `check-myday-retail`, `check-myday-agronomist`, `check-person-card`, `check-volume-discount`, `check-base-caller`, `check-qualify`, `check-zemfira-day`, `check-data-lock`.
+`check-price-groups`, `check-client-analytics`, `check-stock-analytics`, `check-finance-analytics`, `check-leads`, `check-kaspi`, `check-payment-status`, `check-talks`, `check-calls`, `check-broadcasts`, `check-point`, `check-wa-automation`, `check-flower-sales`, `check-period-nav`, `check-bot-order`, `check-phone`, `check-bot-photos`, `check-office`, `check-batch-fix`, `check-bot-turn`, `check-wa-lines`, `check-auto-broadcast`, `check-staff-command`, `check-leads-bulk`, `check-payroll`, `check-payroll-work`, `check-greenhouse`, `check-intake`, `check-pickup`, `check-palette`, `check-form-feedback`, `check-today-queue`, `check-people`, `check-myday-retail`, `check-myday-agronomist`, `check-person-card`, `check-volume-discount`, `check-base-caller`, `check-qualify`, `check-zemfira-day`, `check-data-lock`, `check-warehouse-claims`.
 
 - `check-planning` — роли РОПа и агронома, изоляция производств, упсерт без дублей, выход высшей;
 - `check-balance` — блоки направлений и целочисленное распределение остатка;
