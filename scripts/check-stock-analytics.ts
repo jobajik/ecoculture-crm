@@ -72,6 +72,11 @@ const broken = batches.map((b) => (b.batchId === "C1" ? { ...b, quantityRemainin
 const x = buildStockAnalytics({ batches: broken, shipments, writeoffs, takeouts, orders, settings, period: "2026-09", today: "2026-09-24" });
 check("неучтённое движение видно отдельной цифрой", x.unexplained === -50, String(x.unexplained));
 
+// Склад города (22.12.2026): опт на город уже ушёл со склада — партия города не считается ни остатком, ни продажей.
+const city = { ...batch("A1", "rose", "Prestige", "60", "2026-09-06", 0, 200, "2026-08-20"), store: "astana", sourceBatchId: "R2" } as Batch;
+const withCity = buildStockAnalytics({ batches: [...batches, city], shipments: [...shipments, ship("A1", "O-CL", "2026-09-10", 50)], writeoffs, takeouts, orders, settings, period: "2026-09", today: "2026-09-24", now: new Date("2026-09-24T12:00:00") });
+check("склад города не попадает в наш остаток, просрочку и отгрузки", withCity.current.closing === c.closing && withCity.unexplained === 0 && withCity.expiredNow === a.expiredNow && withCity.shipped === a.shipped, JSON.stringify([withCity.unexplained, withCity.expiredNow, withCity.shipped]));
+
 // Производство: зав. складом Есентая видит только хризантему.
 const e = buildStockAnalytics({ batches, shipments, writeoffs, takeouts, orders, settings, period: "2026-09", today: "2026-09-24", farm: "esentai" });
 check("Есентай: только хризантема", e.byFlower.length === 1 && e.byFlower[0].key === "chrysanthemum" && e.current.received === 800 && e.current.toClients === 600);

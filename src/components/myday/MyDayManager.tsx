@@ -20,7 +20,7 @@ import { formatDay } from "@/lib/formatDate";
 import { listBatches } from "@/lib/repo/batches";
 import { getSettings } from "@/lib/repo/settings";
 import { getStockSnapshot, type StockSnapshot } from "@/lib/stock";
-import { REGION_STORES, inStore, isRegionStore, normalizeStore, regionStoreInfo } from "@/lib/officeStore";
+import { inStore, isRegionStore, normalizeStore, oursOnly, regionStockLines, regionStoreInfo } from "@/lib/officeStore";
 import { shelfNoteOf } from "@/lib/shelfLife";
 import StockAgeCard from "./StockAgeCard";
 import DayCard, { DayEmpty, DayGroup, DayRow } from "./DayCard";
@@ -116,11 +116,9 @@ async function loadManagerStock(user: DayUser): Promise<ManagerStock | null> {
     const [batches, settings] = await Promise.all([listBatches(), getSettings()]);
     const seat = normalizeStore(user.store);
     const city = isRegionStore(seat) ? seat : "";
-    const shown = city ? inStore(batches, city) : batches.filter((b) => !isRegionStore(b.store));
+    const shown = city ? inStore(batches, city) : oursOnly(batches);
     const snapshot = await getStockSnapshot(new Date(), { batches: shown, settings });
-    const regions = city
-      ? []
-      : REGION_STORES.map((r) => ({ code: r.code, label: r.label, stems: inStore(batches, r.code).reduce((s, b) => s + Math.max(0, b.quantityRemaining), 0) })).filter((r) => r.stems > 0);
+    const regions = city ? [] : regionStockLines(batches);
     return { snapshot, shelfNote: shelfNoteOf(settings), href: "/warehouse/stock?view=dates", city, regions };
   } catch {
     return null;

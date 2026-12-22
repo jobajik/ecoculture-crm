@@ -1,3 +1,4 @@
+import { oursOnly } from "./officeStore";
 import {
   FLOWER_TYPE_LABELS,
   FLOWER_TYPE_LABELS_PLURAL,
@@ -149,7 +150,9 @@ export function buildStockAnalytics(input: {
   }, "");
 
   const own = (b: Batch | undefined): b is Batch => !!b && (!farm || getFarmFor(b.flowerType) === farm);
-  const batches = input.batches.filter((b) => own(b));
+  // Без складов городов (`oursOnly`): «объём на город» здесь уже ушёл со склада (toRegions), и те же стебли на складе
+  // города считались бы второй раз — и остатком, и «необъяснённой разницей», и продажей города.
+  const batches = oursOnly(input.batches).filter((b) => own(b));
   const byId = new Map(batches.map((b) => [b.batchId, b]));
   const orderById = new Map(input.orders.map((o) => [o.orderId, o]));
 
