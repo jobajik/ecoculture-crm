@@ -1,3 +1,4 @@
+import { exclusive } from "../dataLock";
 import { sheetNumber } from "../sheetCell";
 import { commitAtomic, prefetchTables, readTable, rowAs, rowToRecord, SHEET_TABS, type WriteOp } from "../sheets";
 import { toIsoDateTime } from "../sheetDate";
@@ -59,7 +60,7 @@ export async function listRegionReceipts(): Promise<(TruckReceiptRow & { receipt
   }
 }
 
-export async function commitTruckReceipt(input: {
+async function commitTruckReceiptNow(input: {
   orderId: string;
   store: StoreCode;
   access: RegionAccess;
@@ -178,7 +179,7 @@ export async function prefetchRegion(): Promise<void> {
  * дописанные складом позиции (заказа города нет — заявка «объём на город» заводится тут же), статусы заявок и журнал
  * отгрузок. На склад города цветок ляжет приёмкой (`commitTruckReceipt`).
  */
-export async function commitTruckLoad(input: {
+async function commitTruckLoadNow(input: {
   store: StoreCode;
   /** День фуры — день отгрузки заказов города. */
   day: string;
@@ -345,4 +346,12 @@ export async function commitTruckLoad(input: {
     refused,
     orderIds: Array.from(new Set([...touched, ...(newOrderId ? [newOrderId] : [])])),
   };
+}
+
+// Чтение, расчёт и запись — под общим замком (`dataLock.ts`): двое одновременно не затирают друг друга.
+export async function commitTruckReceipt(...args: Parameters<typeof commitTruckReceiptNow>): ReturnType<typeof commitTruckReceiptNow> {
+  return exclusive(() => commitTruckReceiptNow(...args));
+}
+export async function commitTruckLoad(...args: Parameters<typeof commitTruckLoadNow>): ReturnType<typeof commitTruckLoadNow> {
+  return exclusive(() => commitTruckLoadNow(...args));
 }

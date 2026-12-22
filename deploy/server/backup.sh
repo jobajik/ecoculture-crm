@@ -9,3 +9,5 @@ DAY="$D/day/crm-$(date +%Y%m%d).dump"; [ -f "$DAY" ] || cp "$F" "$DAY"
 ls -1t "$D"/hour/*.dump | tail -n +49 | xargs -r rm -f; ls -1t "$D"/day/*.dump | tail -n +31 | xargs -r rm -f
 # История правок старше 180 дней не нужна.
 psql -qd crm -c "delete from crm_history where at < now() - interval '180 days'"
+# Служебные вкладки (память бота, статусы рассылок, отметки помощника) правятся на каждое сообщение — им хватает двух недель.
+psql -qd crm -c "delete from crm_history where at < now() - interval '14 days' and (tab in ('BotChats','BroadcastRecipients','Broadcasts','WaStatuses','WaFiles','WaLines','ClientHabits') or (tab = 'Settings' and old_cells[1] ~ '^(Assistant|Staff)'))"

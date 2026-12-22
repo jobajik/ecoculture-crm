@@ -55,12 +55,14 @@ export async function createBackup(
   now: Date = new Date(),
   onProgress: BackupProgress = () => {},
   /** Сколько раз повторить чтение вкладки и сколько ждать между попытками (ночной запуск живёт минуту — ждёт меньше). */
-  options: { retries?: number; retryPauseMs?: number } = {}
+  options: { retries?: number; retryPauseMs?: number; /** Копия вкладок зарплаты и теплицы — отдельным файлом. */ payroll?: boolean } = {}
 ): Promise<BackupResult> {
   const sheets = client();
   // Зарплата лежит в отдельной таблице и в общую копию не идёт: владелец вынес её, чтобы оклады не было видно
   // рядом с данными CRM, — копия с ними этого смысла лишила бы. У Google есть своя история версий файла.
-  const tabs = Object.values(SHEET_TABS).filter((t) => !isPayrollTab(t));
+  // С переездом на свой сервер (23.12.2026) эта таблица больше не обновляется, и история Google её не спасёт: поэтому
+  // ночью делается вторая копия — `payroll: true`, своим файлом, рядом с данными CRM оклады по-прежнему не лежат.
+  const tabs = Object.values(SHEET_TABS).filter((t) => isPayrollTab(t) === (options.payroll === true));
 
   // Сначала читаем всё, и только потом создаём файл: если чтение упадёт, лучше
   // не оставлять в диске пустую копию, которая выглядит как удачная.
@@ -97,7 +99,7 @@ export async function createBackup(
   }
 
   const stamp = now.toISOString().slice(0, 16).replace("T", " ");
-  const title = `Ecoculture-CRM — копия ${stamp}`;
+  const title = options.payroll ? `Ecoculture — зарплата и теплица, копия ${stamp}` : `Ecoculture-CRM — копия ${stamp}`;
 
   onProgress(`  Создаю файл «${title}» (${rows} строк) — это самая долгая часть…`);
 

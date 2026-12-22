@@ -45,6 +45,8 @@ import {
   ROLES,
 } from "@/lib/constants";
 import { guard } from "@/lib/actionResult";
+// Действия, которые пишут число, посчитанное из прочитанного, — под общим замком.
+import { exclusive } from "@/lib/dataLock";
 import { forgetReads } from "@/lib/sheets";
 import { writeTotalsAfter } from "@/lib/paymentWrite";
 
@@ -779,15 +781,15 @@ async function setRealizationActionInner(orderId: string, value: string | Record
 // ---------------------------------------------------------------------------
 
 export async function setPaymentAction(...args: Parameters<typeof setPaymentActionInner>) {
-  return guard(() => setPaymentActionInner(...args));
+  return guard(() => exclusive(() => setPaymentActionInner(...args)));
 }
 
 export async function setPaymentByFarmAction(...args: Parameters<typeof setPaymentByFarmActionInner>) {
-  return guard(() => setPaymentByFarmActionInner(...args));
+  return guard(() => exclusive(() => setPaymentByFarmActionInner(...args)));
 }
 
 export async function setPaidAction(...args: Parameters<typeof setPaidActionInner>) {
-  return guard(() => setPaidActionInner(...args));
+  return guard(() => exclusive(() => setPaidActionInner(...args)));
 }
 
 export async function setInvoiceSentAction(...args: Parameters<typeof setInvoiceSentActionInner>) {
@@ -803,7 +805,7 @@ export async function setPromiseAction(...args: Parameters<typeof setPromiseActi
 }
 
 export async function recalculateOrderAction(...args: Parameters<typeof recalculateOrderActionInner>) {
-  return guard(() => recalculateOrderActionInner(...args));
+  return guard(() => exclusive(() => recalculateOrderActionInner(...args)));
 }
 
 export async function createClaimAction(...args: Parameters<typeof createClaimActionInner>) {
@@ -819,11 +821,11 @@ export async function setManagerConfirmedAction(...args: Parameters<typeof setMa
 }
 
 export async function addPaymentAction(...args: Parameters<typeof addPaymentActionInner>) {
-  return guard(() => addPaymentActionInner(...args));
+  return guard(() => exclusive(() => addPaymentActionInner(...args)));
 }
 
 export async function removePaymentAction(...args: Parameters<typeof removePaymentActionInner>) {
-  return guard(() => removePaymentActionInner(...args));
+  return guard(() => exclusive(() => removePaymentActionInner(...args)));
 }
 
 export async function setRealizationAction(...args: Parameters<typeof setRealizationActionInner>) {

@@ -25,6 +25,6 @@ on)
   install -m 644 /opt/crm/cron.crm /etc/cron.d/crm; systemctl reload-or-restart cron
   install -d -o crm -g crm /srv/crm/backups; runuser -u crm -- /opt/crm/backup.sh; ls -la /srv/crm/backups/hour | tail -1; echo "РАСПИСАНИЯ И КОПИИ ВКЛЮЧЕНЫ" ;;
 front)
-  cp /opt/crm/Caddyfile /etc/caddy/Caddyfile; caddy validate --config /etc/caddy/Caddyfile 2>&1 | tail -1; systemctl reload caddy; echo "АДРЕСА ПЕРЕКЛЮЧЕНЫ" ;;
+  cp /opt/crm/Caddyfile /etc/caddy/Caddyfile; caddy validate --config /etc/caddy/Caddyfile 2>&1 | tail -1; systemctl reload caddy; systemctl disable --now crm@test || true; echo "АДРЕСА ПЕРЕКЛЮЧЕНЫ, пробный сайт остановлен" ;;
 *) echo "check | import | on | front"; exit 1 ;;
 esac

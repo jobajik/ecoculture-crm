@@ -1,3 +1,4 @@
+import { exclusive } from "../dataLock";
 import { sheetNumber } from "../sheetCell";
 import { commitAtomic, readTable, rowAs, rowToRecord, SHEET_TABS, type WriteOp } from "../sheets";
 import { generateId } from "../id";
@@ -109,7 +110,7 @@ function batchOps(data: Loaded, delta: Map<string, number>): WriteOp[] {
   return ops;
 }
 
-export async function commitRfEdit(input: {
+async function commitRfEditNow(input: {
   orderId: string;
   actor: { email: string; role: string | null | undefined; farm: string | null | undefined };
   edit: RfEditInput;
@@ -220,7 +221,7 @@ export async function commitRfEdit(input: {
   return plan;
 }
 
-export async function commitRfCancel(input: {
+async function commitRfCancelNow(input: {
   orderId: string;
   actor: { email: string; role: string | null | undefined; farm: string | null | undefined };
   reason: string;
@@ -248,4 +249,12 @@ export async function commitRfCancel(input: {
   if (back.journal.length > 0) ops.push({ kind: "append", tab: SHEET_TABS.SHIPMENTS, records: back.journal });
   await commitAtomic(ops);
   return plan;
+}
+
+// Чтение, расчёт и запись — под общим замком (`dataLock.ts`): двое одновременно не затирают друг друга.
+export async function commitRfEdit(...args: Parameters<typeof commitRfEditNow>): ReturnType<typeof commitRfEditNow> {
+  return exclusive(() => commitRfEditNow(...args));
+}
+export async function commitRfCancel(...args: Parameters<typeof commitRfCancelNow>): ReturnType<typeof commitRfCancelNow> {
+  return exclusive(() => commitRfCancelNow(...args));
 }

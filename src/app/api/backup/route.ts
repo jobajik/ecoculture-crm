@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { createBackup } from "@/lib/backup";
+import { pgMode } from "@/lib/pgTables";
 import { ROLES } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
@@ -28,8 +29,18 @@ export async function GET(request: Request) {
 
   try {
     const result = await createBackup(new Date(), () => {}, { retries: 2, retryPauseMs: 4000 });
+    // Данные на своём сервере: зарплата и теплица — вторым файлом (в основную копию они не идут). Не вышло — основная
+    // копия всё равно сделана, причина видна в ответе и в журнале расписаний.
+    let payroll = "";
+    if (pgMode()) {
+      payroll = await createBackup(new Date(), () => {}, { retries: 2, retryPauseMs: 4000, payroll: true }).then(
+        (r) => `${r.tabs} вкл., ${r.rows} строк`,
+        (e) => `не сделана: ${e instanceof Error ? e.message : e}`
+      );
+    }
     return Response.json({
       ok: true,
+      payroll,
       title: result.title,
       url: result.url,
       tabs: result.tabs,

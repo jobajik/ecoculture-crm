@@ -1,3 +1,4 @@
+import { exclusive } from "../dataLock";
 import { commitAtomic, readTable, rowAs, rowToRecord, SHEET_TABS, type WriteOp } from "../sheets";
 import { sheetNumber } from "../sheetCell";
 import { generateId } from "../id";
@@ -12,7 +13,7 @@ import { toOrder, toOrderItem } from "./orders";
  * запросом (грабли 1.15, 1.16): цветок позиций, «получено» по компаниям, строки журнала платежей и след в журнале
  * денег. Половина перевода — позиция уже у Rose Farm, а деньги за неё числятся за Есентаем — это неверный счёт.
  */
-export async function commitFarmSwitch(input: {
+async function commitFarmSwitchNow(input: {
   orderId: string;
   itemIds: string[];
   actor: { email: string; role: string | null | undefined; farm: string | null | undefined };
@@ -113,4 +114,9 @@ export async function commitFarmSwitch(input: {
   });
   await commitAtomic(ops);
   return { plan, total };
+}
+
+// Чтение, расчёт и запись — под общим замком (`dataLock.ts`): двое одновременно не затирают друг друга.
+export async function commitFarmSwitch(...args: Parameters<typeof commitFarmSwitchNow>): ReturnType<typeof commitFarmSwitchNow> {
+  return exclusive(() => commitFarmSwitchNow(...args));
 }
