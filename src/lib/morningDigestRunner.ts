@@ -24,7 +24,7 @@ import { parsePush, pushLineText, pushLines, pushSold, SALES_PUSH_SETTING } from
 import { getCurrentPrices } from "./repo/prices";
 import { priceFor } from "./priceList";
 import { stockMap as liveStockMap } from "./botKnowledge";
-import { inStore, oursOnly, regionStockLines } from "./officeStore";
+import { inStore } from "./officeStore";
 import { isNotASale } from "./orderKind";
 
 const SITE = () => (process.env.NEXTAUTH_URL || "https://www.crm-ecoculture.kz").replace(/\/+$/, "");
@@ -51,8 +51,8 @@ export async function buildMorningDigestParts(now: Date = new Date()): Promise<s
     listUsers(),
   ]);
   const today = localDayKey(now);
-  // Тот же склад, что на главной CRM, — основной и офис; города отдельной строкой (`oursOnly`, 22.12.2026).
-  const inStock = oursOnly(batches).filter((b) => b.quantityRemaining > 0);
+  // Только склад теплицы — основной, без офиса и городов (22.12.2026, владелец: «скидывай стоки по теплице только»).
+  const inStock = inStore(batches, "").filter((b) => b.quantityRemaining > 0);
   const infos = inStock.map((b) => computeBatchStorageInfo(b, settings, now));
   const expiredStems = infos.filter((i) => i.status === "critical").reduce((s, i) => s + i.batch.quantityRemaining, 0);
   // Склад по цветкам: всего и сколько из этого дольше срока хранения.
@@ -91,7 +91,6 @@ export async function buildMorningDigestParts(now: Date = new Date()): Promise<s
     attention: focus?.attention ?? [],
     names: nameIndex(users),
     stock,
-    cities: regionStockLines(batches),
     dayOf: (iso) => localDayKey(new Date(iso)),
     site: SITE(),
   });

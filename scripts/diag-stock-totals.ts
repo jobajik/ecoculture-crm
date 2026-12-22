@@ -35,6 +35,8 @@ async function main() {
   };
   show("ВСЕ ПАРТИИ (старая сводка)", batches);
   show("НАШ СКЛАД — основной и офис", oursOnly(batches));
+  show("ТЕПЛИЦА — только основной (так в сводке)", inStore(batches, ""));
+  show("ОФИС", inStore(batches, "office"));
   for (const r of regionStockLines(batches)) show(r.label, inStore(batches, r.code));
 }
 
