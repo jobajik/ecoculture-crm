@@ -75,6 +75,8 @@ export const SHEET_TABS = {
   WAYBILLS: "Waybills",
   // Приёмка фур в регионах (17.11.2026, `regionTruck.ts`): строка на позицию — сколько отгрузили и сколько принял город.
   REGION_RECEIPTS: "RegionReceipts",
+  // Предзаказ на фуру (22.12.2026, `truckPlan.ts`): спрос клиентов от менеджеров города и запрос города складу с ответом.
+  TRUCK_PLANS: "TruckPlans",
   // Квалификация клиентской базы (11.12.2026, `qualify.ts`): строка на звонок менеджера — кто это, что берёт, нужен ли
   // он нам, забрал ли менеджер его себе. Только дописывается; состояние человека — последняя строка по его номеру.
   QUALIFICATIONS: "Qualifications",
@@ -763,6 +765,29 @@ export const SHEET_HEADERS: Record<string, string[]> = {
     "MessageID",
     "ByEmail",
     "SentAt",
+  ],
+  // Предзаказ на фуру. `Kind`: need — спрос под клиента (вписал менеджер города), pre — позиция запроса складу.
+  // `Status`: open — в работе, done — вошло в заказ, cancelled — снято. `Answer` пуст — склад ещё не ответил.
+  [SHEET_TABS.TRUCK_PLANS]: [
+    "PlanID",
+    "CreatedAt",
+    "Kind",
+    "Store",
+    "TruckDay",
+    "FlowerType",
+    "Variety",
+    "Grade",
+    "Wholesale",
+    "Retail",
+    "Note",
+    "ByEmail",
+    "Status",
+    "Answer",
+    "AnswerNote",
+    "AnsweredAt",
+    "AnsweredBy",
+    "DoneAt",
+    "OrderIDs",
   ],
   // Приёмка фуры директором региона: что склад отгрузил по позиции заявки (с прошлой приёмки) и сколько город принял.
   // Разница — недостача, причина — в Note. Только дописывается.

@@ -42,6 +42,8 @@ const U = [
   // Регионы (17.11.2026): директор Караганды, директор Семея и менеджер Астаны без флага директора.
   ["arman@demo.kz", "Арман Жумабеков", "manager", ""],
   ["bolat@demo.kz", "Болат Сериков", "manager", ""],
+  // Второй менеджер Караганды (22.12.2026): при главном менеджере подаёт спрос, а не заказ (`truckPlan.ts`).
+  ["dana@demo.kz", "Дана Касымова", "manager", ""],
   ["saltanat@demo.kz", "Салтанат Абенова", "manager", ""],
   // Обзвон базы (11.12.2026): новый менеджер без своих клиентов — ей открыта вся база, кроме постоянников троих.
   ["natalya@demo.kz", "Наталья Ким", "manager", ""],
@@ -463,6 +465,7 @@ tab("Settings", [
       // Салтанат снята с квалификации (14.12.2026): вкладки у неё нет, её доля ничьих расходится по остальным.
       "saltanat@demo.kz": { city: "Астана", shipWeekday: 1, female: true, qualify: false },
       "arman@demo.kz": { city: "Караганда", shipWeekday: 2, director: true },
+      "dana@demo.kz": { city: "Караганда", shipWeekday: 2, female: true },
       "bolat@demo.kz": { city: "Семей", shipWeekday: 2, director: true },
       "natalya@demo.kz": { female: true, callBase: { except: ["ilyas@demo.kz", "emil@demo.kz", "ilgar@demo.kz"] } },
     }),

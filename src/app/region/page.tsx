@@ -21,6 +21,8 @@ import {
 import { shipDayLabel } from "@/lib/managerProfile";
 import { managerProfiles } from "@/lib/repo/regionStore";
 import { listRegionReceipts, prefetchRegion } from "@/lib/repo/regionTruck";
+import { listTruckPlans } from "@/lib/repo/truckPlan";
+import { answerDay, buildCityPlan, finalLate } from "@/lib/truckPlan";
 import { listOrdersWithItems } from "@/lib/repo/orders";
 import { listClients } from "@/lib/repo/clients";
 import { listShipments } from "@/lib/repo/shipments";
@@ -54,7 +56,7 @@ export default async function RegionsPage({ searchParams }: { searchParams?: { a
     );
   }
   await prefetchRegion();
-  const [profiles, users, orders, clients, shipments, moves, receipts, batches] = await Promise.all([
+  const [profiles, users, orders, clients, shipments, moves, receipts, batches, plans] = await Promise.all([
     managerProfiles().catch(() => ({})),
     listUsers().catch(() => []),
     listOrdersWithItems(),
@@ -63,6 +65,7 @@ export default async function RegionsPage({ searchParams }: { searchParams?: { a
     listStockMoves(),
     listRegionReceipts(),
     listBatches(),
+    listTruckPlans(),
   ]);
   const today = localDayKey();
   const hour = almatyHourOf(new Date());
@@ -90,7 +93,12 @@ export default async function RegionsPage({ searchParams }: { searchParams?: { a
           .filter((o) => o.status !== ORDER_STATUSES.CANCELLED)
           .map((o) => orderPayState(o, today))
       : [];
+    // Предзаказ у склада: ближайший открытый. Молчит склад после дня ответа или город после срока — красным.
+    const planDay = plans.filter((p) => p.kind === "pre" && p.status === "open" && p.store === info.code && p.truckDay >= today).map((p) => p.truckDay).sort()[0];
+    const plan = planDay ? buildCityPlan(plans, info.code, planDay) : null;
     return {
+      planText: !plan ? "" : plan.waiting > 0 ? `${nf(plan.asked)} шт. · склад ещё не ответил` : `${nf(plan.promised)} из ${nf(plan.asked)} шт. · ждёт подтверждения города`,
+      planLate: !!plan && (plan.waiting > 0 ? today > answerDay(planDay) : finalLate(planDay, today, hour)),
       info,
       access,
       seat,
@@ -157,6 +165,13 @@ export default async function RegionsPage({ searchParams }: { searchParams?: { a
               </Row>
               <Row label="На складе города">{nf(c.stock)} шт.</Row>
               <Row label="В пути — ждёт приёмки">{c.transit > 0 ? <b className="font-semibold text-status-warning-ink">{nf(c.transit)} шт.</b> : "нет"}</Row>
+              {c.planText && (
+                <Row label="Предзаказ">
+                  <Link href={`/region/${c.info.code}/plan`} className={c.planLate ? "text-status-critical hover:underline" : "hover:text-accent"}>
+                    {c.planText}
+                  </Link>
+                </Row>
+              )}
               <Row label="Заказано на фуру">{c.waitingOrders > 0 ? `${nf(c.waitingStems)} шт. · заказов: ${c.waitingOrders}` : "заказов нет"}</Row>
               {c.shortage > 0 && (
                 <Row label="Недостача при приёмке">

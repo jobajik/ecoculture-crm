@@ -59,9 +59,14 @@ export default async function MyDayCityStore({ user }: { user: { role: string; e
                 <span className="text-ink-secondary">Фуры в пути нет: всё отгруженное принято.</span>
               )}
             </span>
-            <Link href={`${base}/truck`} className={transit.length > 0 ? "btn-primary" : "btn-secondary"}>
-              {transit.length > 0 ? "Принять фуру" : "Фура"}
-            </Link>
+            <span className="flex flex-wrap gap-2">
+              <Link href={`${base}/plan`} className="btn-secondary">
+                Предзаказ
+              </Link>
+              <Link href={`${base}/truck`} className={transit.length > 0 ? "btn-primary" : "btn-secondary"}>
+                {transit.length > 0 ? "Принять фуру" : "Фура"}
+              </Link>
+            </span>
           </div>
           <div className={row}>
             <span className="mr-auto min-w-0">

@@ -4,13 +4,11 @@ import { revalidatePath } from "next/cache";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { guard } from "@/lib/actionResult";
-import { ORDER_KINDS, ORDER_STATUSES, ROLES } from "@/lib/constants";
-import { isRegionStore, normalizeStore, regionStoreInfo, type StoreCode } from "@/lib/officeStore";
+import { ORDER_STATUSES, ROLES } from "@/lib/constants";
+import { isRegionStore, normalizeStore, regionStoreInfo } from "@/lib/officeStore";
 import {
-  regionAccess,
   retailCardsOf,
   setRegionDirector,
-  splitTruckLines,
   truckCancelRefusal,
   truckKindOf,
   truckOrderRefusal,
@@ -19,33 +17,22 @@ import {
 } from "@/lib/regionTruck";
 import { commitTruckReceipt } from "@/lib/repo/regionTruck";
 import { updateManagerProfiles } from "@/lib/repo/regionStore";
-import { buildNewOrder, getOrderById, updateOrderNotes, updateOrderStatus, type NewOrderInput } from "@/lib/repo/orders";
+import { getOrderById, updateOrderNotes, updateOrderStatus } from "@/lib/repo/orders";
+import { buildTruckOrder, truckOrderOps } from "@/lib/repo/truckOrder";
 import { listClients } from "@/lib/repo/clients";
-import { getCurrentPrices } from "@/lib/repo/prices";
 import { listUsers, saveUser } from "@/lib/repo/users";
 import { cleanStaff, staffSaveRefusal, type StaffDraft } from "@/lib/staffRules";
-import { PRICE_KINDS, priceFor } from "@/lib/priceList";
-import { commitAtomic, forgetReads, SHEET_TABS } from "@/lib/sheets";
+import { commitAtomic, forgetReads } from "@/lib/sheets";
 import { localDayKey } from "@/lib/timezone";
 import { orderCode } from "@/lib/paymentStage";
 import { notifyWarehouseOfTruckOrder } from "@/lib/truckNotify";
 import { siteOrigin } from "@/lib/waybillKick";
+import { actorFor } from "./actor";
 
 /**
  * Действия раздела «Регион» (17.11.2026, правила — `src/lib/regionTruck.ts`): заказ на фуру, его отмена, приёмка фуры и
  * назначение директора города. Права — по посадке в город (`regionAccess`), а не по роли: директор — тот же менеджер.
  */
-async function actorFor(storeRaw: string) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.email) throw new Error("Не авторизован");
-  const store = normalizeStore(storeRaw);
-  const info = regionStoreInfo(store);
-  if (!isRegionStore(store) || !info) throw new Error("Город не из списка регионов");
-  const access = regionAccess({ role: session.user.role, store: session.user.store, director: session.user.director }, store);
-  if (!access.view) throw new Error("Это не ваш регион");
-  return { email: session.user.email.toLowerCase(), role: session.user.role ?? "", store: store as StoreCode, info, access };
-}
-
 function touch(store: string) {
   revalidatePath("/warehouse/trucks");
   revalidatePath("/region", "layout");
@@ -74,53 +61,8 @@ async function createTruckOrderActionInner(input: { store: string; deliveryDate:
   const refusal = truckOrderRefusal({ access: me.access, deliveryDate: input.deliveryDate, today: localDayKey(), lines, hasRetailCard: cards.length > 0 });
   if (refusal) throw new Error(refusal);
 
-  const split = splitTruckLines(lines);
-  const note = String(input.note ?? "").trim().slice(0, 300);
-  const notes = `Заказ на фуру от региона ${me.info.label}.${note ? ` ${note}` : ""}`;
-  const built: ReturnType<typeof buildNewOrder>[] = [];
-  if (split.wholesale.length > 0) {
-    built.push(
-      buildNewOrder({
-        kind: ORDER_KINDS.REGION,
-        direction: me.info.label,
-        clientId: "",
-        clientName: me.info.label,
-        clientPhone: "",
-        deliveryDate: input.deliveryDate,
-        notes,
-        confirmed: true,
-        items: split.wholesale.map((i) => ({ ...i, flowerType: i.flowerType as NewOrderInput["items"][number]["flowerType"], unitPrice: 0 })),
-        managerEmail: me.email,
-      })
-    );
-  }
-  if (split.retail.length > 0) {
-    const card = cards[0];
-    // Цена — внутренний прайс розницы, как в форме «Заявка в магазин». Нет цены — ноль: заказ не блокируем, сумму увидят
-    // в «Рознице» и поправят прайс.
-    const prices = await getCurrentPrices(undefined, PRICE_KINDS.RETAIL);
-    built.push(
-      buildNewOrder({
-        clientId: card.clientId,
-        clientName: card.name,
-        clientPhone: card.phone || "",
-        retail: card.retail,
-        deliveryDate: input.deliveryDate,
-        notes,
-        confirmed: true,
-        items: split.retail.map((i) => ({
-          ...i,
-          flowerType: i.flowerType as NewOrderInput["items"][number]["flowerType"],
-          unitPrice: priceFor(prices, i.flowerType, i.variety, i.grade),
-        })),
-        managerEmail: me.email,
-      })
-    );
-  }
-  await commitAtomic([
-    { kind: "append", tab: SHEET_TABS.ORDERS, records: built.map((b) => b.orderRecord) },
-    { kind: "append", tab: SHEET_TABS.ORDER_ITEMS, records: built.flatMap((b) => b.itemRecords) },
-  ]);
+  const { built, split } = await buildTruckOrder({ label: me.info.label, email: me.email, deliveryDate: input.deliveryDate, lines, note: input.note, card: cards[0] ?? null });
+  await commitAtomic(truckOrderOps(built));
   touch(me.store);
   revalidatePath("/warehouse/trucks");
   // Склад узнаёт о заказе сразу — сообщением в WhatsApp (номер из карточки сотрудника). Не ушло — заказ всё равно лежит

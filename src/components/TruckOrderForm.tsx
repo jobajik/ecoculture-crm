@@ -4,8 +4,9 @@ import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import { createTruckOrderAction } from "@/app/region/actions";
+import { sendTruckPlanAction } from "@/app/region/plan-actions";
 import { FLOWER_TYPES, formatGrade, getGradesFor, flowerPickLabel, type FlowerType } from "@/lib/constants";
-import { unwrapValue } from "@/lib/actionResult";
+import { unwrap, unwrapValue } from "@/lib/actionResult";
 import { FormError } from "@/components/FormError";
 import Icon from "@/components/Icon";
 
@@ -24,6 +25,10 @@ export interface TruckCatalogRow {
   coming: number;
   /** Не хватает под заявки клиентов города. */
   need: number;
+  /** Город продаёт в неделю; спрос менеджеров к этой фуре; сколько везти по подсказке (`truckPlan.ts`). */
+  weekly?: number;
+  demand?: number;
+  suggest?: number;
 }
 
 interface CustomRow {
@@ -42,6 +47,8 @@ function emptyCustom(varieties: Record<string, string[]>, flower: FlowerType = F
   return { flowerType: flower, variety: varieties[flower]?.[0] ?? "", grade: getGradesFor(flower)[0] ?? "", wholesale: "", retail: "" };
 }
 
+const suggested = (catalog: TruckCatalogRow[]) => Object.fromEntries(catalog.filter((c) => (c.suggest ?? 0) > 0).map((c) => [c.key, { w: String(c.suggest), r: "" }]));
+
 /**
  * Заказ на фуру от города (17.11.2026; с 22.11.2026 — списком, `regionTruck.ts`). Менеджер города видит всё, что сейчас
  * лежит на производстве, рядом — сколько этой позиции в городе и сколько уже едет, и просто вписывает количество:
@@ -57,6 +64,7 @@ export default function TruckOrderForm({
   varieties,
   retailCard,
   catalog,
+  plan = false,
 }: {
   store: string;
   city: string;
@@ -68,10 +76,12 @@ export default function TruckOrderForm({
   /** Название карточки наших магазинов города; пусто — магазинов в городе нет, колонки «в магазины» нет. */
   retailCard: string;
   catalog: TruckCatalogRow[];
+  /** Предзаказ: складу уходит запрос, а не заказ; количество заранее стоит по подсказке, день фуры не меняется. */
+  plan?: boolean;
 }) {
   const router = useRouter();
   const [deliveryDate, setDeliveryDate] = useState(initialDate);
-  const [qty, setQty] = useState<Record<string, { w: string; r: string }>>({});
+  const [qty, setQty] = useState<Record<string, { w: string; r: string }>>(() => (plan ? suggested(catalog) : {}));
   const [custom, setCustom] = useState<CustomRow[]>([]);
   const [flower, setFlower] = useState("");
   const [search, setSearch] = useState("");
@@ -128,6 +138,15 @@ export default function TruckOrderForm({
     setOnlyFilled(false);
   }
 
+  /** «На опт» — снова по подсказке; вписанное в магазины не трогаем. */
+  function backToSuggested() {
+    setQty((prev) => {
+      const next = suggested(catalog);
+      for (const [key, v] of Object.entries(prev)) if (v.r) next[key] = { w: next[key]?.w ?? "", r: v.r };
+      return next;
+    });
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
@@ -139,8 +158,9 @@ export default function TruckOrderForm({
     if (lines.length === 0) return setError("Впишите количество хотя бы по одной позиции");
     setBusy(true);
     try {
-      unwrapValue(await createTruckOrderAction({ store, deliveryDate, lines, note }));
-      router.push(`/region/${store}/truck?sent=1`);
+      if (plan) unwrap(await sendTruckPlanAction({ store, deliveryDate, lines, note }));
+      else unwrapValue(await createTruckOrderAction({ store, deliveryDate, lines, note }));
+      router.push(plan ? `/region/${store}/plan` : `/region/${store}/truck?sent=1`);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Не удалось отправить заказ");
@@ -158,14 +178,33 @@ export default function TruckOrderForm({
           <div className="label">Куда</div>
           <div className="font-medium text-lg">{city}</div>
         </div>
+        {plan ? (
+          <div>
+            <div className="label">Фура</div>
+            <div className="font-medium text-lg">{truckDayLabel}</div>
+          </div>
+        ) : (
         <label className="text-sm">
           <span className="label">День фуры</span>
           <input type="date" className="input !w-auto" value={deliveryDate} min={minDate} onChange={(e) => setDeliveryDate(e.target.value)} />
           <span className="block text-xs text-ink-muted mt-1">ближайшая — {truckDayLabel}</span>
         </label>
+        )}
       </div>
 
-      {needRows.length > 0 && (
+      {plan && (
+        <div className="card flex flex-wrap items-center gap-x-4 gap-y-2 bg-accent-soft/40 border-accent/20">
+          <div className="text-sm mr-auto">
+            <b className="font-semibold">Количество уже стоит по подсказке.</b>{" "}
+            <span className="text-ink-secondary">Две недели продаж города минус то, что лежит и едет, но не меньше спроса клиентов. Поправьте, где знаете лучше: праздник, крупный клиент, слабая неделя.</span>
+          </div>
+          <button type="button" className="btn-secondary" onClick={backToSuggested}>
+            Вернуть подсказку
+          </button>
+        </div>
+      )}
+
+      {!plan && needRows.length > 0 && (
         <div className="card flex flex-wrap items-center gap-x-4 gap-y-2 border-status-warning/40 bg-status-warning/10">
           <div className="text-sm mr-auto">
             <b className="font-semibold">Под заявки клиентов не хватает {nf(needRows.reduce((s, c) => s + c.need, 0))} шт.</b>{" "}
@@ -235,8 +274,10 @@ export default function TruckOrderForm({
                   <div className="font-medium">
                     {c.variety} <span className="text-ink-secondary font-normal">· {c.gradeLabel}</span>
                   </div>
-                  {(c.coming > 0 || c.need > 0) && (
+                  {(c.coming > 0 || c.need > 0 || (c.weekly ?? 0) > 0 || (c.demand ?? 0) > 0) && (
                     <div className="text-xs mt-0.5 flex flex-wrap gap-x-3">
+                      {(c.weekly ?? 0) > 0 && <span className="text-ink-muted">продаёте в неделю: {nf(c.weekly!)}</span>}
+                      {(c.demand ?? 0) > 0 && <span className="text-accent">спрос менеджеров: {nf(c.demand!)}</span>}
                       {c.coming > 0 && <span className="text-ink-muted">уже заказано или едет: {nf(c.coming)}</span>}
                       {c.need > 0 && <span className="text-status-warning-ink">под заявки не хватает: {nf(c.need)}</span>}
                     </div>
@@ -333,9 +374,8 @@ export default function TruckOrderForm({
       </label>
 
       <p className="text-xs text-ink-muted">
-        «На опт» — цветок ляжет на склад города сразу, как склад его отгрузит.{" "}
-        {retailCard ? `«В магазины» — уйдёт заявкой на «${retailCard}».` : "Наших магазинов в этом городе в CRM нет — заказ только на опт."} Склад увидит заказ сразу и ответит по каждой позиции: гружу, нет на складе
-        или замена.
+        {plan ? "Это ещё не заказ: склад ответит, что будет, и вы подтвердите. " : ""}«На опт» — цветок ляжет на склад города сразу, как склад его отгрузит.{" "}
+        {retailCard ? `«В магазины» — уйдёт заявкой на «${retailCard}».` : "Наших магазинов в этом городе в CRM нет — заказ только на опт."} {plan ? "Розу и эустому увидит склад Rose Farm, хризантему Есентая увидит склад Есентая." : "Склад увидит заказ сразу и ответит по каждой позиции: гружу, нет на складе или замена."}
       </p>
 
       {error && <FormError>{error}</FormError>}
@@ -350,9 +390,9 @@ export default function TruckOrderForm({
           </span>
         </span>
         <button type="submit" disabled={busy || wholesale + retail === 0} className="btn-primary disabled:opacity-50 sm:order-1">
-          {busy ? "Отправляю…" : "Отправить заказ складу"}
+          {busy ? "Отправляю…" : plan ? "Отправить предзаказ складу" : "Отправить заказ складу"}
         </button>
-        <button type="button" className="btn-secondary hidden sm:inline-flex sm:order-3" onClick={() => router.push(`/region/${store}/truck`)}>
+        <button type="button" className="btn-secondary hidden sm:inline-flex sm:order-3" onClick={() => router.push(plan ? `/region/${store}/plan` : `/region/${store}/truck`)}>
           Отмена
         </button>
       </div>

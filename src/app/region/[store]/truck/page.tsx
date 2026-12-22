@@ -75,10 +75,17 @@ export default async function RegionTruckPage({ params, searchParams }: { params
         icon="truck"
         tabs={r.headerTabs}
         actions={
-          r.access.order ? (
-            <Link href={`${base}/truck/new`} className="btn-primary">
-              + Заказ на фуру
-            </Link>
+          r.access.need ? (
+            <div className="flex gap-2">
+              {r.access.order && (
+                <Link href={`${base}/truck/new`} className="btn-secondary">
+                  Срочный заказ
+                </Link>
+              )}
+              <Link href={`${base}/plan`} className="btn-primary">
+                Предзаказ
+              </Link>
+            </div>
           ) : undefined
         }
       />

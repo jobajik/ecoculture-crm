@@ -1,4 +1,4 @@
-import type { SectionTab } from "./sectionViews";
+import { tabOfViews, type SectionTab } from "./sectionViews";
 import type { RegionAccess } from "./regionTruck";
 
 /**
@@ -9,7 +9,11 @@ export function regionTabsFor(store: string, access: Pick<RegionAccess, "keeper"
   const base = `/region/${store}`;
   return [
     { href: base, label: "Остатки" },
-    { href: `${base}/truck`, label: "Фура", match: [`${base}/truck`, `${base}/truck/new`] },
+    // Предзаказ — вид «Фуры», а не ещё одна вкладка (правило «парные страницы — виды», 12.11.2026).
+    ...tabOfViews("Фура", [
+      { href: `${base}/truck`, label: "Заказы и приёмка", match: [`${base}/truck`, `${base}/truck/new`] },
+      { href: `${base}/plan`, label: "Предзаказ", match: [`${base}/plan`, `${base}/plan/new`] },
+    ]),
     { href: `${base}/ship`, label: "Отгрузка клиентам" },
     ...(access.keeper ? [{ href: `${base}/writeoff`, label: "Списание" }] : []),
     ...(access.money ? [{ href: `${base}/money`, label: "Оплаты и долги" }] : []),
