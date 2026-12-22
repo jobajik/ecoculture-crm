@@ -10,7 +10,11 @@ import { tabOfViews, type SectionTab } from "@/lib/sectionViews";
 export const WAREHOUSE_TABS: SectionTab[] = [
   { href: "/warehouse", label: "Очередь на отгрузку" },
   // Заказы городов на фуру одной таблицей: что просили, что есть, что гружу (22.11.2026, `truckLoad.ts`).
-  { href: "/warehouse/trucks", label: "Фуры в регионы" },
+  // Второй вид — что города просят заранее и что из этого будет (22.12.2026, `truckPlan.ts`).
+  ...tabOfViews("Фуры в регионы", [
+    { href: "/warehouse/trucks", label: "Погрузка" },
+    { href: "/warehouse/plans", label: "Предзаказы городов" },
+  ]),
   { href: "/warehouse/picklist", label: "Лист сборки" },
   { href: "/warehouse/receive", label: "Приёмка" },
   // Что лежит: сорт × ростовка и по дням срезки (12.11.2026, владелец: «срочно — какие сорта и ростовки по складу»).

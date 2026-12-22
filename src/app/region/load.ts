@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { isRegionStore, normalizeStore, regionStoreInfo, type StoreCode } from "@/lib/officeStore";
 import { REGION_ACCEPT_FROM, buildTruckOrders, regionAccess, regionHome, regionSeat, retailCardsOf, type TruckOrderView } from "@/lib/regionTruck";
+import { cityPlanAccess } from "@/lib/truckPlan";
 import { regionTabsFor } from "@/lib/regionTabs";
 import { managerProfiles } from "@/lib/repo/regionStore";
 import { listRegionReceipts, prefetchRegion } from "@/lib/repo/regionTruck";
@@ -27,13 +28,14 @@ export async function loadRegion(storeParam: string) {
   if (!isRegionStore(store) || !info || store !== storeParam) notFound();
   const role = session?.user?.role ?? "";
   const actor = { role, store: session?.user?.store, director: session?.user?.director };
-  const access = regionAccess(actor, store);
   const home = regionHome(actor);
   await prefetchRegion();
   const [profiles, users] = await Promise.all([managerProfiles().catch(() => ({})), listUsers().catch(() => [])]);
   const seat = regionSeat(profiles, store);
+  const access = cityPlanAccess(regionAccess(actor, store), actor, seat.directors.length);
   const nameOf = (email: string) => users.find((u) => u.email.toLowerCase() === email.toLowerCase())?.name || email;
   const today = localDayKey();
+  const hour = almatyHourOf(new Date());
   return {
     session,
     role,
@@ -45,7 +47,8 @@ export async function loadRegion(storeParam: string) {
     seat,
     nameOf,
     today,
-    truckDay: nextTruckDay(today, seat.truckWeekday, almatyHourOf(new Date())),
+    hour,
+    truckDay: nextTruckDay(today, seat.truckWeekday, hour),
     /** Вкладки — в шапку страницы только тому, у кого раздел города свой (у остальных — полоса `RegionNav`). */
     tabs: regionTabsFor(store, access),
     headerTabs: home.all ? undefined : regionTabsFor(store, access),

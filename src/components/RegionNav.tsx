@@ -2,6 +2,7 @@ import Link from "next/link";
 import clsx from "clsx";
 import { REGION_STORES } from "@/lib/officeStore";
 import type { SectionTab } from "@/lib/sectionViews";
+import SectionViews from "./SectionViews";
 
 /**
  * Полоса раздела «Регионы» для тех, кто видит все города (владелец, РОП, зав. складом): город — кнопками, под ними
@@ -42,6 +43,7 @@ export default function RegionNav({ store, tabs, current }: { store: string; tab
           </Link>
         ))}
       </div>
+      <SectionViews tabs={tabs} />
     </div>
   );
 }

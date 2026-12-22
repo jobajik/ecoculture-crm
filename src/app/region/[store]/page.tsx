@@ -81,9 +81,9 @@ export default async function RegionStockPage({ params }: { params: { store: str
                 Пересчёт
               </Link>
             )}
-            {r.access.order && (
-              <Link href={`${base}/truck/new`} className="btn-primary">
-                + Заказ на фуру
+            {r.access.need && (
+              <Link href={`${base}/plan`} className="btn-primary">
+                Предзаказ
               </Link>
             )}
           </div>

@@ -11,6 +11,7 @@ import { buildTruckOrders, canLoadTrucks, retailCardsOf } from "@/lib/regionTruc
 import { mainStockMap, stockKey } from "@/lib/truckLoad";
 import { shipDayLabel } from "@/lib/managerProfile";
 import { listRegionReceipts, prefetchRegion } from "@/lib/repo/regionTruck";
+import { listTruckPlans } from "@/lib/repo/truckPlan";
 import { listOrdersWithItems } from "@/lib/repo/orders";
 import { listClients } from "@/lib/repo/clients";
 import { listShipments } from "@/lib/repo/shipments";
@@ -44,7 +45,7 @@ export default async function WarehouseTrucksPage() {
   }
 
   await prefetchRegion();
-  const [orders, clients, shipments, moves, receipts, batches, users] = await Promise.all([
+  const [orders, clients, shipments, moves, receipts, batches, users, plans] = await Promise.all([
     listOrdersWithItems(),
     listClients(),
     listShipments(),
@@ -52,6 +53,7 @@ export default async function WarehouseTrucksPage() {
     listRegionReceipts(),
     listBatches(),
     listUsers().catch(() => []),
+    listTruckPlans(),
   ]);
   const today = localDayKey();
   const from = addDaysToKey(today, -10);
@@ -141,9 +143,21 @@ export default async function WarehouseTrucksPage() {
   const askedStems = groups.reduce((s, g) => s + g.rows.reduce((x, r) => x + r.left, 0), 0);
   const nextDay = groups.find((g) => !g.late)?.day ?? groups[0]?.day ?? "";
 
+  const unanswered = plans.filter((p) => p.kind === "pre" && p.status === "open" && p.answer === null && p.truckDay >= today && own(p.flowerType)).length;
+
   return (
     <div>
       {header}
+      {unanswered > 0 && (
+        <div className="card mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-status-warning/40 bg-status-warning/10">
+          <span className="text-sm mr-auto">
+            <b className="font-semibold">Города ждут ответа по предзаказу, позиций: {unanswered}</b>
+          </span>
+          <Link href="/warehouse/plans" className="btn-secondary">
+            Ответить
+          </Link>
+        </div>
+      )}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-5">
         <KpiTile icon="list" label="Просят города" value={nf(askedStems)} hint={groups.length > 0 ? `шт. · городов и фур: ${groups.length}` : "заказов нет"} />
         <KpiTile icon="calendar" label="Ближайшая фура" value={nextDay ? shipDayLabel(nextDay).split(", ")[1] : "—"} hint={nextDay ? shipDayLabel(nextDay).split(", ")[0] : "заказов нет"} />
