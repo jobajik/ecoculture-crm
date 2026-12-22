@@ -434,6 +434,94 @@ export function regionUnlandUpdates(input: {
   return out;
 }
 
+// --- Сверка приезда (22.12.2026) -------------------------------------------------------
+
+/**
+ * С 17.12.2026 опт лежит на складе города с момента отгрузки, и недовоз прятался в «пересчёте»: потери в дороге не
+ * отличить от потерь на складе города. Сверка спрашивает ровно одно: всё ли доехало. Да — одно нажатие; нет — недостача
+ * снимается с остатка города списанием с причиной `TRANSIT_LOSS_REASON` и пишется в `RegionReceipts`, как у приёмки.
+ * Продавать до сверки можно: она уточняет остаток, а не открывает его — на нажатие кнопки процесс не опирается.
+ *
+ * Начинаем с фуры 28.12.2026: за прежние спрашивать поздно, цветок продан.
+ */
+export const ARRIVAL_CHECK_FROM = "2026-12-28";
+export const TRANSIT_LOSS_REASON = "Потери в пути";
+
+/** Что легло на склад города отгрузкой и ещё не сверено — по позициям, с партиями основного склада. */
+export function uncheckedLanding(input: {
+  order: { orderId: string; status: string; deliveryDate: string };
+  shipments: TruckShipRow[];
+  moves: TruckMoveRow[];
+  receipts: TruckReceiptRow[];
+}): PendingItem[] {
+  const { order } = input;
+  if (order.status === ORDER_STATUSES.CANCELLED || !order.deliveryDate || order.deliveryDate < ARRIVAL_CHECK_FROM) return [];
+  const landed = new Map<string, number>();
+  for (const m of input.moves) {
+    if (m.direction !== "to_region" || !m.note.startsWith(SHIP_LAND_PREFIX) || !m.note.includes(order.orderId)) continue;
+    landed.set(m.fromBatchId, (landed.get(m.fromBatchId) ?? 0) + m.quantity);
+  }
+  const checkedAt = new Map<string, number>();
+  for (const r of input.receipts) if (r.orderId === order.orderId) checkedAt.set(r.itemId, Math.max(checkedAt.get(r.itemId) ?? 0, ms(r.createdAt)));
+  const byItem = new Map<string, Map<string, number>>();
+  for (const s of input.shipments) {
+    // Возврат (минус) уменьшает то, о чём спрашиваем; уже сверенная отгрузка — нет.
+    if (s.orderId !== order.orderId || ms(s.createdAt) <= (checkedAt.get(s.itemId) ?? 0) || !landed.has(s.batchId)) continue;
+    const parts = byItem.get(s.itemId) ?? new Map<string, number>();
+    parts.set(s.batchId, (parts.get(s.batchId) ?? 0) + s.quantity);
+    byItem.set(s.itemId, parts);
+  }
+  const out: PendingItem[] = [];
+  for (const [itemId, map] of byItem) {
+    const parts = Array.from(map, ([batchId, quantity]) => ({ batchId, quantity })).filter((x) => x.quantity > 0);
+    const quantity = parts.reduce((s, x) => s + x.quantity, 0);
+    if (quantity > 0) out.push({ itemId, quantity, parts });
+  }
+  return out;
+}
+
+export interface CityBatchRow {
+  batchId: string;
+  rowNumber: number;
+  store?: string | null;
+  sourceBatchId: string;
+  flowerType: string;
+  variety: string;
+  grade: string;
+  quantityRemaining: number;
+}
+
+/**
+ * Снять недостачу с остатка города: сначала с тех партий, что приехали этой фурой, потом с остальных партий той же позиции
+ * (свежий цветок могли уже продать, а в CRM списать со старого). Не хватает и их — отказ: столько в городе не лежит, значит
+ * приехало больше, чем вписали, или остаток надо пересчитать. Строка — отказ.
+ */
+export function planTransitLoss(input: {
+  store: StoreCode;
+  losses: { flowerType: string; variety: string; grade: string; quantity: number; sources: string[] }[];
+  rows: CityBatchRow[];
+}): { rowNumber: number; batchId: string; take: number; left: number }[] | string {
+  const remaining = new Map(input.rows.map((r) => [r.rowNumber, r.quantityRemaining]));
+  const taken = new Map<number, { batchId: string; take: number }>();
+  for (const l of input.losses) {
+    if (l.quantity <= 0) continue;
+    const key = stockKey(l.flowerType, l.variety, l.grade);
+    const same = input.rows.filter((r) => normalizeStore(r.store) === input.store && stockKey(r.flowerType, r.variety, r.grade) === key);
+    const own = (r: CityBatchRow) => (l.sources.includes(r.sourceBatchId) ? 0 : 1);
+    let left = l.quantity;
+    for (const r of [...same].sort((a, b) => own(a) - own(b))) {
+      const take = Math.min(left, Math.max(0, remaining.get(r.rowNumber) ?? 0));
+      if (take <= 0) continue;
+      remaining.set(r.rowNumber, remaining.get(r.rowNumber)! - take);
+      taken.set(r.rowNumber, { batchId: r.batchId, take: (taken.get(r.rowNumber)?.take ?? 0) + take });
+      left -= take;
+      if (left === 0) break;
+    }
+    if (left > 0) return `${l.variety} ${formatGrade(l.grade)}: не доехало ${l.quantity}, а на остатке города только ${l.quantity - left}. Проверьте цифру или сделайте пересчёт`;
+  }
+  return Array.from(taken, ([rowNumber, t]) => ({ rowNumber, batchId: t.batchId, take: t.take, left: remaining.get(rowNumber)! }));
+}
+
 export interface ReceiptLineInput {
   itemId: string;
   /** Сколько, по мнению формы, ждёт приёмки — сверяется с сервером: склад мог дописать отгрузку. */
@@ -503,12 +591,13 @@ export function planTruckReceipt(input: {
 
 // --- Список заказов на фуру ------------------------------------------------------------
 
-export type TruckStage = "waiting" | "loading" | "transit" | "received" | "old" | "refused" | "cancelled";
+export type TruckStage = "waiting" | "loading" | "transit" | "check" | "received" | "old" | "refused" | "cancelled";
 
 export const TRUCK_STAGE_LABELS: Record<TruckStage, string> = {
   waiting: "Ждёт загрузки",
   loading: "Грузится",
   transit: "В пути — ждёт приёмки",
+  check: "На остатке, сверьте приезд",
   received: "Принято",
   // Отгружено до 16.11.2026: приёмка тогда не велась, на остаток города это не ложилось (кроме Астаны со 02.11).
   old: "Отгружено",
@@ -528,6 +617,8 @@ export interface TruckOrderView {
   shipped: number;
   /** Ждёт приёмки, шт. */
   pending: number;
+  /** Уже на складе города, но приезд не сверен, шт. */
+  check: number;
   /** Принято и недостача по записям приёмки (у старых отгрузок Астаны записей нет). */
   accepted: number;
   shortage: number;
@@ -543,6 +634,9 @@ export interface TruckOrderView {
     quantity: number;
     shipped: number;
     pending: number;
+    check: number;
+    /** Недостача по записям приёмки и сверки. */
+    shortage: number;
     accepted: number | null;
     /** Ответ склада: «нет на складе», «Добавил склад…». */
     note: string;
@@ -575,6 +669,8 @@ export function buildTruckOrders(input: {
     const pending = pendingReceipt({ order: o, shipments: input.shipments, moves: input.moves, receipts: input.receipts });
     const pendingBy = new Map(pending.map((p) => [p.itemId, p.quantity]));
     const receipts = input.receipts.filter((r) => r.orderId === o.orderId);
+    const checkBy = new Map((kind === "wholesale" ? uncheckedLanding({ order: o, shipments: input.shipments, moves: input.moves, receipts }) : []).map((p) => [p.itemId, p.quantity]));
+    const checkTotal = Array.from(checkBy.values()).reduce((s, q) => s + q, 0);
     const acceptedBy = new Map<string, number>();
     for (const r of receipts) acceptedBy.set(r.itemId, (acceptedBy.get(r.itemId) ?? 0) + r.accepted);
     const replies = new Map(o.items.map((i) => [i.itemId, warehouseReply(i)]));
@@ -595,7 +691,9 @@ export function buildTruckOrders(input: {
               ? "loading"
               : o.deliveryDate < REGION_ACCEPT_FROM
                 ? "old"
-                : "received";
+                : checkTotal > 0
+                  ? "check"
+                  : "received";
     out.push({
       orderId: o.orderId,
       kind,
@@ -606,6 +704,7 @@ export function buildTruckOrders(input: {
       ordered,
       shipped,
       pending: pendingTotal,
+      check: checkTotal,
       accepted: receipts.reduce((s, r) => s + r.accepted, 0),
       shortage: receipts.reduce((s, r) => s + (r.shipped - r.accepted), 0),
       shortageNote: receipts.find((r) => r.shipped > r.accepted && r.note)?.note ?? "",
@@ -618,6 +717,8 @@ export function buildTruckOrders(input: {
         quantity: i.quantity,
         shipped: i.shippedQuantity,
         pending: pendingBy.get(i.itemId) ?? 0,
+        check: checkBy.get(i.itemId) ?? 0,
+        shortage: receipts.filter((r) => r.itemId === i.itemId).reduce((s, r) => s + Math.max(0, r.shipped - r.accepted), 0),
         accepted: acceptedBy.has(i.itemId) ? acceptedBy.get(i.itemId)! : null,
         note: replies.get(i.itemId)!.note,
         extra: replies.get(i.itemId)!.extra,

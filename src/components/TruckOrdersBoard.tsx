@@ -16,6 +16,8 @@ export interface TruckCard {
   /** «На опт — на склад города» / «В наши магазины». */
   kindLabel: string;
   wholesale: boolean;
+  /** Цветок уже на складе города, осталось сверить, всё ли доехало. */
+  landed: boolean;
   stage: string;
   stageLabel: string;
   /** «заказал Арман · 17.11» */
@@ -49,7 +51,7 @@ export interface TruckDay {
   cards: TruckCard[];
 }
 
-const TONE: Record<string, PillTone> = { waiting: "muted", loading: "wait", transit: "wait", received: "good", old: "muted", refused: "bad", cancelled: "muted" };
+const TONE: Record<string, PillTone> = { waiting: "muted", loading: "wait", transit: "wait", check: "wait", received: "good", old: "muted", refused: "bad", cancelled: "muted" };
 const nf = (n: number) => n.toLocaleString("ru-RU");
 
 /**
@@ -103,7 +105,8 @@ function Card({ store, card, canAccept, canCancel, canOpen }: { store: string; c
   const acceptedNow = pendingItems.reduce((s, i) => s + (Number(got[i.itemId]) || 0), 0);
   const short = card.pending - acceptedNow;
 
-  async function accept() {
+  /** `all` — «всё доехало»: цифры берём из заказа, а не из полей. */
+  async function accept(all = false) {
     setError(null);
     setBusy(true);
     try {
@@ -111,12 +114,16 @@ function Card({ store, card, canAccept, canCancel, canOpen }: { store: string; c
         await acceptTruckAction({
           store,
           orderId: card.orderId,
-          lines: pendingItems.map((i) => ({ itemId: i.itemId, shipped: i.pending, accepted: Number(got[i.itemId]) || 0 })),
-          note,
+          lines: pendingItems.map((i) => ({ itemId: i.itemId, shipped: i.pending, accepted: all ? i.pending : Number(got[i.itemId]) || 0 })),
+          note: all ? "" : note,
         })
       );
       setDone(
-        `Принято ${nf(res.accepted)} шт.${res.shortage > 0 ? ` Недостача ${nf(res.shortage)} шт. записана.` : ""}${res.landed ? " Цветок на складе города." : ""}`
+        card.landed
+          ? res.shortage > 0
+            ? `Сверено. Не доехало ${nf(res.shortage)} шт.: снято с остатка города, записано в потери в пути.`
+            : "Сверено: всё доехало."
+          : `Принято ${nf(res.accepted)} шт.${res.shortage > 0 ? ` Недостача ${nf(res.shortage)} шт. записана.` : ""}${res.landed ? " Цветок на складе города." : ""}`
       );
       setMode("view");
       router.refresh();
@@ -247,12 +254,12 @@ function Card({ store, card, canAccept, canCancel, canOpen }: { store: string; c
             </label>
           )}
           <p className="text-xs text-ink-muted">
-            {card.wholesale ? "Принятое ляжет на склад города. " : "Это заказ в магазины: на склад города он не ложится, приёмка — для сверки со складом. "}
+            {card.landed ? "Цветок уже на остатке города. Чего не доехало, снимется с остатка и запишется в потери в пути. " : card.wholesale ? "Принятое ляжет на склад города. " : "Это заказ в магазины: на склад города он не ложится, приёмка — для сверки со складом. "}
             Исправить приёмку потом может только администратор.
           </p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn-primary disabled:opacity-50" disabled={busy} onClick={accept}>
-              {busy ? "Записываю…" : `Подтвердить приёмку: ${nf(acceptedNow)} шт.`}
+            <button type="button" className="btn-primary disabled:opacity-50" disabled={busy} onClick={() => void accept()}>
+              {busy ? "Записываю…" : card.landed ? `Записать: приехало ${nf(acceptedNow)} шт.` : `Подтвердить приёмку: ${nf(acceptedNow)} шт.`}
             </button>
             <button type="button" className="btn-secondary" disabled={busy} onClick={() => setMode("view")}>
               Отмена
@@ -276,9 +283,15 @@ function Card({ store, card, canAccept, canCancel, canOpen }: { store: string; c
       {mode === "view" && ((canAccept && card.pending > 0) || (canCancel && card.stage === "waiting")) && (
         <div className="px-4 sm:px-5 py-3 border-t border-line-hairline flex flex-wrap gap-2">
           {canAccept && card.pending > 0 && (
+            <button type="button" className="btn-primary disabled:opacity-50" disabled={busy} onClick={() => void accept(true)}>
+              {busy ? "Записываю…" : `Всё доехало: ${nf(card.pending)} шт.`}
+            </button>
+          )}
+          {canAccept && card.pending > 0 && (
             <button
               type="button"
-              className="btn-primary"
+              className="btn-secondary"
+              disabled={busy}
               onClick={() => {
                 // Цифры — на сейчас: склад мог дописать отгрузку, пока карточка была на экране.
                 setGot(Object.fromEntries(pendingItems.map((i) => [i.itemId, String(i.pending)])));
@@ -287,7 +300,7 @@ function Card({ store, card, canAccept, canCancel, canOpen }: { store: string; c
                 setMode("accept");
               }}
             >
-              Принять фуру
+              Есть расхождение
             </button>
           )}
           {canCancel && card.stage === "waiting" && (

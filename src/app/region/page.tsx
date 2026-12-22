@@ -104,6 +104,8 @@ export default async function RegionsPage({ searchParams }: { searchParams?: { a
       seat,
       stock,
       transit,
+      // Приехала вчера или раньше, а сверки нет.
+      unchecked: truck.filter((o) => o.check > 0 && o.deliveryDate < today).reduce((s, o) => s + o.check, 0),
       waitingStems: waiting.reduce((s, o) => s + (o.ordered - o.shipped), 0),
       waitingOrders: waiting.length,
       shortage,
@@ -130,11 +132,18 @@ export default async function RegionsPage({ searchParams }: { searchParams?: { a
         subtitle="Склады городов, фуры и менеджеры"
         icon="store"
         actions={
-          role === "admin" || role === "warehouse" ? (
-            <Link href="/warehouse/trucks" className="btn-primary">
-              Фуры в регионы
-            </Link>
-          ) : undefined
+          <div className="flex gap-2">
+            {(role === "admin" || role === "sales_head") && (
+              <Link href="/region/result" className="btn-secondary">
+                Итоги городов
+              </Link>
+            )}
+            {(role === "admin" || role === "warehouse") && (
+              <Link href="/warehouse/trucks" className="btn-primary">
+                Фуры в регионы
+              </Link>
+            )}
+          </div>
         }
       />
       <div className="grid grid-cols-[minmax(0,1fr)] md:grid-cols-2 gap-4">
@@ -173,6 +182,13 @@ export default async function RegionsPage({ searchParams }: { searchParams?: { a
                 </Row>
               )}
               <Row label="Заказано на фуру">{c.waitingOrders > 0 ? `${nf(c.waitingStems)} шт. · заказов: ${c.waitingOrders}` : "заказов нет"}</Row>
+              {c.unchecked > 0 && (
+                <Row label="Приезд не сверен">
+                  <Link href={`/region/${c.info.code}/truck`} className="text-status-warning-ink hover:underline">
+                    {nf(c.unchecked)} шт.
+                  </Link>
+                </Row>
+              )}
               {c.shortage > 0 && (
                 <Row label="Недостача при приёмке">
                   <span className="text-status-critical">{nf(c.shortage)} шт.</span>

@@ -5,7 +5,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { guard } from "@/lib/actionResult";
 import { ORDER_STATUSES, ROLES } from "@/lib/constants";
-import { isRegionStore, normalizeStore, regionStoreInfo } from "@/lib/officeStore";
+import { REGION_STORES, isRegionStore, normalizeStore, regionStoreInfo } from "@/lib/officeStore";
 import {
   retailCardsOf,
   setRegionDirector,
@@ -26,6 +26,8 @@ import { commitAtomic, forgetReads } from "@/lib/sheets";
 import { localDayKey } from "@/lib/timezone";
 import { orderCode } from "@/lib/paymentStage";
 import { notifyWarehouseOfTruckOrder } from "@/lib/truckNotify";
+import { REGION_COSTS_SETTING, costsRefusal } from "@/lib/cityResult";
+import { saveSettings } from "@/lib/repo/settings";
 import { siteOrigin } from "@/lib/waybillKick";
 import { actorFor } from "./actor";
 
@@ -188,4 +190,21 @@ export async function acceptTruckAction(...args: Parameters<typeof acceptTruckAc
 
 export async function setRegionDirectorAction(...args: Parameters<typeof setRegionDirectorActionInner>) {
   return guard(() => setRegionDirectorActionInner(...args));
+}
+
+/** Внутренняя цена и цена рейса для прибыли городов (`cityResult.ts`) — администратор. */
+async function saveRegionCostsActionInner(input: { pricePct: number | null; truck: Record<string, number> }) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.email) throw new Error("Не авторизован");
+  if (session.user.role !== ROLES.ADMIN) throw new Error("Цены для прибыли городов вписывает администратор");
+  const pricePct = input.pricePct === null || input.pricePct === undefined ? null : Number(input.pricePct);
+  const truck = Object.fromEntries(Object.entries(input.truck ?? {}).map(([k, v]) => [String(k), Number(v)]));
+  const refusal = costsRefusal({ pricePct, truck }, REGION_STORES.map((r) => r.code));
+  if (refusal) throw new Error(refusal);
+  await saveSettings({ [REGION_COSTS_SETTING]: JSON.stringify({ pricePct, truck }) });
+  revalidatePath("/region", "layout");
+}
+
+export async function saveRegionCostsAction(...args: Parameters<typeof saveRegionCostsActionInner>) {
+  return guard(() => saveRegionCostsActionInner(...args));
 }
