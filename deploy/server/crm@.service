@@ -9,7 +9,7 @@ Wants=network-online.target
 User=crm
 WorkingDirectory=/srv/crm/%i/current
 EnvironmentFile=/etc/crm/%i.env
-Environment=NODE_ENV=production TZ=Asia/Almaty NODE_OPTIONS=--max-old-space-size=2300 --max-semi-space-size=64
+Environment=NODE_ENV=production TZ=Asia/Almaty "NODE_OPTIONS=--max-old-space-size=2300 --max-semi-space-size=64"
 ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p ${PORT}
 Restart=always
 RestartSec=2
