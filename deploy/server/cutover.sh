@@ -19,7 +19,7 @@ import)
   systemctl stop crm@live || true
   /opt/crm/run.sh scripts/db-import.ts | tee /srv/crm/import.log | tail -8
   grep -q '^ПЕРЕНОС СОШЁЛСЯ' /srv/crm/import.log || { echo "СТОП: перенос не сошёлся"; exit 1; }
-  /opt/crm/release.sh live ;;
+  /opt/crm/release.sh live "${REF:-origin/main}" ;;
 on)
   runuser -u crm -- psql -qd crm -v ON_ERROR_STOP=1 -c "with v as (update crm_tabs set version=version+1, next_row=next_row+1 where tab='Settings' returning version, next_row-1 as n) insert into crm_rows(tab,row_number,cells,ver) select 'Settings', n, array['PgLiveSince', to_char(now(),'YYYY-MM-DD HH24:MI')], version from v"
   install -m 644 /opt/crm/cron.crm /etc/cron.d/crm; systemctl reload-or-restart cron
