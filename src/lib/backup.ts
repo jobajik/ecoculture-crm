@@ -55,7 +55,7 @@ export async function createBackup(
   now: Date = new Date(),
   onProgress: BackupProgress = () => {},
   /** Сколько раз повторить чтение вкладки и сколько ждать между попытками (ночной запуск живёт минуту — ждёт меньше). */
-  options: { retries?: number; retryPauseMs?: number; /** Копия вкладок зарплаты и теплицы — отдельным файлом. */ payroll?: boolean } = {}
+  options: { retries?: number; retryPauseMs?: number; /** Копия вкладок зарплаты и теплицы — отдельным файлом. */ payroll?: boolean; /** Писать поверх этого файла (круг ежедневных копий), а не в новый. */ intoId?: string } = {}
 ): Promise<BackupResult> {
   const sheets = client();
   // Зарплата лежит в отдельной таблице и в общую копию не идёт: владелец вынес её, чтобы оклады не было видно
@@ -98,32 +98,43 @@ export async function createBackup(
     }
   }
 
-  const stamp = now.toISOString().slice(0, 16).replace("T", " ");
+  const stamp = now.toLocaleString("sv-SE", { timeZone: "Asia/Almaty" }).slice(0, 16);
   const title = options.payroll ? `Ecoculture — зарплата и теплица, копия ${stamp}` : `Ecoculture-CRM — копия ${stamp}`;
 
-  onProgress(`  Создаю файл «${title}» (${rows} строк) — это самая долгая часть…`);
+  onProgress(`  Пишу файл «${title}» (${rows} строк) — это самая долгая часть…`);
 
-  const created = await sheets.spreadsheets.create({
-    requestBody: {
-      properties: { title },
-      sheets: data.map((d) => ({
-        properties: { title: d.title },
-        data: [
-          {
-            startRow: 0,
-            startColumn: 0,
-            rowData: d.values.map((row) => ({
-              values: row.map((cell) => ({
-                userEnteredValue: { stringValue: String(cell ?? "") },
-              })),
-            })),
-          },
-        ],
-      })),
-    },
-  });
+  // До 24.12.2026 вся копия уходила ОДНИМ запросом. На 2,4 млн ячеек Google не отвечал и за пять минут, а процесс съедал
+  // лишний гигабайт памяти. Теперь сначала пустые листы нужного размера, потом значения порциями. Пока запись не
+  // закончена, это видно по названию файла: оборванная копия не должна выглядеть удачной.
+  const draft = `${title} (НЕ ЗАКОНЧЕНА)`;
+  const grid = data.map((d) => ({
+    title: d.title,
+    gridProperties: { rowCount: Math.max(d.values.length, 1), columnCount: Math.max(1, d.values.reduce((m, r) => Math.max(m, r.length), 1)) },
+  }));
+  const spreadsheetId = await emptyFile(sheets, draft, grid, options.intoId);
+  let written = 0;
+  for (const d of data) {
+    let from = 0;
+    for (const part of backupChunks(d.values)) {
+      const start = from + 1;
+      from += part.length;
+      await again(() =>
+        sheets.spreadsheets.values.update({
+          spreadsheetId,
+          range: `'${d.title}'!A${start}`,
+          valueInputOption: "RAW", // как есть: телефон с «+» и дата остаются текстом
+          requestBody: { values: part },
+        })
+      );
+    }
+    written += Math.max(0, d.values.length - 1);
+    onProgress(`  записано: ${d.title} — ${d.values.length - 1} строк`);
+  }
+  if (written !== rows) throw new Error(`Копия неполная: записано ${written} строк из ${rows}`);
+  await again(() =>
+    sheets.spreadsheets.batchUpdate({ spreadsheetId, requestBody: { requests: [{ updateSpreadsheetProperties: { properties: { title }, fields: "title" } }] } })
+  );
 
-  const spreadsheetId = created.data.spreadsheetId ?? "";
   return {
     spreadsheetId,
     title,
@@ -131,4 +142,68 @@ export async function createBackup(
     tabs: data.length,
     rows,
   };
+}
+
+type SheetsClient = ReturnType<typeof client>;
+type Grid = { title: string; gridProperties: { rowCount: number; columnCount: number } };
+
+/** Новый файл или прежний из круга ежедневных копий (`backupDaily.ts`): прежние листы убираются, ставятся новые. */
+async function emptyFile(sheets: SheetsClient, title: string, grid: Grid[], intoId?: string): Promise<string> {
+  if (!intoId) {
+    const created = await sheets.spreadsheets.create({ requestBody: { properties: { title }, sheets: grid.map((properties) => ({ properties })) } });
+    if (!created.data.spreadsheetId) throw new Error("Google не вернул номер файла копии");
+    return created.data.spreadsheetId;
+  }
+  const old = await again(() => sheets.spreadsheets.get({ spreadsheetId: intoId, fields: "sheets.properties.sheetId" }));
+  const ids = (old.data.sheets ?? []).map((s) => s.properties?.sheetId).filter((x): x is number => typeof x === "number");
+  const tmp = 1 + Math.max(0, ...ids);
+  await again(() =>
+    sheets.spreadsheets.batchUpdate({
+      spreadsheetId: intoId,
+      requestBody: {
+        requests: [
+          { updateSpreadsheetProperties: { properties: { title }, fields: "title" } },
+          { addSheet: { properties: { sheetId: tmp, title: `tmp-${tmp}`, gridProperties: { rowCount: 1, columnCount: 1 } } } },
+          ...ids.map((sheetId) => ({ deleteSheet: { sheetId } })),
+          ...grid.map((properties) => ({ addSheet: { properties } })),
+          { deleteSheet: { sheetId: tmp } },
+        ],
+      },
+    })
+  );
+  return intoId;
+}
+
+/** Порции для записи: не больше 5 000 строк и примерно 2 МБ текста (строка тяжелее — одна в порции). */
+export function backupChunks(values: string[][], maxRows = 5000, maxChars = 2_000_000): string[][][] {
+  const out: string[][][] = [];
+  let part: string[][] = [];
+  let size = 0;
+  for (const row of values) {
+    const cells = row.map((c) => String(c ?? ""));
+    const weight = cells.reduce((n, c) => n + c.length + 3, 0);
+    if (part.length && (part.length >= maxRows || size + weight > maxChars)) {
+      out.push(part);
+      part = [];
+      size = 0;
+    }
+    part.push(cells);
+    size += weight;
+  }
+  if (part.length) out.push(part);
+  return out;
+}
+
+/** Лимит Google или его сбой пережидаются; остальное — сразу ошибка. Повтор безопасен: пишем в те же ячейки. */
+async function again<T>(work: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await work();
+    } catch (err) {
+      const code = Number((err as { code?: unknown; status?: unknown })?.code ?? (err as { status?: unknown })?.status);
+      const passing = isQuotaError(err) || code >= 500 || /ECONNRESET|ETIMEDOUT|socket hang up|EAI_AGAIN/i.test(String(err));
+      if (!passing || attempt >= 5) throw err;
+      await new Promise((r) => setTimeout(r, 5000 * (attempt + 1)));
+    }
+  }
 }

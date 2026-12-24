@@ -26,6 +26,8 @@ import { priceFor } from "./priceList";
 import { stockMap as liveStockMap } from "./botKnowledge";
 import { inStore } from "./officeStore";
 import { isNotASale } from "./orderKind";
+import { pgMode } from "./pgTables";
+import { BACKUP_SETTING, backupWarning, parseBackupState } from "./backupDaily";
 
 const SITE = () => (process.env.NEXTAUTH_URL || "https://www.crm-ecoculture.kz").replace(/\/+$/, "");
 
@@ -114,6 +116,15 @@ export async function buildMorningDigestParts(now: Date = new Date()): Promise<s
     if (line) parts.push(line);
   } catch {
     /* сводка важнее строки о накладных */
+  }
+  // Ночная копия данных в Google (24.12.2026): пишем, только если её НЕТ. Данные ещё в таблице — копия по-старому.
+  if (pgMode()) {
+    try {
+      const warn = backupWarning(parseBackupState((await settingsMap())[BACKUP_SETTING]), now);
+      if (warn) parts.push(warn);
+    } catch {
+      /* сводка важнее строки о копии */
+    }
   }
   return parts;
 }
