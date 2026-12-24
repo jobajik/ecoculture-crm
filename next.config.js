@@ -22,7 +22,7 @@ const OLD_HOSTS = ["ecoculture-crm.vercel.app"];
 //   "moved" — Vercel ничего не считает сам, а передаёт каждый запрос новому серверу. Поэтому тот, у кого в телефоне ещё
 //             старый адрес, и уведомления, посланные на старый, попадают в новую базу — а не в брошенную таблицу.
 // Меняется отдельным коммитом в вечер переезда; там же из `vercel.json` убираются расписания.
-const VERCEL_STAGE = "stop";
+const VERCEL_STAGE = "moved";
 const NEW_SERVER = "https://new.crm-ecoculture.kz";
 
 const nextConfig = {
